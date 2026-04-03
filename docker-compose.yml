@@ -1,0 +1,101 @@
+services:
+  # ============================================================
+  # PostgreSQL Database
+  # ============================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: ats_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ats_user
+      POSTGRES_PASSWORD: ats_password_2026
+      POSTGRES_DB: ats_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ats_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ats_user -d ats_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Backend (NestJS) - chạy bằng ts-node trong dev, dùng volume mount
+  # ============================================================
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile.dev
+    container_name: ats_backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://ats_user:ats_password_2026@postgres:5432/ats_db
+      FRONTEND_URL: http://localhost:3000
+      JWT_SECRET: ats_super_secret_jwt_2026_change_in_production
+      JWT_EXPIRES_IN: 7d
+      # === ĐIỀN VÀO ĐÂY ===
+      GEMINI_API_KEY: PASTE_YOUR_GEMINI_API_KEY_HERE
+      GEMINI_MODEL: gemini-1.5-pro
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: "587"
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM_NAME: ATS TuyenDung
+      SMTP_FROM_EMAIL: ""
+      STORAGE_LOCAL_PATH: /app/storage/uploads
+    working_dir: /app/apps/backend
+    command: /bin/sh /app/apps/backend/entrypoint.sh
+    volumes:
+      - .:/app
+      - /app/apps/backend/node_modules
+      - /app/node_modules
+      - /app/packages/db/node_modules
+      - uploads_data:/app/apps/backend/storage/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ats_network
+
+  # ============================================================
+  # Frontend (Next.js) - dev mode với hot reload
+  # ============================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile.dev
+    container_name: ats_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    working_dir: /app/apps/frontend
+    command: npx next dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/apps/frontend/node_modules
+      - /app/apps/frontend/.next
+    depends_on:
+      - backend
+    networks:
+      - ats_network
+
+volumes:
+  postgres_data:
+    driver: local
+  uploads_data:
+    driver: local
+
+networks:
+  ats_network:
+    driver: bridge

@@ -1,0 +1,11 @@
+{
+  "name": "api",
+  "version": "0.0.1",
+  "private": true,
+  "description": "HTTP API/BFF layer for ATS System",
+  "scripts": {
+    "dev": "echo \"TODO: bootstrap API layer\"",
+    "build": "echo \"TODO: build API layer\"",
+    "lint": "echo \"TODO: lint API layer\""
+  }
+}

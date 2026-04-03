@@ -1,0 +1,11 @@
+{
+  "name": "backend-core",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Domain and business logic layer for ATS System",
+  "scripts": {
+    "dev": "echo \"TODO: bootstrap backend-core layer\"",
+    "build": "echo \"TODO: build backend-core layer\"",
+    "lint": "echo \"TODO: lint backend-core layer\""
+  }
+}
