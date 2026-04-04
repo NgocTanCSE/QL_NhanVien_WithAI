@@ -1,0 +1,194 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
+import { 
+  Users, 
+  Briefcase, 
+  Calendar, 
+  LayoutDashboard, 
+  Search, 
+  Bell, 
+  Settings, 
+  LogOut,
+  ChevronRight,
+  PieChart,
+  UserCheck,
+  TrendingUp,
+  X,
+  Menu,
+  Activity
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
+
+export function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const [isSidebarOpen, setSidebarOpen] = useState(true);
+
+  const { data: recentApps } = useQuery({
+    queryKey: ['recent-activities'],
+    queryFn: async () => {
+      const res = await api.get('/applications');
+      return res.data.slice(0, 10);
+    },
+    refetchInterval: 30000, // Làm mới mỗi 30s
+  });
+
+  const navigation = [
+    { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'Admin Portal', href: '/dashboard/admin', icon: ShieldCheck, role: 'ADMIN' },
+    { name: 'Workspace HR', href: '/dashboard/hr', icon: Briefcase, role: 'HR' },
+    { name: 'Phỏng vấn', href: '/dashboard/interviewer', icon: Calendar, role: 'INTERVIEWER' },
+    { name: 'Pipeline', href: '/dashboard/pipeline', icon: Activity },
+    { name: 'Việc làm', href: '/dashboard/jobs', icon: UserCheck },
+    { name: 'Người dùng', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
+    { name: 'Báo cáo', href: '/dashboard/reports', icon: TrendingUp },
+  ];
+
+  const filteredNav = navigation.filter(item => !item.role || item.role === user?.role);
+
+  return (
+    <div className="flex h-screen bg-[#F7F9FB] font-sans text-[#1C1C1C]">
+      {/* Sidebar */}
+      <aside className={cn(
+        "bg-white border-r border-[#1C1C1C]/5 transition-all duration-300 flex flex-col z-50",
+        isSidebarOpen ? "w-[240px]" : "w-[64px]"
+      )}>
+        {/* Header */}
+        <div className="h-16 flex items-center px-4 border-b border-[#1C1C1C]/5 overflow-hidden">
+          <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] flex items-center justify-center text-white font-bold text-lg shrink-0">
+            A
+          </div>
+          {isSidebarOpen && <span className="ml-3 font-bold text-lg tracking-tight truncate">ATS Premium</span>}
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto custom-scrollbar">
+          {filteredNav.map((item) => {
+             const isActive = pathname === item.href;
+             return (
+               <Link key={item.name} href={item.href}>
+                 <div className={cn(
+                   "group flex items-center h-10 px-3 rounded-xl transition-all relative",
+                   isActive ? "bg-[#1C1C1C]/5 text-[#1C1C1C]" : "text-[#1C1C1C]/40 hover:text-[#1C1C1C] hover:bg-[#1C1C1C]/2"
+                 )}>
+                   <item.icon className={cn("w-5 h-5 shrink-0", isActive ? "text-[#1C1C1C]" : "text-[#1C1C1C]/40 group-hover:text-[#1C1C1C]")} />
+                   {isSidebarOpen && <span className="ml-3 text-sm font-semibold truncate">{item.name}</span>}
+                   {isActive && isSidebarOpen && <div className="absolute left-0 w-1 h-5 bg-[#1C1C1C] rounded-r-full" />}
+                 </div>
+               </Link>
+             );
+          })}
+        </nav>
+
+        {/* Footer / User Profile */}
+        <div className="p-4 border-t border-[#1C1C1C]/5">
+           <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-xs text-[#1C1C1C]/60 italic shadow-sm">
+                {user?.email?.charAt(0).toUpperCase()}
+              </div>
+              {isSidebarOpen && (
+                <div className="flex-1 overflow-hidden">
+                   <p className="text-xs font-bold truncate">{user?.email}</p>
+                   <p className="text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest">{user?.role}</p>
+                </div>
+              )}
+              {isSidebarOpen && (
+                <button onClick={logout} className="p-1.5 rounded-lg text-[#1C1C1C]/20 hover:text-red-500 hover:bg-red-50 transition-all">
+                  <LogOut className="w-4 h-4" />
+                </button>
+              )}
+           </div>
+        </div>
+      </aside>
+
+      {/* Main Area */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        {/* Topbar */}
+        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-[#1C1C1C]/5 px-8 flex items-center justify-between z-40 sticky top-0">
+          <div className="flex items-center gap-4">
+            <button onClick={() => setSidebarOpen(!isSidebarOpen)} className="p-2 hover:bg-[#1C1C1C]/5 rounded-xl transition-all">
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center text-xs font-bold tracking-widest uppercase text-[#1C1C1C]/40 ml-4 hidden md:flex">
+              Dashboard <ChevronRight className="w-3 h-3 mx-2" /> 
+              {pathname?.split('/').pop()?.replace(/-/g, ' ')}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6">
+             <div className="relative group hidden lg:block">
+               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20 group-focus-within:text-[#1C1C1C]/60 transition-colors" />
+               <Input 
+                 placeholder="Tìm nhanh..." 
+                 className="h-10 w-64 bg-[#1C1C1C]/5 border-none rounded-xl pl-9 text-xs font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10" 
+               />
+             </div>
+             
+             <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all relative">
+               <Bell className="w-5 h-5" />
+               <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+             </button>
+             
+             <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
+               <Settings className="w-5 h-5" />
+             </button>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+           {children}
+        </main>
+      </div>
+
+      {/* Persistent Activity Right Sidebar (Optional/Collapsible) */}
+      <aside className="hidden 2xl:flex w-[320px] bg-white border-l border-[#1C1C1C]/5 flex-col">
+         <div className="h-16 flex items-center px-6 border-b border-[#1C1C1C]/5">
+           <h3 className="font-bold flex items-center gap-2">
+             <Activity className="w-4 h-4 text-indigo-500" /> Hoạt động mới nhất
+           </h3>
+         </div>
+         <div className="flex-1 p-6 space-y-6 overflow-y-auto custom-scrollbar">
+            {recentApps?.map((app: any, i: number) => (
+              <div key={i} className="flex gap-4 group cursor-pointer animate-in fade-in slide-in-from-right-4 duration-500" style={{ animationDelay: `${i * 100}ms` }}>
+                 <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center text-[10px] font-bold text-[#1C1C1C]/40 shrink-0 italic shadow-sm">
+                   {app.candidate.fullName.charAt(0).toUpperCase()}
+                 </div>
+                 <div className="flex-1">
+                    <p className="text-[11px] font-bold text-[#1C1C1C] leading-tight">
+                      <span className="text-[#1C1C1C] opacity-40 font-medium">Hồ sơ mới:</span> {app.candidate.fullName} 
+                      <span className="text-[#1C1C1C] opacity-40 font-medium ml-1">vừa ứng tuyển vị trí</span> {app.job.title}
+                    </p>
+                    <p className="text-[9px] text-[#1C1C1C]/30 mt-1 font-bold uppercase tracking-widest">Vừa xong</p>
+                 </div>
+              </div>
+            ))}
+            {(!recentApps || recentApps.length === 0) && (
+              <div className="text-center py-12">
+                 <p className="text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest">Chưa có hoạt động mới</p>
+              </div>
+            )}
+         </div>
+      </aside>
+    </div>
+  );
+}
+
+function ShieldCheck({ className }: { className?: string }) {
+  return (
+    <svg className={className} 
+      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+    >
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}

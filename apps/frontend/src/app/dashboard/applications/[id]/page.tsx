@@ -1,0 +1,245 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import api from '@/lib/api';
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle, 
+  CardDescription 
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Mail, 
+  Phone, 
+  Calendar, 
+  FileText, 
+  Send, 
+  User, 
+  Star, 
+  Zap, 
+  ShieldCheck,
+  MessageSquare,
+  Clock,
+  ExternalLink,
+  ChevronRight,
+  ArrowLeft
+} from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+
+export default function ApplicationDetailPage() {
+  const { id } = useParams() as { id: string };
+  const [comment, setComment] = useState('');
+  
+  // Mocking comments for UI demo
+  const [comments, setComments] = useState([
+    { id: 1, user: 'HR Manager', text: 'Ứng viên này có kinh nghiệm React rất tốt, phù hợp với team Frontend.', date: '01/04/2026 10:30' },
+    { id: 2, user: 'Tech Lead', text: 'Cần kiểm tra thêm về kiến thức Microservices và AWS.', date: '02/04/2026 14:15' },
+  ]);
+
+  const { data: application, isLoading } = useQuery<any>({
+    queryKey: ['application', id],
+    queryFn: async () => {
+      const res = await api.get(`/applications/${id}`);
+      return res.data;
+    },
+    enabled: !!id,
+  });
+
+  const handleAddComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!comment.trim()) return;
+    
+    const newComment = {
+      id: Date.now(),
+      user: 'You (HR)',
+      text: comment,
+      date: new Date().toLocaleString('vi-VN'),
+    };
+    
+    setComments([...comments, newComment]);
+    setComment('');
+    toast.success('Đã gửi bình luận');
+  };
+
+  if (isLoading) return <div className="h-[60vh] flex items-center justify-center opacity-40 animate-pulse font-bold uppercase tracking-widest text-xs">Đang tải hồ sơ...</div>;
+  if (!application) return <div className="p-20 text-center opacity-40 font-bold uppercase tracking-widest text-xs">Hồ sơ không tồn tại</div>;
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-700">
+      {/* Header Navigation */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+           <Link href="/dashboard/pipeline" className="w-10 h-10 rounded-xl bg-white border border-[#1C1C1C]/5 flex items-center justify-center text-[#1C1C1C]/40 hover:text-[#1C1C1C] hover:border-[#1C1C1C]/10 transition-all shadow-sm">
+              <ArrowLeft className="w-5 h-5" />
+           </Link>
+           <div>
+              <h2 className="text-xl font-bold text-[#1C1C1C] tracking-tight">{application.candidate.fullName}</h2>
+              <div className="flex items-center gap-2 mt-1">
+                 <Badge className="bg-[#E3F5FF] text-[#1C1C1C] border-none text-[8px] font-bold uppercase px-2 py-0.5 rounded-md">{application.status}</Badge>
+                 <span className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest">• {application.job.title}</span>
+              </div>
+           </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+           <Button variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 text-[10px] font-bold uppercase tracking-widest gap-2">
+              <ShieldCheck className="w-3.5 h-3.5" /> Chuyển trạng thái
+           </Button>
+           <Button className="bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 h-10 rounded-xl text-[10px] font-bold uppercase tracking-widest gap-2 shadow-lg shadow-[#1C1C1C]/10">
+              Gửi Offer <ChevronRight className="w-3.5 h-3.5" />
+           </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Left Column (Candidate Info & AI Analysis) */}
+        <div className="lg:col-span-2 space-y-8">
+           {/* Candidate Overview */}
+           <Card className="rounded-[32px] border-none shadow-xl shadow-[#1C1C1C]/5 bg-white overflow-hidden">
+              <CardContent className="p-8">
+                 <div className="flex flex-wrap items-center gap-10">
+                    <div className="w-24 h-24 rounded-[32px] bg-[#E3F5FF] flex items-center justify-center font-bold text-4xl text-[#1C1C1C]/60 italic shadow-inner">
+                       {application.candidate.fullName.charAt(0)}
+                    </div>
+                    <div className="flex-1 min-w-[200px] space-y-6">
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-10">
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-lg bg-[#F7F9FB] flex items-center justify-center"><Mail className="w-4 h-4 text-[#1C1C1C]/40" /></div>
+                             <span className="text-sm font-bold text-[#1C1C1C]">{application.candidate.email}</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-lg bg-[#F7F9FB] flex items-center justify-center"><Phone className="w-4 h-4 text-[#1C1C1C]/40" /></div>
+                             <span className="text-sm font-bold text-[#1C1C1C]">{application.candidate.phone}</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-lg bg-[#F7F9FB] flex items-center justify-center"><Star className="w-4 h-4 text-[#1C1C1C]/40" /></div>
+                             <span className="text-sm font-bold text-[#1C1C1C]">Kinh nghiệm: 5 năm</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-lg bg-[#F7F9FB] flex items-center justify-center"><FileText className="w-4 h-4 text-[#1C1C1C]/40" /></div>
+                             <a href="#" className="text-sm font-bold text-[#1C1C1C] underline underline-offset-4 hover:text-blue-600 transition-colors">CV_NguyenVanA.pdf</a>
+                          </div>
+                       </div>
+                    </div>
+                 </div>
+              </CardContent>
+           </Card>
+
+           {/* AI Matching Insight */}
+           <Card className="rounded-[32px] border-none shadow-xl shadow-[#1C1C1C]/5 bg-[#1C1C1C] text-white overflow-hidden relative">
+              <Zap className="absolute right-[-20px] top-[-20px] w-48 h-48 opacity-[0.03] rotate-12" />
+              <CardHeader className="p-8 pb-4">
+                 <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                       <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
+                          <Zap className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                       </div>
+                       <div>
+                          <CardTitle className="text-lg font-bold">AI Matching Analysis</CardTitle>
+                          <p className="text-[10px] font-bold uppercase tracking-widest opacity-40 mt-1">Phân tích bởi Gemini AI</p>
+                       </div>
+                    </div>
+                    <div className="text-4xl font-bold">{application.aiMatchingScore}%</div>
+                 </div>
+              </CardHeader>
+              <CardContent className="p-8 pt-0">
+                 <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                       <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Ưu điểm nổi bật</h4>
+                       <ul className="space-y-2">
+                          {['Thành thạo React, Next.js và TypeScript', 'Có kinh nghiệm tối ưu hóa Performance', 'Kỹ năng giải quyết vấn đề tốt'].map((item, i) => (
+                            <li key={i} className="flex items-center gap-3 text-xs font-medium">
+                               <CheckCircle2 className="w-4 h-4 text-[#BAEDBD]" /> {item}
+                            </li>
+                          ))}
+                       </ul>
+                    </div>
+                    <div className="space-y-4">
+                       <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Điểm cần cải thiện</h4>
+                       <ul className="space-y-2">
+                          {['Chưa có nhiều kinh nghiệm về Microservices', 'Kỹ năng tiếng Anh ở mức khá (IELTS 6.0)'].map((item, i) => (
+                            <li key={i} className="flex items-center gap-3 text-xs font-medium opacity-80">
+                               <div className="w-4 h-4 rounded-full border border-white/20 flex items-center justify-center text-[8px]">!</div> {item}
+                            </li>
+                          ))}
+                       </ul>
+                    </div>
+                 </div>
+              </CardContent>
+           </Card>
+        </div>
+
+        {/* Right Column (Collaboration & Discussions) */}
+        <div className="space-y-8">
+           <Card className="rounded-[32px] border-none shadow-xl shadow-[#1C1C1C]/5 bg-white overflow-hidden flex flex-col h-full max-h-[800px]">
+              <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between border-b border-[#1C1C1C]/5">
+                 <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-[#F7F9FB] rounded-xl flex items-center justify-center">
+                       <MessageSquare className="w-5 h-5 text-[#1C1C1C]/40" />
+                    </div>
+                    <div>
+                       <CardTitle className="text-sm font-bold text-[#1C1C1C]">Thảo luận Nội bộ</CardTitle>
+                       <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest mt-0.5">HR & Phòng ban chuyên môn</p>
+                    </div>
+                 </div>
+                 <Badge className="bg-[#1C1C1C]/5 text-[#1C1C1C]/40 border-none font-bold text-[10px] px-2.5 py-1">{comments.length}</Badge>
+              </CardHeader>
+              
+              <CardContent className="p-0 flex-1 flex flex-col overflow-hidden">
+                 {/* Comments List */}
+                 <div className="flex-1 p-8 overflow-y-auto space-y-6 custom-scrollbar">
+                    {comments.map((msg) => (
+                      <div key={msg.id} className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                         <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-[#1C1C1C] uppercase tracking-widest">{msg.user}</span>
+                            <span className="text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest">{msg.date}</span>
+                         </div>
+                         <div className={cn(
+                           "p-4 rounded-2xl text-xs font-medium leading-relaxed",
+                           msg.user.includes('You') ? "bg-[#E3F5FF] text-[#1C1C1C]" : "bg-[#F7F9FB] text-[#1C1C1C]/60"
+                         )}>
+                            {msg.text}
+                         </div>
+                      </div>
+                    ))}
+                 </div>
+
+                 {/* Add Comment Input */}
+                 <div className="p-6 border-t border-[#1C1C1C]/5 bg-[#F7F9FB]/50">
+                    <form onSubmit={handleAddComment} className="relative">
+                       <Textarea 
+                          placeholder="Viết phản hồi hoặc ghi chú..." 
+                          className="min-h-[100px] w-full rounded-2xl bg-white border-[#1C1C1C]/5 p-4 text-xs font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10 shadow-sm resize-none pr-12"
+                          value={comment}
+                          onChange={(e) => setComment(e.target.value)}
+                       />
+                       <Button 
+                          type="submit" 
+                          size="icon" 
+                          className="absolute bottom-3 right-3 w-8 h-8 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-lg shadow-lg shadow-[#1C1C1C]/10"
+                       >
+                          <Send className="w-3.5 h-3.5" />
+                       </Button>
+                    </form>
+                    <p className="text-[8px] font-bold text-[#1C1C1C]/20 uppercase tracking-[0.2em] mt-3 text-center">
+                       Thông tin thảo luận được bảo mật nội bộ
+                    </p>
+                 </div>
+              </CardContent>
+           </Card>
+        </div>
+
+      </div>
+    </div>
+  );
+}
