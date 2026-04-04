@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from 'next/server';
+import axios from 'axios';
+import { serialize } from 'cookie';
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    
+    // 1. Forward login request to NestJS Backend (localhost:4000)
+    const response = await axios.post('http://localhost:4000/auth/login', body);
+    
+    const { access_token, user } = response.data;
+    
+    // 2. Create HttpOnly cookie for the access token
+    const cookie = serialize('ats_access_token', access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 1 week
+    });
+    
+    // 3. Return user data to frontend, but KEEP token in cookie
+    const res = NextResponse.json({ success: true, user });
+    res.headers.append('Set-Cookie', cookie);
+    
+    return res;
+  } catch (error: any) {
+    console.error('BFF Login Error:', error.response?.data || error.message);
+    return NextResponse.json(
+      { error: 'Login failed', details: error.response?.data },
+      { status: error.response?.status || 500 }
+    );
+  }
+}

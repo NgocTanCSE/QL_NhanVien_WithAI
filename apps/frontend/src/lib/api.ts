@@ -1,30 +1,23 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-api.interceptors.request.use(
-  (config) => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('ats_token');
-      if (token && !config.headers.Authorization) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Handle global errors, toasts, etc.
+    // Nếu token hết hạn hoặc không hợp lệ (BFF trả về 401)
+    if (error.response?.status === 401) {
+      // Xóa thông tin user cục bộ nếu cần
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('ats_user');
+      }
+    }
     return Promise.reject(error);
   }
 );
