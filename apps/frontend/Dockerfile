@@ -45,4 +45,8 @@ COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/.next/standalone 
 COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/.next/static ./apps/frontend/.next/static
 COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/public ./apps/frontend/public
 
-CMD node server.js
+# Ensure Next.js listens on all interfaces
+ENV HOSTNAME "0.0.0.0"
+ENV PORT 3000
+
+CMD ["node", "server.js"]
