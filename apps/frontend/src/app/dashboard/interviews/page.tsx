@@ -3,7 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, Video, MapPin, MoreVertical, Search, Plus, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Calendar, Clock, Video, MapPin, MoreVertical, Search, Plus, Filter, ChevronLeft, ChevronRight, Briefcase } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
