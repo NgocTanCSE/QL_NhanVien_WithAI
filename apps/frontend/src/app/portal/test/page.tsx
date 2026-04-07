@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   Clock, 
@@ -225,7 +224,7 @@ function ClipboardListIcon(props: any) {
   )
 }
 
-/** Progress UI Component Mock (Usually from shadcn/ui) */
+/** Progress UI Component Mock */
 function Progress({ value, className }: { value: number, className?: string }) {
   return (
     <div className={cn("w-full bg-gray-200 rounded-full", className)}>
@@ -236,3 +235,4 @@ function Progress({ value, className }: { value: number, className?: string }) {
     </div>
   );
 }
+
