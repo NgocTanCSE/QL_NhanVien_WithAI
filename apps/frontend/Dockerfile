@@ -31,22 +31,20 @@ RUN npx turbo run build --filter=@repo/frontend...
 FROM base AS runner
 WORKDIR /app
 
-# Non-root user
+# Non-root user for security
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 USER nextjs
 
-COPY --from=installer /app/apps/frontend/next.config.ts .
-COPY --from=installer /app/apps/frontend/package.json .
+# Set runtime environment variables
+ENV NODE_ENV production
+ENV PORT 3000
+ENV HOSTNAME "0.0.0.0"
 
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
+# Copy ONLY standalone output and static files
 COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/.next/standalone ./
 COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/.next/static ./apps/frontend/.next/static
 COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/public ./apps/frontend/public
 
-# Ensure Next.js listens on all interfaces
-ENV HOSTNAME "0.0.0.0"
-ENV PORT 3000
-
+# Start the optimized server
 CMD ["node", "server.js"]
