@@ -33,23 +33,23 @@ RUN npx prisma generate --schema ../../packages/db/prisma/schema.prisma
 RUN npm run build
 
 FROM base AS runner
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # Non-root user
 RUN addgroup --system --gid 1001 nestjs
 RUN adduser --system --uid 1001 nestjs
 
-# Set permissions for storage and app
-RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app
-USER nestjs
+# Copy with correct ownership BEFORE switching user
+COPY --from=installer --chown=nestjs:nestjs /app .
 
-COPY --from=installer /app .
+# Switch to non-root user
+USER nestjs
 
 # Sync database schema and seed data before starting the server
 CMD echo "--- Syncing Database Schema (db push) ---" && \
-    npx prisma db push --accept-data-loss --schema packages/db/prisma/schema.prisma && \
+    npx prisma db push --accept-data-loss --skip-generate --schema packages/db/prisma/schema.prisma && \
     echo "--- Starting Database Seeding ---" && \
-    npx prisma db seed --schema packages/db/prisma/schema.prisma && \
+    npx tsx packages/db/prisma/seed.ts && \
     echo "--- Starting Application Server ---" && \
     node apps/backend/dist/apps/backend/src/main.js
