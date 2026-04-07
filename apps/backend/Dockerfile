@@ -27,7 +27,7 @@ COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
 
 # Generate prisma client before build
-RUN cd packages/db && npx prisma generate
+RUN npx prisma generate --schema=packages/db/prisma/schema.prisma
 RUN npx turbo run build --filter=@repo/backend...
 
 FROM base AS runner
