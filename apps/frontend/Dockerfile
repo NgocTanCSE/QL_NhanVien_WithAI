@@ -47,4 +47,5 @@ COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/.next/static ./ap
 COPY --from=installer --chown=nextjs:nodejs /app/apps/frontend/public ./apps/frontend/public
 
 # Start the optimized server
-CMD ["node", "server.js"]
+# Use a flexible start command that finds the server.js file
+CMD find . -name server.js -exec node {} \;
