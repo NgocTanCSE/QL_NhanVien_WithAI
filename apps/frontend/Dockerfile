@@ -2,7 +2,7 @@ FROM node:20-slim AS base
 
 # ... Similar Turborepo pipeline for frontend
 FROM base AS builder
-RUN apt-get update && apt-get install -y libc6-compat openssl python3 make g++ && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y openssl python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 RUN npm install -g turbo
 COPY . .
