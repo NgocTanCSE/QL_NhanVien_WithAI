@@ -44,4 +44,4 @@ USER nestjs
 
 COPY --from=installer /app .
 
-CMD ["node", "apps/backend/dist/main.js"]
+CMD ["node", "apps/backend/dist/apps/backend/src/main.js"]
