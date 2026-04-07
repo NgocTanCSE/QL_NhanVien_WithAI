@@ -91,9 +91,9 @@ export default function HRDashboardPage() {
 
   const hrMetrics = [
     { title: 'Tin Tuyển Dụng', value: stats?.totalJobs || 0, trend: 'Active', up: true },
-    { title: 'Hồ Sơ Cần Duyệt', value: stats?.totalApplications || 0, trend: '+24 today', up: true },
+    { title: 'Hồ Sơ Mới', value: (stats?.statusDist?.find((s: any) => s.name === 'NEW')?.value) || 0, trend: '+24 today', up: true },
     { title: 'Phỏng Vấn Sắp Tới', value: stats?.pendingInterviews || 0, trend: 'In 7 days', up: true },
-    { title: 'Tỷ Lệ Offer', value: '12%', trend: '+2% month', up: true },
+    { title: 'Tổng Nhân Viên', value: stats?.totalUsers || 0, trend: 'System', up: true },
   ];
 
   return (

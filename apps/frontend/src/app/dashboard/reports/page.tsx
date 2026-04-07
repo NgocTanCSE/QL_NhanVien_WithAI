@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { BarChart3, TrendingUp, Users, Target, MoreHorizontal, Download, Filter, ChevronDown } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 export default function ReportsPage() {
@@ -32,10 +33,10 @@ export default function ReportsPage() {
           <p className="text-xs font-medium text-[#1C1C1C]/40 uppercase tracking-widest mt-1">Phân tích hiệu quả tuyển dụng toàn hệ thống</p>
         </div>
         <div className="flex items-center gap-2">
-           <Button variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-[#1C1C1C]/60 font-bold text-[10px] uppercase tracking-widest px-4 gap-2 shadow-sm">
+           <Button onClick={() => toast.info('Tính năng xuất dữ liệu (Export) đang được hoàn thiện.')} variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-[#1C1C1C]/60 font-bold text-[10px] uppercase tracking-widest px-4 gap-2 shadow-sm">
              <Download className="w-3.5 h-3.5" /> Xuất dữ liệu
            </Button>
-           <Button className="bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-xl px-4 h-10 font-bold text-[10px] uppercase tracking-widest">
+           <Button onClick={() => toast.info('Tính năng tùy chỉnh bộ lọc sẽ có trong bản cập nhật tới.')} className="bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-xl px-4 h-10 font-bold text-[10px] uppercase tracking-widest">
              <Filter className="w-3.5 h-3.5 mr-1.5" /> Tùy chỉnh
            </Button>
         </div>

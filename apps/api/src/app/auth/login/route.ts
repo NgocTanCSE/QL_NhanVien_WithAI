@@ -6,13 +6,14 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     
-    // 1. Forward login request to NestJS Backend (localhost:4000)
-    const response = await axios.post('http://localhost:4000/auth/login', body);
+    // 1. Forward login request to NestJS Backend
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:4000';
+    const response = await axios.post(`${backendUrl}/auth/login`, body);
     
-    const { access_token, user } = response.data;
+    const { accessToken, user } = response.data;
     
     // 2. Create HttpOnly cookie for the access token
-    const cookie = serialize('ats_access_token', access_token, {
+    const cookie = serialize('ats_access_token', accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -27,9 +28,10 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (error: any) {
     console.error('BFF Login Error:', error.response?.data || error.message);
-    return NextResponse.json(
+    const res = NextResponse.json(
       { error: 'Login failed', details: error.response?.data },
       { status: error.response?.status || 500 }
     );
+    return res;
   }
 }

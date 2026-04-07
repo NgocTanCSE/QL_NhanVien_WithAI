@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { toast } from 'sonner';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -91,8 +92,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Footer / User Profile */}
         <div className="p-4 border-t border-[#1C1C1C]/5">
            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-xs text-[#1C1C1C]/60 italic shadow-sm">
-                {user?.email?.charAt(0).toUpperCase()}
+              <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-xs text-[#1C1C1C]/60 uppercase shadow-sm">
+                {user?.email?.charAt(0) || 'U'}
               </div>
               {isSidebarOpen && (
                 <div className="flex-1 overflow-hidden">
@@ -100,12 +101,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                    <p className="text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest">{user?.role}</p>
                 </div>
               )}
-              {isSidebarOpen && (
-                <button onClick={logout} className="p-1.5 rounded-lg text-[#1C1C1C]/20 hover:text-red-500 hover:bg-red-50 transition-all">
-                  <LogOut className="w-4 h-4" />
-                </button>
-              )}
            </div>
+           {isSidebarOpen ? (
+             <button onClick={logout} className="flex items-center justify-center gap-2 w-full mt-4 py-2 rounded-xl text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 hover:border-red-200 transition-colors font-bold text-[10px] uppercase tracking-widest">
+               <LogOut className="w-3.5 h-3.5" /> Đăng xuất
+             </button>
+           ) : (
+             <button onClick={logout} className="flex items-center justify-center w-full mt-4 py-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+               <LogOut className="w-4 h-4" />
+             </button>
+           )}
         </div>
       </aside>
 
@@ -132,12 +137,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                />
              </div>
              
-             <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all relative">
+             <button onClick={() => toast.info('Bạn không có thông báo mới nào')} className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all relative">
                <Bell className="w-5 h-5" />
                <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
              </button>
              
-             <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
+             <button onClick={() => toast.info('Tính năng Cài đặt đang được phát triển')} className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
                <Settings className="w-5 h-5" />
              </button>
           </div>

@@ -7,7 +7,7 @@ export class ReportsService {
 
   /** Phễu tuyển dụng - count theo status từng job */
   async getRecruitmentFunnel(jobId?: string) {
-    const jobs = await this.prisma.jobPosting.findMany({
+    const jobs = await (this.prisma as any).jobPosting.findMany({
       where: jobId ? { id: jobId } : undefined,
       include: {
         applications: { select: { status: true } },
@@ -28,11 +28,11 @@ export class ReportsService {
 
   /** Thống kê nguồn ứng viên */
   async getSourceStats() {
-    const candidates = await this.prisma.candidate.groupBy({
+    const candidates = await (this.prisma as any).candidate.groupBy({
       by: ['source'],
       _count: { source: true },
     });
-    return candidates.map((c) => ({ source: c.source, count: c._count.source }));
+    return candidates.map((c: any) => ({ source: c.source, count: c._count.source }));
   }
 
   /** Dashboard tổng quan */
@@ -46,16 +46,16 @@ export class ReportsService {
       sourceStats,
       statusStats
     ] = await Promise.all([
-      this.prisma.jobPosting.count({ where: { status: 'OPEN' } }),
-      this.prisma.candidate.count(),
-      this.prisma.application.count(),
-      this.prisma.interview.count({ where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } } }),
-      this.prisma.user.count(),
-      this.prisma.candidate.groupBy({
+      (this.prisma as any).jobPosting.count({ where: { status: 'OPEN' } }),
+      (this.prisma as any).candidate.count(),
+      (this.prisma as any).application.count(),
+      (this.prisma as any).interview.count({ where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } } }),
+      (this.prisma as any).user.count(),
+      (this.prisma as any).candidate.groupBy({
         by: ['source'],
         _count: { source: true },
       }),
-      this.prisma.application.groupBy({
+      (this.prisma as any).application.groupBy({
         by: ['status'],
         _count: { status: true },
       }),

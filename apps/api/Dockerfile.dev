@@ -1,0 +1,22 @@
+FROM node:22-alpine
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /app
+
+# Copy the whole monorepo package.json files
+COPY package*.json ./
+COPY apps/api/package*.json ./apps/api/
+COPY packages/shared-types/package*.json ./packages/shared-types/
+
+# Install dependencies (root context handles workspace linking)
+RUN npm install
+
+# Copy source
+COPY . .
+
+WORKDIR /app/apps/api
+EXPOSE 3001
+
+# Development mode with hot reload
+CMD ["npm", "run", "dev"]

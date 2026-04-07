@@ -22,22 +22,21 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const res = await api.post('/auth/login', { email, password });
-      localStorage.setItem('ats_token', res.data.accessToken);
-      localStorage.setItem('ats_user', JSON.stringify(res.data.user));
       
-      // Set cookie for middleware access
-      document.cookie = `ats_token=${res.data.accessToken}; path=/; max-age=86400; samesite=lax`;
-      
-      api.defaults.headers.common['Authorization'] = `Bearer ${res.data.accessToken}`;
-      
-      toast.success('Đăng nhập thành công!', { description: `Chào mừng trở lại, ${res.data.user.email}` });
-      
-      // Delay redirect slightly to ensure cookie is set
-      setTimeout(() => {
+      // BFF handles the cookie (HttpOnly), so we just store user info for UI
+      if (res.data.user) {
+        localStorage.setItem('ats_user', JSON.stringify(res.data.user));
+        toast.success('Đăng nhập thành công!', { 
+          description: `Chào mừng trở lại, ${res.data.user.email}` 
+        });
+        
+        // Redirect to dashboard
         router.push('/dashboard');
-      }, 500);
+      }
     } catch (err: any) {
-      toast.error('Đăng nhập thất bại', { description: err.response?.data?.message || 'Vui lòng kiểm tra lại email/password.' });
+      toast.error('Đăng nhập thất bại', { 
+        description: err.response?.data?.message || 'Vui lòng kiểm tra lại email/password.' 
+      });
     } finally {
       setLoading(false);
     }
@@ -70,7 +69,7 @@ export default function LoginPage() {
                   type="email" 
                   required 
                   autoComplete="off"
-                  placeholder="admin@ats.com"
+                  placeholder="name@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-12 pl-10 bg-[#F7F9FB] border-none rounded-xl text-sm focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10"

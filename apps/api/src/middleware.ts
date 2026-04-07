@@ -1,22 +1,34 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-export async function middleware(req: NextRequest) {
-  // Check for the access token in HttpOnly cookies
-  const token = req.cookies.get('ats_access_token')?.value;
+export function middleware(request: NextRequest) {
+  // 1. Get the response
+  const response = NextResponse.next();
 
-  // Add the Authorization header if the token exists
-  if (token) {
-    req.headers.set('Authorization', `Bearer ${token}`);
+  // 2. Add Global CORS Headers
+  const origin = request.headers.get('origin');
+  
+  // Only allow from our frontend port 3000
+  if (origin === 'http://localhost:3000') {
+    response.headers.set('Access-Control-Allow-Origin', origin);
+  }
+  
+  response.headers.set('Access-Control-Allow-Credentials', 'true');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+
+  // Handle Preflight OPTIONS
+  if (request.method === 'OPTIONS') {
+    return new NextResponse(null, {
+      status: 204,
+      headers: response.headers
+    });
   }
 
-  return NextResponse.next({
-    request: {
-      headers: req.headers,
-    },
-  });
+  return response;
 }
 
-// Apply middleware to all /api requests except login
+// Apply this to all routes
 export const config = {
-  matcher: ['/api/:path*'],
+  matcher: '/:path*',
 };

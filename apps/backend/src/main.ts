@@ -8,7 +8,8 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   // Serve static files (uploaded CV, Offer PDF)
-  app.useStaticAssets(join(process.cwd(), 'storage', 'uploads'), {
+  const storagePath = process.env.STORAGE_LOCAL_PATH || join(process.cwd(), 'storage', 'uploads');
+  app.useStaticAssets(storagePath, {
     prefix: '/uploads',
   });
 

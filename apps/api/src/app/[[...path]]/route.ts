@@ -18,7 +18,10 @@ export async function DELETE(req: NextRequest, { params }: { params: { path: str
 
 async function handleProxy(req: NextRequest, path: string[] = []) {
   const urlPath = path.join('/');
-  const targetUrl = `http://localhost:4000/${urlPath}${req.nextUrl.search}`;
+  const backendUrl = (process.env.BACKEND_URL || 'http://localhost:4000').replace(/\/$/, '');
+  const targetUrl = `${backendUrl}/${urlPath}${req.nextUrl.search}`;
+  
+  console.log(`[BFF Proxy] ${req.method} /${urlPath} -> ${targetUrl}`);
   
   const token = req.cookies.get('ats_access_token')?.value;
 
@@ -48,6 +51,7 @@ async function handleProxy(req: NextRequest, path: string[] = []) {
     });
   } catch (error: any) {
     console.error(`BFF Proxy Error [${req.method}] ${urlPath}:`, error.message);
-    return NextResponse.json({ error: 'BFF Proxy Error' }, { status: 502 });
+    const res = NextResponse.json({ error: 'BFF Proxy Error' }, { status: 502 });
+    return res;
   }
 }

@@ -31,11 +31,9 @@ import { Button } from '@/components/ui/button';
 
 const STAGES = [
   { id: 'NEW', title: 'Mới' },
-  { id: 'REVIEW', title: 'Sàng lọc' },
-  { id: 'TEST', title: 'Bài test' },
+  { id: 'REVIEWING', title: 'Sàng lọc' },
   { id: 'INTERVIEW', title: 'Phỏng vấn' },
   { id: 'OFFER', title: 'Mời việc' },
-  { id: 'HIRED', title: 'Đã tuyển' },
   { id: 'REJECTED', title: 'Từ chối' },
 ];
 
@@ -96,8 +94,13 @@ export default function PipelinePage() {
   });
 
   const findContainer = (id: string) => {
+    if (activeId === id) return findContainerByItemId(id);
     if (id in columns) return id;
-    return Object.keys(columns).find(key => columns[key].some(item => item.id === id));
+    return findContainerByItemId(id);
+  };
+
+  const findContainerByItemId = (itemId: string) => {
+    return Object.keys(columns).find(key => columns[key].some(item => item.id === itemId));
   };
 
   const handleDragStart = (event: DragStartEvent) => {

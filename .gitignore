@@ -11,6 +11,8 @@ node_modules
 .env.development.local
 .env.test.local
 .env.production.local
+*.env
+*.env.*
 
 # Testing
 coverage
@@ -26,7 +28,15 @@ coverage
 out/
 build
 dist
+.output
 
+# Prisma
+/packages/db/prisma/client
+/packages/db/prisma/generated
+
+# Docker
+docker-compose.override.yml
+*.log
 
 # Debug
 npm-debug.log*
@@ -36,3 +46,6 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+.idea
+.vscode
+*.swp
