@@ -1,7 +1,8 @@
 FROM node:20-alpine AS base
 
 FROM base AS builder
-RUN apk add --no-cache libc6-compat openssl1.1-compat
+RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libssl1.1 --repository=http://dl-cdn.alpinelinux.org/alpine/v3.16/main
 RUN apk update
 # Set working directory
 WORKDIR /app
@@ -11,7 +12,8 @@ RUN turbo prune @repo/backend --docker
 
 # Add lockfile and package.json's of isolated subworkspace
 FROM base AS installer
-RUN apk add --no-cache libc6-compat openssl1.1-compat
+RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libssl1.1 --repository=http://dl-cdn.alpinelinux.org/alpine/v3.16/main
 RUN apk update
 WORKDIR /app
 
@@ -34,7 +36,7 @@ RUN npx prisma generate --schema ../../packages/db/prisma/schema.prisma
 RUN npm run build
 
 FROM base AS runner
-RUN apk add --no-cache openssl1.1-compat
+RUN apk add --no-cache libssl1.1 --repository=http://dl-cdn.alpinelinux.org/alpine/v3.16/main
 WORKDIR /app
 
 # Non-root user
