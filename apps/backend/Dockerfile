@@ -29,9 +29,10 @@ RUN npm install --no-package-lock --no-audit --no-fund --loglevel=error
 COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
 
-# Generate prisma client before build
-RUN npx prisma generate --schema=packages/db/prisma/schema.prisma
-RUN npx turbo run build --filter=@repo/backend...
+# Generate prisma client and build directly (Bypassing turbo for reliability)
+WORKDIR /app/apps/backend
+RUN npx prisma generate --schema ../../packages/db/prisma/schema.prisma
+RUN npm run build
 
 FROM base AS runner
 WORKDIR /app
