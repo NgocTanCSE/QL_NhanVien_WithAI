@@ -40,6 +40,9 @@ WORKDIR /app
 # Non-root user
 RUN addgroup --system --gid 1001 nestjs
 RUN adduser --system --uid 1001 nestjs
+
+# Set permissions for storage and app
+RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app
 USER nestjs
 
 COPY --from=installer /app .
