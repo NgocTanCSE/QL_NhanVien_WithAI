@@ -29,11 +29,9 @@ export function useAuth() {
   }, []);
 
   const logout = async () => {
-    // Clear the HttpOnly cookie via the new BFF endpoint
-    try {
-      await api.post('/auth/logout');
-    } catch (e) {
-      console.error('Lỗi khi xóa cookie', e);
+    // Clear the client-side cookie manually
+    if (typeof document !== 'undefined') {
+      document.cookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     }
     
     localStorage.removeItem('ats_user');
