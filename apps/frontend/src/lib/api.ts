@@ -1,5 +1,14 @@
 import axios from 'axios';
 
+// Helper to get cookie on client side
+const getCookie = (name: string) => {
+  if (typeof document === 'undefined') return null;
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop()?.split(';').shift();
+  return null;
+};
+
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://ats-backend-i65j.onrender.com',
   withCredentials: true,
@@ -8,14 +17,22 @@ const api = axios.create({
   },
 });
 
+// Request interceptor: Attach token to headers
+api.interceptors.request.use((config) => {
+  const token = getCookie('ats_access_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Nếu token hết hạn hoặc không hợp lệ (BFF trả về 401)
     if (error.response?.status === 401) {
-      // Xóa thông tin user cục bộ nếu cần
       if (typeof window !== 'undefined') {
         localStorage.removeItem('ats_user');
+        // Optional: clear cookie or redirect to login
       }
     }
     return Promise.reject(error);
