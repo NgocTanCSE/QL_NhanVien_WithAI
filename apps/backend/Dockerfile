@@ -46,7 +46,10 @@ USER nestjs
 
 COPY --from=installer /app .
 
-# Run migrations and seed data before starting the server
-CMD npx prisma migrate deploy --schema packages/db/prisma/schema.prisma && \
+# Run migrations and seed data with explicit error logging
+CMD echo "--- Starting Database Migrations ---" && \
+    npx prisma migrate deploy --schema packages/db/prisma/schema.prisma && \
+    echo "--- Starting Database Seeding ---" && \
     npx prisma db seed --schema packages/db/prisma/schema.prisma && \
+    echo "--- Starting Application Server ---" && \
     node apps/backend/dist/apps/backend/src/main.js
