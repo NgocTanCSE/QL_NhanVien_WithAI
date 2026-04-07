@@ -59,7 +59,7 @@ export class AuthService implements OnModuleInit {
     const exists = await (this.prisma as any).user.findUnique({ where: { email: adminEmail } });
     
     if (!exists) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
+      const hashedPassword = await bcrypt.hash('password123', 10);
       await (this.prisma as any).user.create({
         data: {
           email: adminEmail,
@@ -67,7 +67,7 @@ export class AuthService implements OnModuleInit {
           role: 'ADMIN',
         }
       });
-      console.log('✅ Đã tạo tài khoản Admin mặc định: admin@ats.com / admin123');
+      console.log('✅ Đã tạo tài khoản Admin mặc định: admin@ats.com / password123');
     }
   }
 
@@ -76,7 +76,7 @@ export class AuthService implements OnModuleInit {
     const exists = await (this.prisma as any).user.findUnique({ where: { email: hrEmail } });
     
     if (!exists) {
-      const hashedPassword = await bcrypt.hash('hr123', 10);
+      const hashedPassword = await bcrypt.hash('password123', 10);
       await (this.prisma as any).user.create({
         data: {
           email: hrEmail,
@@ -84,7 +84,7 @@ export class AuthService implements OnModuleInit {
           role: 'HR',
         }
       });
-      console.log('✅ Đã tạo tài khoản HR mặc định: hr@ats.com / hr123');
+      console.log('✅ Đã tạo tài khoản HR mặc định: hr@ats.com / password123');
     }
   }
 
@@ -93,7 +93,7 @@ export class AuthService implements OnModuleInit {
     const exists = await (this.prisma as any).user.findUnique({ where: { email: intEmail } });
     
     if (!exists) {
-      const hashedPassword = await bcrypt.hash('int123', 10);
+      const hashedPassword = await bcrypt.hash('password123', 10);
       await (this.prisma as any).user.create({
         data: {
           email: intEmail,
@@ -101,7 +101,7 @@ export class AuthService implements OnModuleInit {
           role: 'INTERVIEWER',
         }
       });
-      console.log('✅ Đã tạo tài khoản Interviewer mặc định: interviewer@ats.com / int123');
+      console.log('✅ Đã tạo tài khoản Interviewer mặc định: interviewer@ats.com / password123');
     }
   }
 

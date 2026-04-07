@@ -23,6 +23,11 @@ export default function LoginPage() {
     try {
       const res = await api.post('/auth/login', { email, password });
       
+      // Store token in cookie for middleware (ats_access_token)
+      if (res.data.accessToken) {
+        document.cookie = `ats_access_token=${res.data.accessToken}; path=/; max-age=86400; SameSite=Lax`;
+      }
+
       // BFF handles the cookie (HttpOnly), so we just store user info for UI
       if (res.data.user) {
         localStorage.setItem('ats_user', JSON.stringify(res.data.user));
@@ -30,8 +35,8 @@ export default function LoginPage() {
           description: `Chào mừng trở lại, ${res.data.user.email}` 
         });
         
-        // Redirect to dashboard
-        router.push('/dashboard');
+        // Use window.location for a hard redirect to ensure cookies are fresh
+        window.location.href = '/dashboard';
       }
     } catch (err: any) {
       toast.error('Đăng nhập thất bại', { 
