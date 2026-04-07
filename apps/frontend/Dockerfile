@@ -17,7 +17,11 @@ WORKDIR /app
 COPY .gitignore .gitignore
 COPY --from=builder /app/out/json/ .
 COPY --from=builder /app/out/package-lock.json ./package-lock.json
-RUN npm install
+# Set memory limit for Node.js build process
+ENV NODE_OPTIONS="--max-old-space-size=450"
+
+# Install dependencies efficiently
+RUN npm ci --no-audit --no-fund
 
 COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
