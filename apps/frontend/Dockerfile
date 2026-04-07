@@ -12,6 +12,10 @@ FROM base AS installer
 RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
+# First install dependencies (as they change less often)
+COPY .gitignore .gitignore
+COPY --from=builder /app/out/json/ .
+
 # Set absolute minimum memory limit for Node.js
 ENV NODE_OPTIONS="--max-old-space-size=300"
 
