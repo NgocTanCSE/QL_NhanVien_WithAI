@@ -45,11 +45,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigation = [
     { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Admin Portal', href: '/dashboard/admin', icon: ShieldCheck, role: 'ADMIN' },
-    { name: 'Workspace HR', href: '/dashboard/hr', icon: Briefcase, role: 'HR' },
-    { name: 'Phỏng vấn', href: '/dashboard/interviewer', icon: Calendar, role: 'INTERVIEWER' },
-    { name: 'Pipeline', href: '/dashboard/pipeline', icon: Activity },
-    { name: 'Việc làm', href: '/dashboard/jobs', icon: UserCheck },
     { name: 'Người dùng', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
+    { name: 'Workspace HR', href: '/dashboard/hr', icon: Briefcase, role: 'HR' },
+    { name: 'Pipeline', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
+    { name: 'Việc làm', href: '/dashboard/jobs', icon: UserCheck },
     { name: 'Báo cáo', href: '/dashboard/reports', icon: TrendingUp },
   ];
 
