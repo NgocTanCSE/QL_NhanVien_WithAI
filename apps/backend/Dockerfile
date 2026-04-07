@@ -46,4 +46,5 @@ USER nestjs
 
 COPY --from=installer /app .
 
-CMD ["node", "apps/backend/dist/apps/backend/src/main.js"]
+# Run migrations and seed data before starting the server
+CMD npx prisma migrate deploy && npx prisma db seed && node apps/backend/dist/apps/backend/src/main.js
