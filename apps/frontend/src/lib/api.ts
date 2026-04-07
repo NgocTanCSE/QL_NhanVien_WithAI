@@ -32,7 +32,9 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('ats_user');
-        // Optional: clear cookie or redirect to login
+        // Clear cookie and redirect to login immediately
+        document.cookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        window.location.href = '/login';
       }
     }
     return Promise.reject(error);

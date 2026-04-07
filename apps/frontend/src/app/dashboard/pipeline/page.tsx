@@ -187,7 +187,7 @@ export default function PipelinePage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
            <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C]">Pipeline Ứng viên</h2>
-           <p className="text-sm text-[#1C1C1C]/40 mt-1">Dành cho tin tuyển dụng: <span className="font-bold text-[#1C1C1C]">Frontend Developer Premium</span></p>
+           <p className="text-sm text-[#1C1C1C]/40 mt-1">Dành cho tin tuyển dụng: <span className="font-bold text-[#1C1C1C]">Senior Frontend Engineer (React/Next.js)</span></p>
         </div>
         
         <div className="flex items-center gap-3">
