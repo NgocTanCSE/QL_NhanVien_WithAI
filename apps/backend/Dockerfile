@@ -50,6 +50,6 @@ USER nestjs
 CMD echo "--- Syncing Database Schema (db push) ---" && \
     npx prisma db push --accept-data-loss --skip-generate --schema packages/db/prisma/schema.prisma && \
     echo "--- Starting Database Seeding ---" && \
-    npx tsx packages/db/prisma/seed.ts && \
+    npx ts-node --compiler-options '{"module":"CommonJS"}' packages/db/prisma/seed.ts && \
     echo "--- Starting Application Server ---" && \
     node apps/backend/dist/apps/backend/src/main.js
