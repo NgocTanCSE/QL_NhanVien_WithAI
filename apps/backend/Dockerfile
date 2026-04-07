@@ -19,14 +19,11 @@ WORKDIR /app
 # First install dependencies (as they change less often)
 COPY .gitignore .gitignore
 COPY --from=builder /app/out/json/ .
-# Activate pnpm for maximum memory efficiency (Monorepo standard)
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Set absolute minimum memory limit for Node.js
+ENV NODE_OPTIONS="--max-old-space-size=300"
 
-# Set strict memory limit for Node.js (Render Free Tier 512MB)
-ENV NODE_OPTIONS="--max-old-space-size=384"
-
-# Install dependencies using pnpm (much lighter than npm)
-RUN pnpm install --no-frozen-lockfile --no-audit --prefer-offline
+# Install dependencies WITHOUT lockfile to save RAM (Nuclear option for 512MB RAM)
+RUN npm install --no-package-lock --no-audit --no-fund --loglevel=error
 
 # Build the project and its dependencies
 COPY --from=builder /app/out/full/ .
