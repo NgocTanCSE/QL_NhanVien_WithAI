@@ -1,9 +1,8 @@
-FROM node:20-alpine AS base
+FROM node:20-slim AS base
 
 FROM base AS builder
-RUN apk add --no-cache libc6-compat
-RUN apk add --no-cache libssl1.1 --repository=http://dl-cdn.alpinelinux.org/alpine/v3.16/main
-RUN apk update
+# Install build essentials for native modules
+RUN apt-get update && apt-get install -y openssl python3 make g++ && rm -rf /var/lib/apt/lists/*
 # Set working directory
 WORKDIR /app
 RUN npm install -g turbo
@@ -12,9 +11,7 @@ RUN turbo prune @repo/backend --docker
 
 # Add lockfile and package.json's of isolated subworkspace
 FROM base AS installer
-RUN apk add --no-cache libc6-compat
-RUN apk add --no-cache libssl1.1 --repository=http://dl-cdn.alpinelinux.org/alpine/v3.16/main
-RUN apk update
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # First install dependencies (as they change less often)
@@ -36,7 +33,7 @@ RUN npx prisma generate --schema ../../packages/db/prisma/schema.prisma
 RUN npm run build
 
 FROM base AS runner
-RUN apk add --no-cache libssl1.1 --repository=http://dl-cdn.alpinelinux.org/alpine/v3.16/main
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # Non-root user
