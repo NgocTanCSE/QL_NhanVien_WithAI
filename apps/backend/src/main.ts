@@ -24,7 +24,10 @@ async function bootstrap() {
 
   // CORS - Cho phép Frontend gọi API
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    origin: [
+      process.env.FRONTEND_URL ?? 'http://localhost:3000',
+      'https://visionary-nst4.onrender.com'
+    ],
     credentials: true,
   });
 
