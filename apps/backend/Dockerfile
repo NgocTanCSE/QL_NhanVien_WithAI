@@ -40,8 +40,11 @@ WORKDIR /app
 RUN addgroup --system --gid 1001 nestjs
 RUN adduser --system --uid 1001 nestjs
 
-# Copy with correct ownership BEFORE switching user
+# Copy with correct ownership
 COPY --from=installer --chown=nestjs:nestjs /app .
+
+# Pre-create storage directory and ensure permissions
+RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app/storage
 
 # Switch to non-root user
 USER nestjs
