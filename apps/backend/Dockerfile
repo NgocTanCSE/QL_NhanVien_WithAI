@@ -16,6 +16,11 @@ RUN apk add --no-cache libc6-compat
 RUN apk update
 WORKDIR /app
 
+# First install dependencies (as they change less often)
+COPY .gitignore .gitignore
+COPY --from=builder /app/out/json/ .
+COPY --from=builder /app/out/package-lock.json ./package-lock.json
+
 # Set memory limit for Node.js build process
 ENV NODE_OPTIONS="--max-old-space-size=450"
 
