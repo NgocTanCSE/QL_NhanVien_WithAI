@@ -26,6 +26,8 @@ COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
 
 # Build the frontend next.js app
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npx turbo run build --filter=@repo/frontend...
 
 FROM base AS runner
