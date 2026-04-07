@@ -20,7 +20,7 @@ WORKDIR /app
 ENV NODE_OPTIONS="--max-old-space-size=450"
 
 # Install dependencies efficiently
-RUN npm ci --no-audit --no-fund
+RUN npm install --no-audit --no-fund
 
 # Build the project and its dependencies
 COPY --from=builder /app/out/full/ .
