@@ -9,7 +9,7 @@ COPY . .
 RUN turbo prune @repo/frontend --docker
 
 FROM base AS installer
-RUN apt-get update && apt-get install -y libc6-compat openssl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # Set absolute minimum memory limit for Node.js
