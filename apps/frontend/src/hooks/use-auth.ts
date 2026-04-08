@@ -29,12 +29,13 @@ export function useAuth() {
   }, []);
 
   const logout = async () => {
-    // Clear the client-side cookie manually
+    // Clear everything manually
     if (typeof document !== 'undefined') {
       document.cookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     }
     
     localStorage.removeItem('ats_user');
+    localStorage.removeItem('ats_access_token');
     setUser(null);
     window.location.href = '/login';
   };

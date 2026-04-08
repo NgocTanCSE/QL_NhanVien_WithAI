@@ -19,7 +19,9 @@ const api = axios.create({
 
 // Request interceptor: Attach token to headers
 api.interceptors.request.use((config) => {
-  const token = getCookie('ats_access_token');
+  // Try localStorage first (most reliable on SPAs), then Cookie
+  const token = localStorage.getItem('ats_access_token') || getCookie('ats_access_token');
+  
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -31,10 +33,15 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
+        // Clear everything on unauthorized
         localStorage.removeItem('ats_user');
-        // Clear cookie and redirect to login immediately
+        localStorage.removeItem('ats_access_token');
         document.cookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-        window.location.href = '/login';
+        
+        // Only redirect if not already on login page to avoid loops
+        if (!window.location.pathname.includes('/login')) {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);

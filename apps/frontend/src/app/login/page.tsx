@@ -23,12 +23,13 @@ export default function LoginPage() {
     try {
       const res = await api.post('/auth/login', { email, password });
       
-      // Store token in cookie for middleware (ats_access_token)
+      // Store token in BOTH cookie and localStorage for maximum reliability
       if (res.data.accessToken) {
-        document.cookie = `ats_access_token=${res.data.accessToken}; path=/; max-age=86400; SameSite=Lax`;
+        document.cookie = `ats_access_token=${res.data.accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
+        localStorage.setItem('ats_access_token', res.data.accessToken);
       }
 
-      // BFF handles the cookie (HttpOnly), so we just store user info for UI
+      // Store user info
       if (res.data.user) {
         localStorage.setItem('ats_user', JSON.stringify(res.data.user));
         toast.success('Đăng nhập thành công!', { 
