@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 // Shared type mock
 interface JobDto {
@@ -28,7 +29,8 @@ interface JobDto {
 export default function JobDetailPage() {
   const { id } = useParams() as { id: string };
   const [isApplying, setIsApplying] = useState(false);
-  const [formData, setFormData] = useState({ fullName: '', email: '', phone: '', cvUrl: '' });
+  const [formData, setFormData] = useState({ fullName: '', email: '', phone: '' });
+  const [cvFile, setCvFile] = useState<File | null>(null);
   const [open, setOpen] = useState(false);
 
   const { data: job, isLoading } = useQuery<JobDto>({
@@ -42,14 +44,43 @@ export default function JobDetailPage() {
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // 1. Validate Name (No numbers or special characters)
+    const nameRegex = /^[a-zA-ZÀ-ỹ\s]+$/;
+    if (!nameRegex.test(formData.fullName)) {
+      toast.error('Họ tên không hợp lệ', { description: 'Họ tên chỉ được chứa chữ cái và khoảng trắng.' });
+      return;
+    }
+
+    // 2. Validate Phone (10-11 digits)
+    if (formData.phone.length < 10 || formData.phone.length > 11 || !/^\d+$/.test(formData.phone)) {
+      toast.error('Số điện thoại không hợp lệ', { description: 'SĐT phải từ 10-11 chữ số.' });
+      return;
+    }
+
+    // 3. Validate CV File
+    if (!cvFile) {
+      toast.error('Thiếu hồ sơ CV', { description: 'Vui lòng tải lên file CV của bạn.' });
+      return;
+    }
+
     setIsApplying(true);
     try {
-      // In a real app we'd upload CV to cloud/storage before submitting
-      // Here we assume it's just passing URL for UI demo
-      await api.post('/applications/public/apply', { ...formData, jobId: id });
+      const submitData = new FormData();
+      submitData.append('jobId', id);
+      submitData.append('fullName', formData.fullName);
+      submitData.append('email', formData.email);
+      submitData.append('phone', formData.phone);
+      submitData.append('cv', cvFile);
+
+      await api.post('/applications/public/apply', submitData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
       toast.success('Nộp đơn thành công!', { description: 'Chúng tôi sẽ sớm liên hệ lại với bạn.' });
       setOpen(false);
-      setFormData({ fullName: '', email: '', phone: '', cvUrl: '' });
+      setFormData({ fullName: '', email: '', phone: '' });
+      setCvFile(null);
     } catch (err) {
       toast.error('Có lỗi xảy ra', { description: 'Vui lòng thử lại sau.' });
     } finally {
@@ -116,13 +147,34 @@ export default function JobDetailPage() {
                   <Input id="phone" type="tel" required className="glass border-primary/20 h-12" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="0901234567" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="cv" className="text-muted-foreground">Upload CV (Link PDF)</Label>
-                  <div className="relative group cursor-pointer">
-                    <Input id="cv" type="url" required className="glass border-primary/20 h-12 pl-12" placeholder="https://drive.google.com/..." value={formData.cvUrl} onChange={(e) => setFormData({ ...formData, cvUrl: e.target.value })} />
-                    <UploadCloud className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-primary" />
+                  <Label htmlFor="cv" className="text-muted-foreground font-bold text-xs uppercase tracking-widest opacity-60">Upload CV (Dạng PDF)</Label>
+                  <div className="relative group">
+                    <div 
+                      className={cn(
+                        "glass border-2 border-dashed border-primary/20 rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:border-primary/40 transition-all cursor-pointer",
+                        cvFile ? "bg-primary/5" : ""
+                      )}
+                      onClick={() => document.getElementById('cv-upload')?.click()}
+                    >
+                      <UploadCloud className={cn("w-8 h-8 text-primary transition-transform", !cvFile && "animate-bounce")} />
+                      <p className="text-xs font-bold text-primary italic">
+                        {cvFile ? cvFile.name : 'Nhấn để chọn file CV của bạn'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Hỗ trợ định dạng PDF, tối đa 5MB</p>
+                    </div>
+                    <input 
+                      id="cv-upload" 
+                      type="file" 
+                      accept=".pdf"
+                      className="hidden" 
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) setCvFile(file);
+                      }}
+                    />
                   </div>
                 </div>
-                <Button type="submit" disabled={isApplying} className="w-full rounded-full h-12 mt-4 bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg text-white font-medium text-lg">
+                <Button type="submit" disabled={isApplying} className="w-full rounded-full h-12 mt-4 bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg text-white font-bold uppercase tracking-widest text-xs">
                   {isApplying ? <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" /> : null}
                   Nộp Đơn Ứng Tuyển
                 </Button>

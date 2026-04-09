@@ -105,9 +105,9 @@ export default function Home() {
             <span className="font-medium text-xs text-[#1C1C1C]/40 tracking-tight">ATS Recruitment Premium</span>
           </div>
           <div className="flex gap-8 text-[10px] uppercase tracking-widest font-bold text-[#1C1C1C]/40">
-             <Link href="#" className="hover:text-[#1C1C1C] transition-colors">Privacy Policy</Link>
-             <Link href="#" className="hover:text-[#1C1C1C] transition-colors">Terms of Service</Link>
-             <Link href="#" className="hover:text-[#1C1C1C] transition-colors">Cookies</Link>
+             <span className="cursor-default">Privacy Policy</span>
+             <span className="cursor-default">Terms of Service</span>
+             <span className="cursor-default">Cookies</span>
           </div>
           <p className="text-[10px] font-medium text-[#1C1C1C]/40 uppercase tracking-widest">© 2026 ATS System</p>
         </div>

@@ -30,4 +30,14 @@ export class AuthController {
   findAll() {
     return this.authService.findAll();
   }
+
+  @Post('users/:id/role')
+  updateUser(@Param('id') id: string, @Body('role') role: string) {
+    return this.authService.updateUser(id, role);
+  }
+
+  @Delete('users/:id')
+  deleteUser(@Param('id') id: string) {
+    return this.authService.deleteUser(id);
+  }
 }

@@ -170,7 +170,7 @@ export default function AdminDashboardPage() {
                     tick={{ fontSize: 10, fontWeight: 700, fill: '#1C1C1C40' }} 
                    />
                    <Tooltip />
-                   <Bar dataKey="value" fill="#1C1C1C" radius={[4, 4, 0, 0]} barSize={20} />
+                   <Bar dataKey="value" fill="#1C1C1C" radius={[10, 10, 0, 0]} barSize={25} />
                 </BarChart>
               </ResponsiveContainer>
            </div>

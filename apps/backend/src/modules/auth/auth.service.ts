@@ -54,6 +54,20 @@ export class AuthService implements OnModuleInit {
     });
   }
 
+  async updateUser(id: string, role: any) {
+    return (this.prisma as any).user.update({
+      where: { id },
+      data: { role },
+      select: { id: true, email: true, role: true },
+    });
+  }
+
+  async deleteUser(id: string) {
+    return (this.prisma as any).user.delete({
+      where: { id },
+    });
+  }
+
   async seedAdminUser() {
     const adminEmail = 'admin@ats.com';
     const exists = await (this.prisma as any).user.findUnique({ where: { email: adminEmail } });

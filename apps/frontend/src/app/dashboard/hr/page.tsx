@@ -236,9 +236,9 @@ export default function HRDashboardPage() {
                      cursor={{ fill: 'transparent' }}
                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                    />
-                   <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={40}>
+                   <Bar dataKey="value" radius={[10, 10, 0, 0]} barSize={45}>
                       {(stats?.statusDist || []).map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={index === 0 ? '#1C1C1C' : '#E5ECF6'} />
+                        <Cell key={`cell-${index}`} fill="#1C1C1C" />
                       ))}
                    </Bar>
                 </BarChart>

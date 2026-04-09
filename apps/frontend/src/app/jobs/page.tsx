@@ -60,9 +60,6 @@ export default function JobsPage() {
       <main className="flex-1 max-w-6xl mx-auto w-full px-6 pt-16 pb-24">
         {/* Page Header */}
         <div className="flex flex-col items-center text-center mb-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
-           <Link href="/" className="flex items-center gap-1 text-xs font-bold text-[#949494] hover:text-[#1C1C1C] transition-colors mb-6 group">
-             <ChevronLeft className="w-3.5 h-3.5" /> QUAY LẠI TRANG CHỦ
-           </Link>
            <h1 className="text-4xl md:text-6xl font-bold text-[#1C1C1C] tracking-tight mb-4">Cơ Hội Nghề Nghiệp</h1>
            <p className="text-[#949494] text-lg max-w-2xl mb-10">
              Tham gia cùng chúng tôi để tạo ra những sản phẩm thay đổi cuộc sống hàng triệu người sử dụng.

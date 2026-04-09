@@ -4,6 +4,8 @@ import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
 import { MailerService } from '../mailer/mailer.service';
 import { ApplicationStatus } from '@repo/db';
+import { v2 as cloudinary, UploadApiResponse, UploadApiErrorResponse } from 'cloudinary';
+import * as streamifier from 'streamifier';
 
 @Injectable()
 export class ApplicationsService {
@@ -12,7 +14,31 @@ export class ApplicationsService {
     private readonly ai: AiService,
     private readonly storage: StorageService,
     private readonly mailer: MailerService,
-  ) {}
+  ) {
+    // Cloudinary Configuration
+    cloudinary.config({
+      cloud_name: 'da243fqoa',
+      api_key: '863573646116522',
+      api_secret: 'OsnblVZPoYVNWYey9SlbDHKWHy0',
+    });
+  }
+
+  // Upload file lên Cloudinary và trả về secure_url
+  async uploadToCloudinary(file: Express.Multer.File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'ats-cvs',
+          resource_type: 'raw', // Dùng 'raw' để giữ nguyên định dạng PDF
+        },
+        (error: UploadApiErrorResponse, result: UploadApiResponse) => {
+          if (error) return reject(error);
+          resolve(result.secure_url);
+        },
+      );
+      streamifier.createReadStream(file.buffer).pipe(uploadStream);
+    });
+  }
 
   // Lấy danh sách theo status (dùng cho Kanban Board)
   findAll(jobId?: string, status?: ApplicationStatus) {

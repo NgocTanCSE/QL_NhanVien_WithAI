@@ -66,10 +66,52 @@ export default function UsersPage() {
     }
   });
 
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ id, role }: { id: string, role: string }) => {
+      return api.post(`/auth/users/${id}/role`, { role });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success('Đã cập nhật quyền hạn người dùng');
+    },
+    onError: () => {
+      toast.error('Có lỗi xảy ra khi cập nhật quyền');
+    }
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return api.delete(`/auth/users/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success('Đã xóa người dùng khỏi hệ thống');
+    },
+    onError: () => {
+      toast.error('Có lỗi xảy ra khi xóa người dùng');
+    }
+  });
+
   const handleAddUser = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmail) return;
     addUserMutation.mutate({ email: newEmail, role: newRole });
+  };
+
+  const handleUpdateRole = (id: string, currentRole: string) => {
+    const roles = [UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER];
+    const currentIndex = roles.indexOf(currentRole as UserRole);
+    const nextRole = roles[(currentIndex + 1) % roles.length];
+    
+    if (window.confirm(`Bạn có muốn thay đổi vai trò của người dùng này sang ${nextRole}?`)) {
+      updateRoleMutation.mutate({ id, role: nextRole });
+    }
+  };
+
+  const handleDeleteUser = (id: string, email: string) => {
+    if (window.confirm(`BẠN CÓ CHẮC CHẮN muốn xóa người dùng ${email}? Hành động này không thể hoàn tác.`)) {
+      deleteUserMutation.mutate(id);
+    }
   };
 
   if (!isAdmin) return <div className="p-8 text-center">Bạn không có quyền truy cập trang này.</div>;
@@ -181,8 +223,18 @@ export default function UsersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="rounded-xl border-[#1C1C1C]/5">
-                        <DropdownMenuItem className="text-xs font-semibold gap-2"><UserCog className="w-3.5 h-3.5" /> Sửa quyền</DropdownMenuItem>
-                        <DropdownMenuItem className="text-xs font-semibold gap-2 text-red-500"><Plus className="w-3.5 h-3.5 rotate-45" /> Vô hiệu hóa</DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => handleUpdateRole(user.id, user.role)}
+                          className="text-xs font-semibold gap-2"
+                        >
+                          <UserCog className="w-3.5 h-3.5" /> Sửa quyền
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => handleDeleteUser(user.id, user.email)}
+                          className="text-xs font-semibold gap-2 text-red-500"
+                        >
+                          <Plus className="w-3.5 h-3.5 rotate-45" /> Vô hiệu hóa
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

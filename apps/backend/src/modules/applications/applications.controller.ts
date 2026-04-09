@@ -1,16 +1,28 @@
-import { Controller, Get, Post, Put, Param, Body, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query, UseGuards, Request, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
 import { ApplicationsService } from './applications.service';
 import { ApplicationStatus } from '@repo/db';
+import type { Express } from 'express';
+import 'multer';
 
 @Controller('applications')
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
 
-  // Public: Nộp đơn từ Career Site
+  // Public: Nộp đơn từ Career Site (Kèm Upload CV lên Cloudinary)
   @Post('public/apply')
-  applyPublic(@Body() body: any) {
-    return this.applicationsService.applyPublic(body);
+  @UseInterceptors(FileInterceptor('cv'))
+  async applyPublic(@Body() body: any, @UploadedFile() file: Express.Multer.File) {
+    let cvUrl = body.cvUrl;
+    if (file) {
+      cvUrl = await this.applicationsService.uploadToCloudinary(file);
+    }
+    return this.applicationsService.applyPublic({ 
+      ...body, 
+      cvUrl 
+    });
   }
 
   @UseGuards(AuthGuard('jwt'))

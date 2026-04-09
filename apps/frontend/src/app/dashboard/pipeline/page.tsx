@@ -39,6 +39,7 @@ const STAGES = [
 
 export default function PipelinePage() {
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [columns, setColumns] = useState<Record<string, any[]>>({});
 
@@ -63,9 +64,14 @@ export default function PipelinePage() {
 
   useEffect(() => {
     if (applications) {
+      const filteredApps = applications.filter(app => 
+        app.candidate.fullName.toLowerCase().includes(search.toLowerCase()) ||
+        app.candidate.email.toLowerCase().includes(search.toLowerCase())
+      );
+
       const initialColumns: Record<string, any[]> = {};
       STAGES.forEach(stage => {
-        initialColumns[stage.id] = applications
+        initialColumns[stage.id] = filteredApps
           .filter(app => app.status === stage.id)
           .map(app => ({
             id: app.id,
@@ -73,11 +79,12 @@ export default function PipelinePage() {
             email: app.candidate.email,
             score: app.aiMatchingScore || 0,
             date: app.createdAt,
+            cvUrl: app.candidate.cvUrl
           }));
       });
       setColumns(initialColumns);
     }
-  }, [applications]);
+  }, [applications, search]);
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string, status: string }) => {
@@ -191,10 +198,15 @@ export default function PipelinePage() {
         </div>
         
         <div className="flex items-center gap-3">
-           <div className="relative">
+            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#1C1C1C]/20" />
-              <Input placeholder="Tìm nhanh..." className="w-48 h-9 pl-9 bg-[#1C1C1C]/5 border-none text-xs rounded-xl" />
-           </div>
+              <Input 
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm nhanh..." 
+                className="w-48 h-9 pl-9 bg-[#1C1C1C]/5 border-none text-xs rounded-xl" 
+              />
+            </div>
            <Button variant="outline" className="h-9 border-[#1C1C1C]/5 rounded-xl text-xs font-bold gap-2">
               <Filter className="w-3.5 h-3.5" /> Bộ lọc
            </Button>

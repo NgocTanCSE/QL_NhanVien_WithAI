@@ -45,11 +45,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigation = [
     { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Admin Portal', href: '/dashboard/admin', icon: ShieldCheck, role: 'ADMIN' },
-    { name: 'Người dùng', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
-    { name: 'Workspace HR', href: '/dashboard/hr', icon: Briefcase, role: 'HR' },
-    { name: 'Pipeline', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
-    { name: 'Việc làm', href: '/dashboard/jobs', icon: UserCheck },
-    { name: 'Báo cáo', href: '/dashboard/reports', icon: TrendingUp },
+    { name: 'Quản lý Nhân viên', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
+    { name: 'Phơ đồ Tuyển dụng', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
+    { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck },
   ];
 
   const filteredNav = navigation.filter(item => !item.role || item.role === user?.role);
@@ -62,12 +60,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         isSidebarOpen ? "w-[240px]" : "w-[64px]"
       )}>
         {/* Header */}
-        <div className="h-16 flex items-center px-4 border-b border-[#1C1C1C]/5 overflow-hidden">
-          <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] flex items-center justify-center text-white font-bold text-lg shrink-0">
+        <Link href="/" className="h-16 flex items-center px-4 border-b border-[#1C1C1C]/5 overflow-hidden hover:bg-[#1C1C1C]/2 transition-colors">
+          <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] flex items-center justify-center text-white font-bold text-lg shrink-0 shadow-sm">
             A
           </div>
           {isSidebarOpen && <span className="ml-3 font-bold text-lg tracking-tight truncate">ATS Premium</span>}
-        </div>
+        </Link>
 
         {/* Navigation */}
         <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto custom-scrollbar">
