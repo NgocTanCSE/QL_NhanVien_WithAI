@@ -44,10 +44,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const navigation = [
     { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Admin Portal', href: '/dashboard/admin', icon: ShieldCheck, role: 'ADMIN' },
+    { name: 'Admin - Quản lý Bài đăng', href: '/dashboard/admin/posts', icon: ShieldCheck, role: 'ADMIN' },
     { name: 'Quản lý Nhân viên', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
     { name: 'Pipeline Tuyển dụng', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
-    { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck },
+    { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck, role: 'HR' },
   ];
 
   const filteredNav = navigation.filter(item => !item.role || item.role === user?.role);

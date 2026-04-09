@@ -72,6 +72,17 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
     }
   });
 
+  const aiSummaryMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.post('/ai/summarize-cv', {
+        cvUrl: propCvUrl,
+        candidateName: name,
+        jobTitle: 'Ứng viên', // Needs job object from parent ideally
+      });
+      return res.data;
+    },
+  });
+
   const updateNoteMutation = useMutation({
     mutationFn: async () => {
       return api.put(`/applications/${id}`, { notes });
@@ -199,8 +210,9 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                 </DialogHeader>
                 
                 <Tabs defaultValue="ai" className="mt-4">
-                  <TabsList className="grid w-full grid-cols-3 bg-[#1C1C1C]/5 p-1 rounded-xl">
-                    <TabsTrigger value="ai" className="rounded-lg text-[10px] font-bold uppercase tracking-widest">AI Hub</TabsTrigger>
+                  <TabsList className="grid w-full grid-cols-4 bg-[#1C1C1C]/5 p-1 rounded-xl">
+                    <TabsTrigger value="ai" className="rounded-lg text-[10px] font-bold uppercase tracking-widest">Đánh giá chung</TabsTrigger>
+                    <TabsTrigger value="summary" className="rounded-lg text-[10px] font-bold uppercase tracking-widest text-indigo-600">Tóm tắt AI CV</TabsTrigger>
                     <TabsTrigger value="interview" className="rounded-lg text-[10px] font-bold uppercase tracking-widest">Lịch hẹn</TabsTrigger>
                     <TabsTrigger value="notes" className="rounded-lg text-[10px] font-bold uppercase tracking-widest">Ghi nhận</TabsTrigger>
                   </TabsList>
@@ -239,6 +251,74 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                            </ul>
                         </div>
                      </div>
+                  </TabsContent>
+
+                  <TabsContent value="summary" className="py-6 space-y-4">
+                    {!aiSummaryMutation.data ? (
+                      <div className="flex flex-col items-center justify-center p-8 bg-[#F7F9FB] rounded-2xl border border-[#1C1C1C]/5">
+                        <Sparkles className="w-8 h-8 text-indigo-400 mb-4" />
+                        <h4 className="text-sm font-bold text-[#1C1C1C] mb-2">Phân tích CV chuyên sâu bằng AI</h4>
+                        <p className="text-xs text-[#1C1C1C]/60 text-center max-w-sm mb-6">Hệ thống sẽ đọc CV và trích xuất điểm mạnh, điểm yếu, chuyên môn kỹ năng, và gợi ý các câu hỏi phỏng vấn phù hợp.</p>
+                        <Button 
+                          onClick={() => aiSummaryMutation.mutate()} 
+                          className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold uppercase tracking-widest px-6"
+                          disabled={aiSummaryMutation.isPending}
+                        >
+                          {aiSummaryMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
+                          Bắt đầu phân tích ({name})
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 max-h-[350px] overflow-y-auto px-2 custom-scrollbar">
+                         <div className="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+                            <h4 className="font-bold text-indigo-900 border-b border-indigo-100 pb-2 mb-3 text-sm flex items-center gap-2">
+                              <Sparkles className="w-4 h-4 text-indigo-600" /> Tóm tắt Ứng viên
+                            </h4>
+                            <p className="text-xs text-indigo-800 leading-relaxed font-medium">
+                              {aiSummaryMutation.data.summary}
+                            </p>
+                         </div>
+
+                         <div className="grid grid-cols-2 gap-4">
+                           <div className="p-4 bg-white rounded-2xl border border-[#1C1C1C]/5 shadow-sm">
+                              <h4 className="font-bold text-[#1C1C1C] text-xs uppercase tracking-widest opacity-50 mb-3">Kinh nghiệm</h4>
+                              <ul className="space-y-2">
+                                {aiSummaryMutation.data.experience.map((exp: string, idx: number) => (
+                                  <li key={idx} className="text-xs text-[#1C1C1C] leading-tight">• {exp}</li>
+                                ))}
+                                {aiSummaryMutation.data.experience.length === 0 && <li className="text-xs italic text-[#1C1C1C]/40">Không tìm thấy</li>}
+                              </ul>
+                           </div>
+                           <div className="space-y-4">
+                             <div className="p-4 bg-white rounded-2xl border border-[#1C1C1C]/5 shadow-sm">
+                                <h4 className="font-bold text-[#1C1C1C] text-xs uppercase tracking-widest opacity-50 mb-3">Bộ kỹ năng (Skills)</h4>
+                                <div className="flex flex-wrap gap-2">
+                                  {aiSummaryMutation.data.skills.map((skill: string, idx: number) => (
+                                    <span key={idx} className="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded-md">{skill}</span>
+                                  ))}
+                                </div>
+                             </div>
+                             <div className="p-4 bg-white rounded-2xl border border-[#1C1C1C]/5 shadow-sm">
+                                <h4 className="font-bold text-[#1C1C1C] text-xs uppercase tracking-widest opacity-50 mb-3">Mức lương kỳ vọng</h4>
+                                <p className="text-sm font-bold text-green-600">{aiSummaryMutation.data.salaryExpectation}</p>
+                             </div>
+                           </div>
+                         </div>
+
+                         <div className="p-4 bg-[#F7F9FB] rounded-2xl border border-[#1C1C1C]/5">
+                            <h4 className="font-bold text-[#1C1C1C] text-xs uppercase tracking-widest mb-3 flex items-center gap-2">
+                              <FileText className="w-4 h-4 text-[#1C1C1C]/40" /> Gợi ý Câu hỏi phỏng vấn
+                            </h4>
+                            <ul className="space-y-3">
+                              {aiSummaryMutation.data.interviewQuestions.map((q: string, idx: number) => (
+                                <li key={idx} className="text-xs font-semibold text-[#1C1C1C]/80 bg-white p-3 rounded-xl border border-[#1C1C1C]/5 shadow-sm">
+                                  Q: {q}
+                                </li>
+                              ))}
+                            </ul>
+                         </div>
+                      </div>
+                    )}
                   </TabsContent>
 
                   <TabsContent value="interview" className="py-6 space-y-5">

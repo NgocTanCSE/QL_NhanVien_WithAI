@@ -8,18 +8,16 @@ export class AiService {
   private readonly model: string;
 
   constructor(private readonly config: ConfigService) {
-    // Lấy API Key từ biến môi trường GEMINI_API_KEY
     const apiKey = this.config.get<string>('GEMINI_API_KEY');
     if (!apiKey || apiKey === 'PASTE_YOUR_GEMINI_API_KEY_HERE') {
       console.warn('⚠️  GEMINI_API_KEY chưa được cấu hình trong file .env');
     }
     this.gemini = new GoogleGenerativeAI(apiKey ?? '');
-    this.model = this.config.get<string>('GEMINI_MODEL') ?? 'gemini-1.5-pro';
+    this.model = this.config.get<string>('GEMINI_MODEL') ?? 'gemini-1.5-flash';
   }
 
   /**
    * Parse nội dung CV (text) thành thông tin cấu trúc
-   * Dùng khi ứng viên upload CV PDF (đã convert sang text)
    */
   async parseCv(cvText: string): Promise<{
     fullName: string;
@@ -39,14 +37,12 @@ export class AiService {
     `;
     const result = await genModel.generateContent(prompt);
     const text = result.response.text().trim();
-    // Xóa markdown code block nếu có
     const clean = text.replace(/```json|```/g, '').trim();
     return JSON.parse(clean);
   }
 
   /**
    * Tính điểm matching giữa JD và CV ứng viên
-   * Trả về điểm 0-100 và phân tích ngắn
    */
   async scoreMatch(jobDescription: string, cvText: string): Promise<{
     score: number;
@@ -70,5 +66,74 @@ export class AiService {
     const text = result.response.text().trim();
     const clean = text.replace(/```json|```/g, '').trim();
     return JSON.parse(clean);
+  }
+
+  /**
+   * Tóm tắt CV cho HR - trích xuất thông tin tuyển dụng quan trọng
+   * Phân tích từ URL CV hoặc text đầu vào
+   */
+  async summarizeCvForHR(input: {
+    cvUrl?: string;
+    candidateName?: string;
+    jobTitle?: string;
+    rawText?: string;
+  }): Promise<{
+    summary: string;
+    experience: string[];
+    skills: string[];
+    education: string[];
+    strengths: string[];
+    weaknesses: string[];
+    interviewQuestions: string[];
+    salaryExpectation: string;
+    overallRating: number; // 1-5
+  }> {
+    const genModel = this.gemini.getGenerativeModel({ model: this.model });
+    
+    const contextInfo = input.rawText 
+      ? `Nội dung CV:\n${input.rawText}`
+      : `CV URL: ${input.cvUrl}\nTên ứng viên: ${input.candidateName || 'Không rõ'}\nVị trí ứng tuyển: ${input.jobTitle || 'Không rõ'}`;
+
+    const prompt = `
+      Bạn là chuyên gia HR với 10 năm kinh nghiệm tuyển dụng. 
+      Hãy phân tích và tóm tắt thông tin từ CV ứng viên dưới đây để giúp HR đưa ra quyết định nhanh chóng.
+      
+      ${contextInfo}
+      
+      Hãy trả về JSON thuần túy (không có markdown, không có backtick) theo đúng format sau:
+      {
+        "summary": "Tóm tắt tổng quan 2-3 câu về ứng viên",
+        "experience": ["Công ty A - Vị trí X (Năm - Năm): Mô tả ngắn", ...],
+        "skills": ["Kỹ năng 1", "Kỹ năng 2", ...],
+        "education": ["Trường - Chuyên ngành - Năm tốt nghiệp"],
+        "strengths": ["Điểm mạnh 1", "Điểm mạnh 2", ...],
+        "weaknesses": ["Điểm cần cải thiện 1", ...],
+        "interviewQuestions": ["Câu hỏi gợi ý 1", "Câu hỏi gợi ý 2", "Câu hỏi gợi ý 3"],
+        "salaryExpectation": "Dự đoán mức lương mong muốn hoặc 'Không có thông tin'",
+        "overallRating": 3
+      }
+      
+      Lưu ý: overallRating từ 1-5 (1 = Yếu, 5 = Xuất sắc). Nếu không có đủ thông tin để phân tích, hãy điền N/A.
+    `;
+
+    try {
+      const result = await genModel.generateContent(prompt);
+      const text = result.response.text().trim();
+      const clean = text.replace(/```json|```/g, '').trim();
+      return JSON.parse(clean);
+    } catch (error) {
+      // Trả về response mặc định nếu AI không hoạt động
+      return {
+        summary: 'Không thể phân tích CV tự động. Vui lòng xem CV trực tiếp.',
+        experience: [],
+        skills: [],
+        education: [],
+        strengths: [],
+        weaknesses: [],
+        interviewQuestions: ['Hãy kể về kinh nghiệm làm việc gần đây nhất của bạn?', 'Lý do bạn muốn ứng tuyển vị trí này?', 'Mức lương kỳ vọng của bạn là bao nhiêu?'],
+        salaryExpectation: 'Không có thông tin',
+        overallRating: 3,
+      };
+    }
   }
 }

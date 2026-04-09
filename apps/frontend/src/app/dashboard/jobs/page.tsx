@@ -31,6 +31,7 @@ export default function JobsManagementPage() {
     description: '',
     salaryMin: '',
     salaryMax: '',
+    headcount: '1',
     status: 'OPEN'
   });
 
@@ -74,7 +75,7 @@ export default function JobsManagementPage() {
 
   const handleOpenCreate = () => {
     setEditingJob(null);
-    setFormData({ title: '', department: '', description: '', salaryMin: '', salaryMax: '', status: 'OPEN' });
+    setFormData({ title: '', department: '', description: '', salaryMin: '', salaryMax: '', headcount: '1', status: 'OPEN' });
     setIsModalOpen(true);
   };
 
@@ -86,6 +87,7 @@ export default function JobsManagementPage() {
       description: job.description,
       salaryMin: job.salaryMin?.toString() || '',
       salaryMax: job.salaryMax?.toString() || '',
+      headcount: job.headcount?.toString() || '1',
       status: job.status
     });
     setIsModalOpen(true);
@@ -97,6 +99,7 @@ export default function JobsManagementPage() {
       ...formData,
       salaryMin: formData.salaryMin ? parseFloat(formData.salaryMin) : null,
       salaryMax: formData.salaryMax ? parseFloat(formData.salaryMax) : null,
+      headcount: parseInt(formData.headcount) || 1,
     };
 
     if (editingJob) {
@@ -154,6 +157,7 @@ export default function JobsManagementPage() {
                 <th className="px-6 py-4">Vị Trí / Phòng Ban</th>
                 <th className="px-6 py-4">Trạng Thái</th>
                 <th className="px-6 py-4">Nổi bật</th>
+                <th className="px-6 py-4">Chỉ Tiêu Tuyển</th>
                 <th className="px-6 py-4">Ứng Viên</th>
                 <th className="px-6 py-4">Ngày Đăng</th>
                 <th className="px-6 py-4 text-right">Thao Tác</th>
@@ -197,6 +201,12 @@ export default function JobsManagementPage() {
                       >
                         <Star className={cn("w-4 h-4", job.isFeatured ? "fill-yellow-500" : "")} />
                       </Button>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-[#1C1C1C]">{job.headcount}</span>
+                        <span className="text-[10px] text-[#1C1C1C]/40 uppercase font-bold">Người</span>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">

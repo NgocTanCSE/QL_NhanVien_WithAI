@@ -1,43 +1,66 @@
-import { Controller, Get, Post, Put, Param, Body, Query, UseGuards, Request, UseInterceptors, UploadedFile, InternalServerErrorException } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
+import { memoryStorage } from 'multer';
+import { AuthGuard } from '@nestjs/passport';
 import { ApplicationsService } from './applications.service';
-import { ApplicationStatus } from '@repo/db';
-import type { Express } from 'express';
-import 'multer';
 
 @Controller('applications')
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
 
-  // Public: Nộp đơn từ Career Site (Lưu CV cục bộ)
+  /**
+   * Public: Nộp đơn từ Career Site
+   * Dùng memoryStorage để tương thích với môi trường cloud (Render, Railway, etc.)
+   */
   @Post('public/apply')
-  @UseInterceptors(FileInterceptor('cv', {
-    storage: diskStorage({
-      destination: (req, file, cb) => {
-        const uploadPath = process.env.STORAGE_LOCAL_PATH || './storage/uploads';
-        cb(null, uploadPath);
-      },
-      filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        cb(null, `${uniqueSuffix}-${file.originalname}`);
+  @UseInterceptors(
+    FileInterceptor('cv', {
+      storage: memoryStorage(), // Lưu vào RAM, sau đó upload lên Supabase Storage
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+      fileFilter: (req, file, cb) => {
+        if (file.mimetype === 'application/pdf' || file.mimetype.includes('pdf')) {
+          cb(null, true);
+        } else {
+          cb(new BadRequestException('Chỉ chấp nhận file PDF'), false);
+        }
       },
     }),
-  }))
-  async applyPublic(@Body() body: any, @UploadedFile() file: Express.Multer.File) {
-    const cvUrl = file ? file.filename : body.cvUrl;
-    
-    return this.applicationsService.applyPublic({ 
-      ...body, 
-      cvUrl 
+  )
+  async applyPublic(
+    @Body() body: any,
+    @UploadedFile() file: any,
+  ) {
+    return this.applicationsService.applyPublic({
+      fullName: body.fullName,
+      email: body.email,
+      phone: body.phone,
+      jobId: body.jobId,
+      cvFile: file, // Pass entire file buffer object
+      source: body.source,
     });
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Get()
-  findAll(@Query('jobId') jobId?: string, @Query('status') status?: ApplicationStatus) {
-    return this.applicationsService.findAll(jobId, status);
+  findAll(
+    @Query('jobId') jobId?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.applicationsService.findAll(jobId, status as any);
   }
 
   @UseGuards(AuthGuard('jwt'))
@@ -46,17 +69,21 @@ export class ApplicationsController {
     return this.applicationsService.findOne(id, req.user.role);
   }
 
-  // Kéo thả trạng thái Kanban
   @UseGuards(AuthGuard('jwt'))
   @Put(':id/status')
-  updateStatus(@Param('id') id: string, @Body('status') status: ApplicationStatus) {
-    return this.applicationsService.updateStatus(id, status);
+  updateStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.applicationsService.updateStatus(id, status as any);
   }
 
-  // Toggle Talent Pool
   @UseGuards(AuthGuard('jwt'))
   @Put(':id/talent-pool')
-  toggleTalentPool(@Param('id') id: string, @Body('isTalentPool') isTalentPool: boolean) {
+  toggleTalentPool(
+    @Param('id') id: string,
+    @Body('isTalentPool') isTalentPool: boolean,
+  ) {
     return this.applicationsService.toggleTalentPool(id, isTalentPool);
   }
 }

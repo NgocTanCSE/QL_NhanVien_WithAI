@@ -40,6 +40,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "multer": "^2.1.1",
+    "@supabase/supabase-js": "^2.45.0",
     "cloudinary": "^2.5.1",
     "streamifier": "^0.1.1",
     "nodemailer": "^8.0.4",

@@ -20,6 +20,7 @@ model User {
   email        String   @unique
   passwordHash String   @map("password_hash")
   role         UserRole @default(HR)
+  fullName     String?  @map("full_name")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -27,6 +28,7 @@ model User {
   jobPostings              JobPosting[]
   interviewerAssignments   InterviewerAssignment[]
   evaluations              Evaluation[]
+  posts                    Post[]                    @relation("PostAuthor")
 
   @@map("users")
 }
@@ -64,8 +66,8 @@ model JobPosting {
   salaryMin   Decimal?  @map("salary_min") @db.Decimal(15, 2)
   salaryMax   Decimal?  @map("salary_max") @db.Decimal(15, 2)
   department  String    @default("")
+  headcount   Int       @default(1) // Số lượng cần tuyển
   status      JobStatus @default(DRAFT)
-  isFeatured  Boolean   @default(false) @map("is_featured")
   deadline    DateTime?
   createdById String    @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")
@@ -202,6 +204,27 @@ model AssessmentTest {
 }
 
 // ===========================================================
+// 10. Post - Bài đăng / Thông báo nội bộ (Admin quản lý)
+// ===========================================================
+model Post {
+  id          String     @id @default(uuid())
+  title       String
+  content     String     @db.Text
+  excerpt     String?    @db.Text // Tóm tắt ngắn
+  category    String     @default("announcement") // announcement | blog | policy
+  status      PostStatus @default(DRAFT)
+  authorId    String     @map("author_id")
+  publishedAt DateTime?  @map("published_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  author User @relation("PostAuthor", fields: [authorId], references: [id])
+
+  @@map("posts")
+}
+
+
 // ENUMS
 // ===========================================================
 
@@ -253,4 +276,10 @@ enum CandidateSource {
   LINKEDIN
   DIRECT
   OTHER
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
 }

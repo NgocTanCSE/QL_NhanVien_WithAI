@@ -1,10 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, InternalServerErrorException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { JobStatus } from '@repo/db';
 
 @Injectable()
 export class JobsService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   private getPublicJobCondition() {
     return {
@@ -13,81 +12,124 @@ export class JobsService {
     };
   }
 
-  findAll(status?: JobStatus) {
-    return (this.prisma as any).jobPosting.findMany({
-      where: status ? { status } : undefined,
-      orderBy: { createdAt: 'desc' },
-      include: { createdBy: { select: { id: true, email: true } }, _count: { select: { applications: true } } },
-    });
+  async findAll(status?: string) {
+    try {
+      return await (this.prisma as any).jobPosting.findMany({
+        where: status ? { status } : undefined,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          createdBy: { select: { id: true, email: true } },
+          _count: { select: { applications: true } },
+        },
+      });
+    } catch (error) {
+      console.error('Error fetching jobs:', error);
+      throw new InternalServerErrorException('Không thể tải danh sách tin tuyển dụng');
+    }
   }
 
-  findPublic() {
-    return (this.prisma as any).jobPosting.findMany({
-      where: this.getPublicJobCondition(),
-      orderBy: { createdAt: 'desc' }, // Removed isFeatured sorting to avoid crash if column missing
-      select: { 
-        id: true, 
-        title: true, 
-        salaryMin: true, 
-        salaryMax: true, 
-        department: true, 
-        deadline: true,
-        // isFeatured: true // Hide for now until DB synced
-      },
-    });
+  async findPublic() {
+    try {
+      return await (this.prisma as any).jobPosting.findMany({
+        where: this.getPublicJobCondition(),
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          salaryMin: true,
+          salaryMax: true,
+          department: true,
+          deadline: true,
+          headcount: true,
+          createdAt: true,
+        },
+      });
+    } catch (error) {
+      console.error('Error fetching public jobs:', error);
+      throw new InternalServerErrorException('Không thể tải danh sách vị trí tuyển dụng');
+    }
   }
 
   async findPublicOne(id: string) {
-    const job = await (this.prisma as any).jobPosting.findFirst({
-      where: {
-        id,
-        ...this.getPublicJobCondition(),
-      },
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        department: true,
-        salaryMin: true,
-        salaryMax: true,
-        deadline: true,
-        createdAt: true,
-        // isFeatured: true
-      },
-    });
-
-    if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
-    return job;
+    try {
+      const job = await (this.prisma as any).jobPosting.findFirst({
+        where: { id, ...this.getPublicJobCondition() },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          department: true,
+          salaryMin: true,
+          salaryMax: true,
+          deadline: true,
+          headcount: true,
+          createdAt: true,
+        },
+      });
+      if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại hoặc đã đóng');
+      return job;
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Không thể tải chi tiết tin tuyển dụng');
+    }
   }
 
   async findOne(id: string) {
-    const job = await (this.prisma as any).jobPosting.findUnique({ where: { id } });
+    const job = await (this.prisma as any).jobPosting.findUnique({
+      where: { id },
+      include: { _count: { select: { applications: true } } },
+    });
     if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
     return job;
   }
 
-  create(data: { title: string; description: string; department: string; salaryMin?: number; salaryMax?: number; deadline?: string; createdById: string; isFeatured?: boolean }) {
-    const { isFeatured, ...rest } = data;
-    return (this.prisma as any).jobPosting.create({ 
-      data: { 
-        ...rest, 
-        salaryMin: data.salaryMin ? Number(data.salaryMin) : null, 
-        salaryMax: data.salaryMax ? Number(data.salaryMax) : null, 
-        deadline: data.deadline ? new Date(data.deadline) : null,
-        // isFeatured: isFeatured ?? false // Hide until DB synced
-      } 
-    });
+  async create(data: {
+    title: string;
+    description: string;
+    department: string;
+    salaryMin?: number;
+    salaryMax?: number;
+    headcount?: number;
+    deadline?: string;
+    status?: string;
+    createdById: string;
+  }) {
+    try {
+      const { isFeatured, ...cleanData } = data as any; // Strip isFeatured if passed
+      return await (this.prisma as any).jobPosting.create({
+        data: {
+          ...cleanData,
+          salaryMin: data.salaryMin ? Number(data.salaryMin) : null,
+          salaryMax: data.salaryMax ? Number(data.salaryMax) : null,
+          headcount: data.headcount ? Number(data.headcount) : 1,
+          deadline: data.deadline ? new Date(data.deadline) : null,
+          status: data.status ?? 'OPEN',
+        },
+      });
+    } catch (error) {
+      console.error('Error creating job:', error);
+      throw new InternalServerErrorException(`Không thể tạo tin tuyển dụng: ${(error as any)?.message}`);
+    }
   }
 
-  async update(id: string, data: Partial<{ title: string; description: string; status: JobStatus; deadline: string; isFeatured: boolean }>) {
+  async update(id: string, data: any) {
     await this.findOne(id);
-    return (this.prisma as any).jobPosting.update({ 
-      where: { id }, 
-      data: { 
-        ...data, 
-        deadline: data.deadline ? new Date(data.deadline) : undefined 
-      } 
-    });
+    try {
+      const { isFeatured, ...cleanData } = data; // Strip isFeatured
+      return await (this.prisma as any).jobPosting.update({
+        where: { id },
+        data: {
+          ...cleanData,
+          salaryMin: cleanData.salaryMin ? Number(cleanData.salaryMin) : undefined,
+          salaryMax: cleanData.salaryMax ? Number(cleanData.salaryMax) : undefined,
+          headcount: cleanData.headcount ? Number(cleanData.headcount) : undefined,
+          deadline: cleanData.deadline ? new Date(cleanData.deadline) : undefined,
+        },
+      });
+    } catch (error) {
+      console.error('Error updating job:', error);
+      throw new InternalServerErrorException(`Không thể cập nhật tin tuyển dụng: ${(error as any)?.message}`);
+    }
   }
 
   async clone(id: string, createdById: string) {
@@ -99,8 +141,8 @@ export class JobsService {
         department: original.department,
         salaryMin: original.salaryMin,
         salaryMax: original.salaryMax,
+        headcount: original.headcount ?? 1,
         status: 'DRAFT',
-        isFeatured: false,
         createdById,
       },
     });

@@ -14,6 +14,7 @@ import { AiModule } from './modules/ai/ai.module';
 import { MailerModule } from './modules/mailer/mailer.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { PostsModule } from './modules/posts/posts.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -37,6 +38,7 @@ import { AppService } from './app.service';
     OffersModule,
     TestsModule,
     ReportsModule,
+    PostsModule,
     
     // Tích hợp bên ngoài
     AiModule,
