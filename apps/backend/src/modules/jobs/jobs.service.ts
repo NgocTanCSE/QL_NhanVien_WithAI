@@ -24,8 +24,16 @@ export class JobsService {
   findPublic() {
     return (this.prisma as any).jobPosting.findMany({
       where: this.getPublicJobCondition(),
-      orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-      select: { id: true, title: true, salaryMin: true, salaryMax: true, department: true, deadline: true, isFeatured: true },
+      orderBy: { createdAt: 'desc' }, // Removed isFeatured sorting to avoid crash if column missing
+      select: { 
+        id: true, 
+        title: true, 
+        salaryMin: true, 
+        salaryMax: true, 
+        department: true, 
+        deadline: true,
+        // isFeatured: true // Hide for now until DB synced
+      },
     });
   }
 
@@ -44,7 +52,7 @@ export class JobsService {
         salaryMax: true,
         deadline: true,
         createdAt: true,
-        isFeatured: true,
+        // isFeatured: true
       },
     });
 
@@ -59,13 +67,14 @@ export class JobsService {
   }
 
   create(data: { title: string; description: string; department: string; salaryMin?: number; salaryMax?: number; deadline?: string; createdById: string; isFeatured?: boolean }) {
+    const { isFeatured, ...rest } = data;
     return (this.prisma as any).jobPosting.create({ 
       data: { 
-        ...data, 
-        salaryMin: data.salaryMin, 
-        salaryMax: data.salaryMax, 
+        ...rest, 
+        salaryMin: data.salaryMin ? Number(data.salaryMin) : null, 
+        salaryMax: data.salaryMax ? Number(data.salaryMax) : null, 
         deadline: data.deadline ? new Date(data.deadline) : null,
-        isFeatured: data.isFeatured ?? false
+        // isFeatured: isFeatured ?? false // Hide until DB synced
       } 
     });
   }

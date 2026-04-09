@@ -1,12 +1,26 @@
 'use client';
 
+import { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import Link from 'next/link';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import api from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Mail, Calendar, Star, ExternalLink, FileText, Sparkles, Clock, MapPin } from 'lucide-react';
+import { 
+  Mail, 
+  Calendar, 
+  Star, 
+  ExternalLink, 
+  FileText, 
+  Sparkles, 
+  Clock, 
+  MapPin, 
+  Trash2, 
+  CheckCircle2,
+  XCircle
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -33,6 +47,41 @@ interface CandidateCardProps {
 }
 
 export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl: propCvUrl }: CandidateCardProps) {
+  const queryClient = useQueryClient();
+  const [interviewDate, setInterviewDate] = useState('');
+  const [interviewFormat, setInterviewFormat] = useState<'ONLINE' | 'OFFLINE'>('ONLINE');
+  const [notes, setNotes] = useState('');
+
+  const scheduleInterviewMutation = useMutation({
+    mutationFn: async () => {
+      if (!interviewDate) throw new Error('Vui lòng chọn ngày phỏng vấn');
+      return api.post('/interviews', {
+        applicationId: id,
+        title: `Phỏng vấn chuyên sâu - ${name}`,
+        scheduledAt: interviewDate,
+        format: interviewFormat,
+        meetingLink: interviewFormat === 'ONLINE' ? 'https://meet.google.com/abc-xyz-123' : undefined
+      });
+    },
+    onSuccess: () => {
+      toast.success('Đã gửi email mời phỏng vấn thành công!');
+      queryClient.invalidateQueries({ queryKey: ['applications'] });
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Lỗi khi đặt lịch phỏng vấn');
+    }
+  });
+
+  const updateNoteMutation = useMutation({
+    mutationFn: async () => {
+      return api.put(`/applications/${id}`, { notes });
+    },
+    onSuccess: () => {
+      toast.success('Đã cập nhật ghi chú hồ sơ');
+      queryClient.invalidateQueries({ queryKey: ['applications'] });
+    }
+  });
+
   const {
     attributes,
     listeners,
@@ -60,30 +109,31 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
       )}>
         <CardContent className="p-4">
           <div className="flex justify-between items-start mb-3">
-            <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-xs text-[#1C1C1C]/60 italic">
+            <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-xs text-[#1C1C1C]/60 italic font-outfit">
               {name.charAt(0).toUpperCase()}
             </div>
             <div className={cn(
-              "px-2 py-0.5 rounded-md text-[10px] font-bold",
-              score >= 80 ? "bg-green-100 text-green-700" : score >= 50 ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-500"
+              "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider",
+              score >= 80 ? "bg-green-50 text-green-600" : score >= 50 ? "bg-blue-50 text-blue-600" : "bg-gray-50 text-gray-500"
             )}>
+              {score >= 80 && <Sparkles className="w-2.5 h-2.5 inline mr-1" />}
               AI Match: {score}%
             </div>
           </div>
 
           <h4 className="text-sm font-bold text-[#1C1C1C] truncate group-hover:text-primary transition-colors">{name}</h4>
           <p className="text-[10px] text-[#1C1C1C]/40 mt-0.5 flex items-center gap-1">
-            <Mail className="w-2.5 h-2.5" /> {email}
+            <Mail className="w-3 h-3" /> {email}
           </p>
 
           <div className="mt-4 pt-3 border-t border-[#1C1C1C]/5 flex items-center justify-between">
-            <div className="flex items-center gap-1 text-[10px] text-[#1C1C1C]/40">
+            <div className="flex items-center gap-1 text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest">
               <Calendar className="w-3 h-3 opacity-40" />
               <span>{date ? new Date(date).toLocaleDateString('vi-VN', { day: '2-digit', month: 'short' }) : 'N/A'}</span>
             </div>
             <div className="flex gap-1">
               {[1, 2, 3].map(i => (
-                <Star key={i} className={cn("w-2.5 h-2.5", i <= (score / 20) ? "text-yellow-400 fill-yellow-400" : "text-[#1C1C1C]/10")} />
+                <Star key={i} className={cn("w-3 h-3", i <= (score / 20) ? "text-yellow-400 fill-yellow-400" : "text-[#1C1C1C]/10")} />
               ))}
             </div>
           </div>
@@ -94,7 +144,7 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 text-[10px] font-bold rounded-lg border-[#1C1C1C]/5 hover:bg-[#1C1C1C]/5"
+                  className="h-8 text-[10px] font-bold rounded-lg border-[#1C1C1C]/5 hover:bg-[#1C1C1C]/5 uppercase tracking-widest"
                   onClick={(e) => e.stopPropagation()}
                 >
                   Xem CV
@@ -136,7 +186,7 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
               <DialogTrigger asChild>
                 <Button
                   size="sm"
-                  className="h-8 w-full text-[10px] font-bold rounded-lg bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 shadow-sm"
+                  className="h-8 w-full text-[10px] font-bold rounded-lg bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 shadow-sm uppercase tracking-widest"
                   onClick={(e) => e.stopPropagation()}
                 >
                   Chi tiết
@@ -144,8 +194,8 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
               </DialogTrigger>
               <DialogContent className="max-w-2xl rounded-[32px] p-6 border-[#1C1C1C]/5 text-left">
                 <DialogHeader>
-                  <DialogTitle className="text-xl font-bold">Quản lý hồ sơ: {name}</DialogTitle>
-                  <DialogDescription className="text-xs uppercase font-bold tracking-widest opacity-40">Tích hợp AI Analysis & Phỏng vấn</DialogDescription>
+                  <DialogTitle className="text-xl font-bold font-outfit">Quản lý hồ sơ: {name}</DialogTitle>
+                  <DialogDescription className="text-[10px] uppercase font-bold tracking-widest opacity-40">Tích hợp AI Analysis & Phỏng vấn</DialogDescription>
                 </DialogHeader>
                 
                 <Tabs defaultValue="ai" className="mt-4">
@@ -156,28 +206,36 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                   </TabsList>
                   
                   <TabsContent value="ai" className="py-6 space-y-4">
-                     <div className="p-4 bg-[#E3F5FF] rounded-2xl border border-blue-100 flex items-start gap-3">
-                        <Sparkles className="w-5 h-5 text-blue-600 mt-1" />
+                     <div className="p-4 bg-[#E3F5FF]/50 rounded-2xl border border-blue-100 flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center shrink-0">
+                           <Sparkles className="w-5 h-5 text-white" />
+                        </div>
                         <div>
-                           <p className="font-bold text-sm text-blue-900">Mức độ phù hợp: {score}%</p>
-                           <p className="text-[11px] text-blue-800/80 mt-1 leading-relaxed italic">
-                              "Ứng viên thể hiện kỹ năng xuất sắc trong việc xây dựng UI mượt mà. Đã có kinh nghiệm xử lý các bài toán phức tạp về State Management."
+                           <p className="font-bold text-sm text-blue-900 leading-none">Mức độ phù hợp: {score}%</p>
+                           <p className="text-[11px] text-blue-800/80 mt-2 leading-relaxed italic">
+                              "Dựa trên phân tích CV, ứng viên có nền tảng tốt về React. Tuy nhiên cần kiểm tra thêm về khả năng tối ưu hóa performance và xử lý dữ liệu lớn."
                            </p>
                         </div>
                      </div>
-                     <div className="grid grid-cols-2 gap-3">
-                        <div className="p-3 bg-white border border-[#1C1C1C]/5 rounded-xl text-[11px]">
-                           <p className="font-bold mb-1 uppercase opacity-30 text-[9px]">Điểm mạnh</p>
-                           <ul className="list-disc list-inside space-y-1 font-semibold text-[#1C1C1C]/70">
-                             <li>React / Hooks</li>
-                             <li>Tối ưu Bundle size</li>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="p-4 bg-[#F7F9FB] rounded-2xl border border-[#1C1C1C]/5">
+                           <p className="font-bold mb-2 uppercase opacity-30 text-[9px] tracking-widest flex items-center gap-2">
+                             <CheckCircle2 className="w-3 h-3 text-green-500" /> Điểm mạnh
+                           </p>
+                           <ul className="space-y-2">
+                             {['React Native', 'TypeScript', 'Clean Code'].map(skill => (
+                               <li key={skill} className="text-[11px] font-bold text-[#1C1C1C]/70"># {skill}</li>
+                             ))}
                            </ul>
                         </div>
-                        <div className="p-3 bg-white border border-[#1C1C1C]/5 rounded-xl text-[11px]">
-                           <p className="font-bold mb-1 uppercase opacity-30 text-[9px]">Nhược điểm</p>
-                           <ul className="list-disc list-inside space-y-1 font-semibold text-[#1C1C1C]/70">
-                             <li>Viết Unit Test</li>
-                             <li>Node.js nâng cao</li>
+                        <div className="p-4 bg-[#F7F9FB] rounded-2xl border border-[#1C1C1C]/5">
+                           <p className="font-bold mb-2 uppercase opacity-30 text-[9px] tracking-widest flex items-center gap-2">
+                             <XCircle className="w-3 h-3 text-red-500" /> Thử thách
+                           </p>
+                           <ul className="space-y-2">
+                             {['Unit Testing', 'English Fluency'].map(skill => (
+                               <li key={skill} className="text-[11px] font-bold text-[#1C1C1C]/70"># {skill}</li>
+                             ))}
                            </ul>
                         </div>
                      </div>
@@ -186,19 +244,28 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                   <TabsContent value="interview" className="py-6 space-y-5">
                      <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                           <label className="text-[9px] font-bold uppercase opacity-40 flex items-center gap-1"><Calendar className="w-3 h-3" /> Ngày dự kiến</label>
-                           <Input type="date" className="h-10 rounded-xl" />
+                           <label className="text-[9px] font-bold uppercase opacity-40 flex items-center gap-1 tracking-widest"><Calendar className="w-3 h-3" /> Ngày dự kiến</label>
+                           <Input type="datetime-local" className="h-10 rounded-xl" value={interviewDate} onChange={(e) => setInterviewDate(e.target.value)} />
                         </div>
                         <div className="space-y-1.5">
-                           <label className="text-[9px] font-bold uppercase opacity-40 flex items-center gap-1"><MapPin className="w-3 h-3" /> Địa điểm / Link</label>
-                           <select className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm">
-                             <option>Văn phòng Q9, HCM</option>
-                             <option>Google Meet (Online)</option>
+                           <label className="text-[9px] font-bold uppercase opacity-40 flex items-center gap-1 tracking-widest"><MapPin className="w-3 h-3" /> Hình thức</label>
+                           <select 
+                            className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
+                            value={interviewFormat}
+                            onChange={(e) => setInterviewFormat(e.target.value as any)}
+                           >
+                             <option value="ONLINE">Google Meet (Online)</option>
+                             <option value="OFFLINE">Văn phòng Q9, HCM</option>
                            </select>
                         </div>
                      </div>
-                     <Button className="w-full bg-[#1C1C1C] rounded-xl h-11 text-xs font-bold uppercase tracking-widest gap-2 shadow-lg active:scale-95 transition-all" onClick={() => toast.success('Đã gửi email mời phỏng vấn')}>
-                        <Clock className="w-4 h-4" /> Xác nhận đặt lịch
+                     <Button 
+                      className="w-full bg-[#1C1C1C] rounded-xl h-11 text-xs font-bold uppercase tracking-widest gap-2 shadow-lg active:scale-95 transition-all" 
+                      onClick={() => scheduleInterviewMutation.mutate()}
+                      disabled={scheduleInterviewMutation.isPending}
+                     >
+                        {scheduleInterviewMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Clock className="w-4 h-4" />}
+                        Xác nhận đặt lịch & Gửi Email
                      </Button>
                   </TabsContent>
 
@@ -206,9 +273,16 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                      <Textarea 
                        placeholder="HR Note: Tính cách ứng viên ra sao? Mức lương mong muốn thực tế?..." 
                        className="min-h-[120px] rounded-2xl bg-[#F7F9FB] border-none text-sm p-4 placeholder:italic placeholder:opacity-40"
+                       value={notes}
+                       onChange={(e) => setNotes(e.target.value)}
                      />
-                     <Button variant="outline" className="w-full rounded-xl h-11 text-xs font-bold uppercase tracking-widest border-[#1C1C1C]/10 hover:bg-[#1C1C1C]/5" onClick={() => toast.success('Đã lưu ghi chú hệ thống')}>
-                        Cập nhật ghi chú
+                     <Button 
+                      variant="outline" 
+                      className="w-full rounded-xl h-11 text-xs font-bold uppercase tracking-widest border-[#1C1C1C]/10 hover:bg-[#1C1C1C]/5" 
+                      onClick={() => updateNoteMutation.mutate()}
+                      disabled={updateNoteMutation.isPending}
+                     >
+                        Cập nhật ghi chú hệ thống
                      </Button>
                   </TabsContent>
                 </Tabs>
@@ -224,5 +298,13 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function Loader2({ className }: { className?: string }) {
+  return (
+    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+    </svg>
   );
 }

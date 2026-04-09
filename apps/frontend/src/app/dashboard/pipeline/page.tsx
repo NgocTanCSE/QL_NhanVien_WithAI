@@ -1,30 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { 
-  DndContext, 
-  DragOverlay, 
-  closestCorners, 
-  KeyboardSensor, 
-  PointerSensor, 
-  useSensor, 
-  useSensors,
-  DragStartEvent,
-  DragOverEvent,
-  DragEndEvent,
-} from '@dnd-kit/core';
-import { 
-  arrayMove, 
-  sortableKeyboardCoordinates, 
-} from '@dnd-kit/sortable';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { PipelineColumn } from '@/components/pipeline/pipeline-column';
 import { CandidateCard } from '@/components/pipeline/candidate-card';
 import { toast } from 'sonner';
-import { Loader2, Search, Filter, Plus } from 'lucide-react';
+import { Loader2, Search, Filter, Plus, Briefcase, ChevronDown, Zap } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const STAGES = [
   { id: 'NEW', title: 'Hồ sơ mới' },
@@ -38,22 +23,10 @@ const STAGES = [
 export default function PipelinePage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [columns, setColumns] = useState<Record<string, any[]>>({});
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('NEW');
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  // Fetch Jobs for the filter
+  // Fetch Jobs
   const { data: jobs } = useQuery<any[]>({
     queryKey: ['pipeline-jobs'],
     queryFn: async () => {
@@ -62,7 +35,7 @@ export default function PipelinePage() {
     }
   });
 
-  // Fetch Applications (with optional jobId filter)
+  // Fetch Applications
   const { data: applications, isLoading } = useQuery<any[]>({
     queryKey: ['applications', selectedJobId],
     queryFn: async () => {
@@ -71,206 +44,134 @@ export default function PipelinePage() {
     }
   });
 
-  useEffect(() => {
-    if (applications) {
-      const filteredApps = applications.filter(app => 
-        app.candidate.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        app.candidate.email.toLowerCase().includes(search.toLowerCase())
-      );
-
-      const initialColumns: Record<string, any[]> = {};
-      STAGES.forEach(stage => {
-        initialColumns[stage.id] = filteredApps
-          .filter(app => app.status === stage.id)
-          .map(app => ({
-            id: app.id,
-            name: app.candidate.fullName,
-            email: app.candidate.email,
-            score: app.aiMatchingScore || 0,
-            date: app.appliedAt || app.createdAt,
-            cvUrl: app.candidate.cvUrl
-          }));
-      });
-      setColumns(initialColumns);
-    }
-  }, [applications, search]);
-
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string, status: string }) => {
       return api.put(`/applications/${id}/status`, { status });
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applications'] });
-    },
-    onError: (error) => {
-      toast.error('Không thể cập nhật trạng thái ứng viên');
+      toast.success('Đã cập nhật trạng thái ứng viên');
     }
   });
-
-  const findContainer = (id: string) => {
-    if (activeId === id) return findContainerByItemId(id);
-    if (id in columns) return id;
-    return findContainerByItemId(id);
-  };
-
-  const findContainerByItemId = (itemId: string) => {
-    return Object.keys(columns).find(key => columns[key].some(item => item.id === itemId));
-  };
-
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id as string);
-  };
-
-  const handleDragOver = (event: DragOverEvent) => {
-    const { active, over } = event;
-    const overId = over?.id;
-
-    if (!overId || active.id === overId) return;
-
-    const activeContainer = findContainer(active.id as string);
-    const overContainer = findContainer(overId as string);
-
-    if (!activeContainer || !overContainer || activeContainer === overContainer) return;
-
-    setColumns(prev => {
-      const activeItems = prev[activeContainer];
-      const overItems = prev[overContainer];
-
-      const activeIndex = activeItems.findIndex(item => item.id === active.id);
-      const overIndex = overItems.findIndex(item => item.id === overId);
-
-      let newIndex;
-      if (overId in prev) {
-        newIndex = overItems.length + 1;
-      } else {
-        const isBelowLastItem = over && overIndex === overItems.length - 1;
-        const modifier = isBelowLastItem ? 1 : 0;
-        newIndex = overIndex >= 0 ? overIndex + modifier : overItems.length + 1;
-      }
-
-      return {
-        ...prev,
-        [activeContainer]: [...prev[activeContainer].filter(item => item.id !== active.id)],
-        [overContainer]: [
-          ...prev[overContainer].slice(0, newIndex),
-          activeItems[activeIndex],
-          ...prev[overContainer].slice(newIndex)
-        ]
-      };
-    });
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    const activeId = active.id as string;
-    const overId = over?.id as string;
-
-    const activeContainer = findContainer(activeId);
-    const overContainer = findContainer(overId);
-
-    if (!activeContainer || !overContainer || activeContainer !== overContainer) {
-       if (overContainer) {
-          updateStatusMutation.mutate({ id: activeId, status: overContainer });
-          toast.info(`Đã chuyển ứng viên sang trạng thái ${STAGES.find(s => s.id === overContainer)?.title}`);
-       }
-    } else {
-      const activeIndex = columns[activeContainer].findIndex(item => item.id === activeId);
-      const overIndex = columns[overContainer].findIndex(item => item.id === overId);
-
-      if (activeIndex !== overIndex) {
-        setColumns(prev => ({
-          ...prev,
-          [activeContainer]: arrayMove(prev[activeContainer], activeIndex, overIndex)
-        }));
-      }
-    }
-
-    setActiveId(null);
-  };
 
   if (isLoading) return (
     <div className="h-[60vh] flex flex-col items-center justify-center opacity-40">
        <Loader2 className="w-12 h-12 animate-spin mb-4" />
-       <p className="text-xs font-bold uppercase tracking-widest">Đang tải Pipeline...</p>
+       <p className="text-xs font-bold uppercase tracking-widest text-[#1C1C1C]">Đang tải Pipeline...</p>
     </div>
   );
+
+  const filteredApps = applications?.filter(app => 
+    app.candidate.fullName.toLowerCase().includes(search.toLowerCase()) ||
+    app.candidate.email.toLowerCase().includes(search.toLowerCase())
+  ) || [];
 
   const currentJob = jobs?.find(j => j.id === selectedJobId);
 
   return (
-    <div className="h-full flex flex-col gap-6 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="h-full flex flex-col gap-6 animate-in fade-in duration-700 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-           <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C]">Pipeline Ứng viên</h2>
-           <p className="text-sm text-[#1C1C1C]/40 mt-1">Dành cho tin tuyển dụng: <span className="font-bold text-[#1C1C1C]">{currentJob?.title || 'Tất cả vị trí'}</span></p>
+           <h2 className="text-3xl font-extrabold tracking-tight text-[#1C1C1C] font-outfit">Pipeline Tuyển Dụng</h2>
+           <p className="text-sm font-medium text-[#1C1C1C]/40 mt-1 uppercase tracking-widest">
+            Theo dõi ứng viên: <span className="text-[#1C1C1C] font-bold">{currentJob?.title || 'Tất cả vị trí'}</span>
+           </p>
         </div>
         
-        <div className="flex items-center gap-3">
-            <select 
-              className="h-9 px-3 bg-white border border-[#1C1C1C]/10 rounded-xl text-[10px] font-bold uppercase tracking-widest focus:ring-1 focus:ring-[#1C1C1C]/20 outline-none"
-              value={selectedJobId || ''}
-              onChange={(e) => setSelectedJobId(e.target.value)}
-            >
-              <option value="">Tất cả vị trí</option>
-              {jobs?.map(job => (
-                <option key={job.id} value={job.id}>{job.title}</option>
-              ))}
-            </select>
+        <div className="flex flex-wrap items-center gap-3">
+            <div className="relative group">
+               <select 
+                 className="h-10 pl-10 pr-4 bg-white border border-[#1C1C1C]/10 rounded-2xl text-[11px] font-bold uppercase tracking-wider appearance-none cursor-pointer hover:border-[#1C1C1C]/30 transition-all outline-none"
+                 value={selectedJobId || ''}
+                 onChange={(e) => setSelectedJobId(e.target.value || null)}
+               >
+                 <option value="">Tất cả vị trí</option>
+                 {jobs?.map(job => (
+                   <option key={job.id} value={job.id}>{job.title}</option>
+                 ))}
+               </select>
+               <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
+               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20 pointer-events-none" />
+            </div>
+
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#1C1C1C]/20" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
               <Input 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm nhanh..." 
-                className="w-48 h-9 pl-9 bg-[#1C1C1C]/5 border-none text-xs rounded-xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10" 
+                placeholder="Tìm tên ứng viên..." 
+                className="w-56 h-10 pl-10 bg-white border-[#1C1C1C]/10 text-xs font-semibold rounded-2xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10" 
               />
             </div>
-           <Button variant="outline" className="h-9 border-[#1C1C1C]/5 rounded-xl text-xs font-bold gap-2">
-              <Filter className="w-3.5 h-3.5" /> Bộ lọc nâng cao
-           </Button>
-           <Button className="h-9 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-xl text-xs font-bold gap-2 shadow-sm">
-              <Plus className="w-3.5 h-3.5" /> Thêm Ứng Viên
-           </Button>
+
+            <Button variant="outline" className="h-10 border-[#1C1C1C]/10 rounded-2xl text-[11px] font-bold uppercase tracking-wider gap-2 px-5 hover:bg-[#1C1C1C]/5" onClick={() => toast.info('Bộ lọc nâng cao sẽ sớm ra mắt')}>
+               <Filter className="w-3.5 h-3.5 text-[#1C1C1C]/40" /> Lọc Nâng Cao
+            </Button>
+            
+            <Button className="h-10 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-2xl text-[11px] font-bold uppercase tracking-wider gap-2 px-5 shadow-lg shadow-black/5 active:scale-95 transition-all">
+               <Plus className="w-4 h-4" /> Thêm Ứng Viên
+            </Button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-x-auto pb-4 custom-scrollbar-x h-[calc(100vh-250px)]">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="flex gap-4 h-full min-w-max pr-6">
+      <Tabs defaultValue="NEW" className="w-full" onValueChange={setActiveTab}>
+        <div className="bg-white/50 backdrop-blur-md p-1.5 rounded-[22px] border border-[#1C1C1C]/5 inline-flex mb-4">
+          <TabsList className="bg-transparent gap-1">
             {STAGES.map(stage => (
-              <PipelineColumn 
+              <TabsTrigger 
                 key={stage.id} 
-                id={stage.id} 
-                title={stage.title} 
-                candidates={columns[stage.id] || []} 
-              />
+                value={stage.id}
+                className="rounded-2xl px-6 h-9 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-[#1C1C1C] data-[state=active]:text-white transition-all duration-300"
+              >
+                {stage.title}
+                <Badge variant="secondary" className="ml-2 bg-[#1C1C1C]/5 text-[#1C1C1C]/60 group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white border-none text-[9px]">
+                  {filteredApps.filter(app => app.status === stage.id).length}
+                </Badge>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
+        </div>
 
-          <DragOverlay>
-            {activeId ? (
-              <div className="rotate-3 shadow-2xl scale-105 transition-transform">
-                <CandidateCard 
-                  {...Object.values(columns).flat().find(c => c.id === activeId)}
-                  isDragging
-                />
-              </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
-      </div>
+        {STAGES.map(stage => {
+          const stageApps = filteredApps.filter(app => app.status === stage.id);
+          return (
+            <TabsContent key={stage.id} value={stage.id} className="mt-0 outline-none animate-in fade-in slide-in-from-bottom-2 duration-500">
+              {stageApps.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {stageApps.map(app => (
+                    <CandidateCard 
+                      key={app.id}
+                      id={app.id}
+                      name={app.candidate.fullName}
+                      email={app.candidate.email}
+                      score={app.aiMatchingScore || 0}
+                      date={app.appliedAt || app.createdAt}
+                      cvUrl={app.candidate.cvUrl}
+                    />
+                  ))}
+                  <button className="h-full min-h-[160px] border-2 border-dashed border-[#1C1C1C]/5 rounded-[24px] flex flex-col items-center justify-center gap-2 hover:border-[#1C1C1C]/10 hover:bg-[#1C1C1C]/5 group mt-1 transition-all">
+                    <div className="w-10 h-10 rounded-full bg-[#1C1C1C]/5 flex items-center justify-center group-hover:bg-[#1C1C1C]/10 transition-colors">
+                      <Plus className="w-5 h-5 text-[#1C1C1C]/30" />
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/30">Thêm ứng viên</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="h-[40vh] border-2 border-dashed border-[#1C1C1C]/5 rounded-[32px] flex flex-col items-center justify-center text-center p-12">
+                   <div className="w-16 h-16 rounded-3xl bg-[#1C1C1C]/5 flex items-center justify-center mb-4">
+                      <Zap className="w-8 h-8 text-[#1C1C1C]/10" />
+                   </div>
+                   <h3 className="text-sm font-bold text-[#1C1C1C]">Chưa có ứng viên nào</h3>
+                   <p className="text-xs text-[#1C1C1C]/40 mt-1 uppercase tracking-widest font-bold">Giai đoạn: {stage.title}</p>
+                   <Button className="mt-6 bg-[#1C1C1C]/5 hover:bg-[#1C1C1C]/10 text-[#1C1C1C] rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest px-6 shadow-none">
+                      Tiếp tục tìm kiếm
+                   </Button>
+                </div>
+              )}
+            </TabsContent>
+          );
+        })}
+      </Tabs>
     </div>
   );
-}
-
-function arrayMove<T>(array: T[], from: number, to: number): T[] {
-  const newArray = array.slice();
-  newArray.splice(to, 0, newArray.splice(from, 1)[0]);
-  return newArray;
 }

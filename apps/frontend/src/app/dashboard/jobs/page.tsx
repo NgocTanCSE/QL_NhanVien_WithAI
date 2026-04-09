@@ -48,6 +48,10 @@ export default function JobsManagementPage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-jobs'] });
       toast.success('Đã đăng tin tuyển dụng mới');
       setIsModalOpen(false);
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Có lỗi xảy ra khi đăng tin';
+      toast.error(message);
     }
   });
 
