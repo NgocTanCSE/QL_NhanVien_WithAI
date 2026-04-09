@@ -14,7 +14,7 @@
     "sourceMap": true,
     "outDir": "./dist",
     "baseUrl": ".",
-    "rootDir": "../../",
+    "rootDir": ".",
     "incremental": true,
     "skipLibCheck": true,
     "strict": false,
@@ -22,6 +22,6 @@
       "@repo/shared-types": ["../../packages/shared-types/src"]
     }
   },
-  "include": ["src/**/*", "../../packages/shared-types/src/**/*"],
+  "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
 }
