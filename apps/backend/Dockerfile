@@ -49,10 +49,5 @@ RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app/storage
 # Switch to non-root user
 USER nestjs
 
-# Sync database schema and seed data before starting the server
-CMD echo "--- Syncing Database Schema (db push) ---" && \
-    npx prisma db push --accept-data-loss --skip-generate --schema packages/db/prisma/schema.prisma && \
-    echo "--- Starting Database Seeding ---" && \
-    npx ts-node --compiler-options '{"module":"CommonJS"}' packages/db/prisma/seed.ts && \
-    echo "--- Starting Application Server ---" && \
-    node apps/backend/dist/apps/backend/src/main.js
+# Start the application server directly
+CMD ["node", "apps/backend/dist/apps/backend/src/main.js"]
