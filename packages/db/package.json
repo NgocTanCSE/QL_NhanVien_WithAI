@@ -10,7 +10,11 @@
   "scripts": {
     "db:generate": "prisma generate --schema prisma/schema.prisma",
     "db:push": "prisma db push --schema prisma/schema.prisma",
+    "db:seed": "ts-node prisma/seed.ts",
     "db:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
   },
 
     "devDependencies": {
