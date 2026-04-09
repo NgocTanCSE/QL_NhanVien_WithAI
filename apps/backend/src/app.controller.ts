@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
-import { PrismaClient, JobStatus, UserRole } from '@prisma/client';
+import { PrismaClient, JobStatus, UserRole } from '@repo/db';
 import * as bcrypt from 'bcrypt';
 import { faker } from '@faker-js/faker';
 
