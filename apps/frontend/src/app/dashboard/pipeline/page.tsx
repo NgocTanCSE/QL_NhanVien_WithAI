@@ -30,11 +30,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 const STAGES = [
-  { id: 'NEW', title: 'Mới' },
-  { id: 'REVIEWING', title: 'Sàng lọc' },
+  { id: 'NEW', title: 'Hồ sơ mới' },
+  { id: 'REVIEWING', title: 'Đang đánh giá' },
   { id: 'INTERVIEW', title: 'Phỏng vấn' },
-  { id: 'OFFER', title: 'Mời việc' },
-  { id: 'REJECTED', title: 'Từ chối' },
+  { id: 'OFFER', title: 'Gửi Offer' },
+  { id: 'REJECTED', title: 'Đã loại' },
 ];
 
 export default function PipelinePage() {

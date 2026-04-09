@@ -11,19 +11,23 @@ import 'multer';
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
 
-  // Public: Nộp đơn từ Career Site (Kèm Upload CV lên Cloudinary)
+  // Public: Nộp đơn từ Career Site (Lưu CV cục bộ)
   @Post('public/apply')
-  @UseInterceptors(FileInterceptor('cv'))
+  @UseInterceptors(FileInterceptor('cv', {
+    storage: diskStorage({
+      destination: (req, file, cb) => {
+        const uploadPath = process.env.STORAGE_LOCAL_PATH || './storage/uploads';
+        cb(null, uploadPath);
+      },
+      filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        cb(null, `${uniqueSuffix}-${file.originalname}`);
+      },
+    }),
+  }))
   async applyPublic(@Body() body: any, @UploadedFile() file: Express.Multer.File) {
-    let cvUrl = body.cvUrl;
-    if (file) {
-      try {
-        cvUrl = await this.applicationsService.uploadToCloudinary(file);
-      } catch (error) {
-        console.error('Cloudinary Upload Error:', error);
-        throw new InternalServerErrorException('Lỗi tải lên CV. Vui lòng kiểm tra lại cấu hình storage/Cloudinary.');
-      }
-    }
+    const cvUrl = file ? file.filename : body.cvUrl;
+    
     return this.applicationsService.applyPublic({ 
       ...body, 
       cvUrl 

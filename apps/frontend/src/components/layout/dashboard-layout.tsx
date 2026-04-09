@@ -46,7 +46,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Admin Portal', href: '/dashboard/admin', icon: ShieldCheck, role: 'ADMIN' },
     { name: 'Quản lý Nhân viên', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
-    { name: 'Phơ đồ Tuyển dụng', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
+    { name: 'Pipeline Tuyển dụng', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
     { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck },
   ];
 

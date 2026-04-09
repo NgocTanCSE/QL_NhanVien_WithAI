@@ -4,7 +4,6 @@ import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
 import { MailerService } from '../mailer/mailer.service';
 import { ApplicationStatus } from '@repo/db';
-import { v2 as cloudinary, UploadApiResponse, UploadApiErrorResponse } from 'cloudinary';
 import * as streamifier from 'streamifier';
 
 @Injectable()
@@ -14,35 +13,11 @@ export class ApplicationsService {
     private readonly ai: AiService,
     private readonly storage: StorageService,
     private readonly mailer: MailerService,
-  ) {
-    // Cloudinary Configuration - SECURE (Using Environment Variables)
-    cloudinary.config({
-      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_API_SECRET,
-    });
-  }
-
-  // Upload file lên Cloudinary và trả về secure_url
-  async uploadToCloudinary(file: Express.Multer.File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: 'ats-cvs',
-          resource_type: 'raw', // Dùng 'raw' để giữ nguyên định dạng PDF
-        },
-        (error: UploadApiErrorResponse, result: UploadApiResponse) => {
-          if (error) return reject(error);
-          resolve(result.secure_url);
-        },
-      );
-      streamifier.createReadStream(file.buffer).pipe(uploadStream);
-    });
-  }
+  ) {}
 
   // Lấy danh sách theo status (dùng cho Kanban Board)
   findAll(jobId?: string, status?: ApplicationStatus) {
-    return this.prisma.application.findMany({
+    return (this.prisma as any).application.findMany({
       where: {
         ...(jobId && { jobId }),
         ...(status && { status }),
@@ -57,7 +32,7 @@ export class ApplicationsService {
   }
 
   async findOne(id: string, userRole?: string) {
-    const app = await this.prisma.application.findUnique({
+    const app = await (this.prisma as any).application.findUnique({
       where: { id },
       include: {
         candidate: true,
@@ -85,13 +60,13 @@ export class ApplicationsService {
     if (!data.jobId) throw new BadRequestException('Mã công việc (jobId) không hợp lệ');
 
     // 1. Tìm hoặc tạo Candidate
-    let candidate = await this.prisma.candidate.findUnique({
+    let candidate = await (this.prisma as any).candidate.findUnique({
       where: { email: data.email }
     });
 
     if (candidate) {
       // Cập nhật thông tin mới nhất nếu có thay đổi (email không đổi)
-      candidate = await this.prisma.candidate.update({
+      candidate = await (this.prisma as any).candidate.update({
         where: { id: candidate.id },
         data: {
           fullName: data.fullName,
@@ -100,7 +75,7 @@ export class ApplicationsService {
         }
       });
     } else {
-      candidate = await this.prisma.candidate.create({
+      candidate = await (this.prisma as any).candidate.create({
         data: {
           fullName: data.fullName,
           email: data.email,
@@ -112,7 +87,7 @@ export class ApplicationsService {
     }
 
     // 2. Kiểm tra xem đã nộp đơn cho Job này chưa (Tránh lỗi 500 do Unique constraint)
-    const existingApp = await this.prisma.application.findUnique({
+    const existingApp = await (this.prisma as any).application.findUnique({
       where: {
         candidateId_jobId: {
           candidateId: candidate.id,
@@ -126,7 +101,7 @@ export class ApplicationsService {
     }
 
     // 3. Tạo Application
-    const application = await this.prisma.application.create({
+    const application = await (this.prisma as any).application.create({
       data: { 
         candidateId: candidate.id, 
         jobId: data.jobId, 
@@ -149,7 +124,7 @@ export class ApplicationsService {
 
   // Cập nhật trạng thái Pipeline (Kanban kéo thả)
   async updateStatus(id: string, status: ApplicationStatus) {
-    const app = await this.prisma.application.update({
+    const app = await (this.prisma as any).application.update({
       where: { id },
       data: { status },
       include: { candidate: true, job: true },
@@ -168,6 +143,6 @@ export class ApplicationsService {
 
   // Đánh dấu Talent Pool
   toggleTalentPool(id: string, isTalentPool: boolean) {
-    return this.prisma.application.update({ where: { id }, data: { isTalentPool } });
+    return (this.prisma as any).application.update({ where: { id }, data: { isTalentPool } });
   }
 }
