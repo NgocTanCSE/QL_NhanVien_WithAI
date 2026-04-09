@@ -60,7 +60,7 @@ export default function LoginPage() {
              <span className="font-bold text-2xl tracking-tighter text-[#1C1C1C]">ATS Premium</span>
            </Link>
            <h2 className="text-2xl font-bold text-[#1C1C1C] tracking-tight">Chào mừng trở lại</h2>
-           <p className="text-xs font-bold text-[#949494] uppercase tracking-widest mt-2">Dành cho Quản trị viên & Phỏng vấn viên</p>
+           <p className="text-xs font-bold text-[#949494] uppercase tracking-widest mt-2">Dành cho thành viên hệ thống</p>
         </div>
 
         <div className="bg-white rounded-[24px] p-8 shadow-xl shadow-[#1C1C1C]/5 border border-[#1C1C1C]/5">

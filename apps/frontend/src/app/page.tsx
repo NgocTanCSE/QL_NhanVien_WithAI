@@ -37,7 +37,7 @@ export default function Home() {
           </Link>
           <Link href="/login">
             <Button variant="outline" className="rounded-lg border-[#1C1C1C]/10 text-[#1C1C1C] hover:bg-[#F7F9FB] transition-all px-6">
-              Đăng nhập HR
+              Đăng nhập
             </Button>
           </Link>
         </div>
