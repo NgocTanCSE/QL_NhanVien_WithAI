@@ -12,13 +12,10 @@ import {
   DragStartEvent,
   DragOverEvent,
   DragEndEvent,
-  defaultDropAnimationSideEffects
 } from '@dnd-kit/core';
 import { 
   arrayMove, 
-  SortableContext, 
   sortableKeyboardCoordinates, 
-  verticalListSortingStrategy 
 } from '@dnd-kit/sortable';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
@@ -31,10 +28,11 @@ import { Button } from '@/components/ui/button';
 
 const STAGES = [
   { id: 'NEW', title: 'Hồ sơ mới' },
-  { id: 'REVIEWING', title: 'Đang đánh giá' },
+  { id: 'SCREENING', title: 'Sàng lọc' },
   { id: 'INTERVIEW', title: 'Phỏng vấn' },
-  { id: 'OFFER', title: 'Gửi Offer' },
-  { id: 'REJECTED', title: 'Đã loại' },
+  { id: 'OFFER', title: 'Mời làm việc' },
+  { id: 'HIRED', title: 'Đã tuyển' },
+  { id: 'REJECTED', title: 'Từ chối' },
 ];
 
 export default function PipelinePage() {
@@ -42,6 +40,7 @@ export default function PipelinePage() {
   const [search, setSearch] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [columns, setColumns] = useState<Record<string, any[]>>({});
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -54,10 +53,20 @@ export default function PipelinePage() {
     })
   );
 
-  const { data: applications, isLoading } = useQuery<any[]>({
-    queryKey: ['applications'],
+  // Fetch Jobs for the filter
+  const { data: jobs } = useQuery<any[]>({
+    queryKey: ['pipeline-jobs'],
     queryFn: async () => {
-      const res = await api.get('/applications');
+      const res = await api.get('/jobs');
+      return res.data;
+    }
+  });
+
+  // Fetch Applications (with optional jobId filter)
+  const { data: applications, isLoading } = useQuery<any[]>({
+    queryKey: ['applications', selectedJobId],
+    queryFn: async () => {
+      const res = await api.get('/applications', { params: { jobId: selectedJobId || undefined } });
       return res.data;
     }
   });
@@ -78,7 +87,7 @@ export default function PipelinePage() {
             name: app.candidate.fullName,
             email: app.candidate.email,
             score: app.aiMatchingScore || 0,
-            date: app.createdAt,
+            date: app.appliedAt || app.createdAt,
             cvUrl: app.candidate.cvUrl
           }));
       });
@@ -91,12 +100,10 @@ export default function PipelinePage() {
       return api.put(`/applications/${id}/status`, { status });
     },
     onSuccess: (data) => {
-      // Background revalidation
       queryClient.invalidateQueries({ queryKey: ['applications'] });
     },
     onError: (error) => {
       toast.error('Không thể cập nhật trạng thái ứng viên');
-      // Rollback would happen here in a full implementation
     }
   });
 
@@ -162,7 +169,6 @@ export default function PipelinePage() {
     const overContainer = findContainer(overId);
 
     if (!activeContainer || !overContainer || activeContainer !== overContainer) {
-       // Handled in handleDragOver, but need to ensure API call happens
        if (overContainer) {
           updateStatusMutation.mutate({ id: activeId, status: overContainer });
           toast.info(`Đã chuyển ứng viên sang trạng thái ${STAGES.find(s => s.id === overContainer)?.title}`);
@@ -189,28 +195,40 @@ export default function PipelinePage() {
     </div>
   );
 
+  const currentJob = jobs?.find(j => j.id === selectedJobId);
+
   return (
     <div className="h-full flex flex-col gap-6 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
            <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C]">Pipeline Ứng viên</h2>
-           <p className="text-sm text-[#1C1C1C]/40 mt-1">Dành cho tin tuyển dụng: <span className="font-bold text-[#1C1C1C]">Senior Frontend Engineer (React/Next.js)</span></p>
+           <p className="text-sm text-[#1C1C1C]/40 mt-1">Dành cho tin tuyển dụng: <span className="font-bold text-[#1C1C1C]">{currentJob?.title || 'Tất cả vị trí'}</span></p>
         </div>
         
         <div className="flex items-center gap-3">
+            <select 
+              className="h-9 px-3 bg-white border border-[#1C1C1C]/10 rounded-xl text-[10px] font-bold uppercase tracking-widest focus:ring-1 focus:ring-[#1C1C1C]/20 outline-none"
+              value={selectedJobId || ''}
+              onChange={(e) => setSelectedJobId(e.target.value)}
+            >
+              <option value="">Tất cả vị trí</option>
+              {jobs?.map(job => (
+                <option key={job.id} value={job.id}>{job.title}</option>
+              ))}
+            </select>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#1C1C1C]/20" />
               <Input 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tìm nhanh..." 
-                className="w-48 h-9 pl-9 bg-[#1C1C1C]/5 border-none text-xs rounded-xl" 
+                className="w-48 h-9 pl-9 bg-[#1C1C1C]/5 border-none text-xs rounded-xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10" 
               />
             </div>
            <Button variant="outline" className="h-9 border-[#1C1C1C]/5 rounded-xl text-xs font-bold gap-2">
-              <Filter className="w-3.5 h-3.5" /> Bộ lọc
+              <Filter className="w-3.5 h-3.5" /> Bộ lọc nâng cao
            </Button>
-           <Button className="h-9 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-xl text-xs font-bold gap-2">
+           <Button className="h-9 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-xl text-xs font-bold gap-2 shadow-sm">
               <Plus className="w-3.5 h-3.5" /> Thêm Ứng Viên
            </Button>
         </div>
@@ -235,22 +253,13 @@ export default function PipelinePage() {
             ))}
           </div>
 
-          <DragOverlay dropAnimation={{
-            sideEffects: defaultDropAnimationSideEffects({
-              styles: {
-                active: {
-                  opacity: '0.1',
-                },
-              },
-            }),
-          }}>
+          <DragOverlay>
             {activeId ? (
-              <div className="rotate-2">
-                 <CandidateCard 
-                    id={activeId} 
-                    {...Object.values(columns).flat().find(c => c.id === activeId)} 
-                    isDragging 
-                 />
+              <div className="rotate-3 shadow-2xl scale-105 transition-transform">
+                <CandidateCard 
+                  {...Object.values(columns).flat().find(c => c.id === activeId)}
+                  isDragging
+                />
               </div>
             ) : null}
           </DragOverlay>
@@ -258,4 +267,10 @@ export default function PipelinePage() {
       </div>
     </div>
   );
+}
+
+function arrayMove<T>(array: T[], from: number, to: number): T[] {
+  const newArray = array.slice();
+  newArray.splice(to, 0, newArray.splice(from, 1)[0]);
+  return newArray;
 }

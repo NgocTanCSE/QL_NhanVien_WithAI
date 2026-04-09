@@ -79,7 +79,7 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
           <div className="mt-4 pt-3 border-t border-[#1C1C1C]/5 flex items-center justify-between">
             <div className="flex items-center gap-1 text-[10px] text-[#1C1C1C]/40">
               <Calendar className="w-3 h-3 opacity-40" />
-              <span>{new Date(date).toLocaleDateString([], { day: '2-digit', month: 'short' })}</span>
+              <span>{date ? new Date(date).toLocaleDateString('vi-VN', { day: '2-digit', month: 'short' }) : 'N/A'}</span>
             </div>
             <div className="flex gap-1">
               {[1, 2, 3].map(i => (
