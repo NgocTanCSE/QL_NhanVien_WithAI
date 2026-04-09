@@ -1,6 +1,6 @@
 # ATS Recruitment Premium - AI-Powered Platform 🚀
 
-![ATS Platform](https://visionary-nst4.onrender.com/dashboard/hr) 
+![ATS Platform](https://visionary-nst4.onrender.com/dashboard/hr)
 *(Bản demo trực tiếp cho FPT Hackathon)*
 
 Hệ thống Quản trị Tuyển dụng (ATS) thế hệ mới tích hợp Trí tuệ nhân tạo (Gemini AI), giúp tự động hóa quy trình sàng lọc hồ sơ, chấm điểm ứng viên và tối ưu hóa hiệu suất làm việc cho phòng Nhân sự.
@@ -60,6 +60,4 @@ Sau khi deploy backend thành công, truy cập đường dẫn sau để tự �
 
 ## 📧 Liên hệ
 Dự án được phát triển cho cuộc thi Hackathon. Mọi thắc mắc xin vui lòng liên hệ đội ngũ phát triển.
-
----
-*Phát triển bởi ❤️ với sự hỗ trợ của Antigravity AI.*
+*
