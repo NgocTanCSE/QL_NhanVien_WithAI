@@ -49,11 +49,8 @@ RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app/storage
 # Switch to backend directory for startup
 WORKDIR /app/apps/backend
 
-# Diagnostic: List files to verify structure in Render logs
-RUN ls -R dist || echo "Dist folder not found"
-
 # Switch to non-root user
 USER nestjs
 
 # Start the application server directly
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]
