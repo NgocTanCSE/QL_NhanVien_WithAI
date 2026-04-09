@@ -36,8 +36,8 @@ services:
       - "4000:4000"
     environment:
       NODE_ENV: development
-      # --- Tăng bộ nhớ RAM cho Node.js để tránh lỗi Out of Memory ---
-      NODE_OPTIONS: "--max-old-space-size=4096"
+      # --- Tối ưu hóa RAM cực hạn (< 512MB) với SWC + Heap Limit ---
+      NODE_OPTIONS: "--max-old-space-size=400"
       PORT: 4000
       DATABASE_URL: postgresql://ats_user:ats_password_2026@postgres:5432/ats_db
       FRONTEND_URL: http://localhost:3000
