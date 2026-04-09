@@ -46,8 +46,11 @@ COPY --from=installer --chown=nestjs:nestjs /app .
 # Pre-create storage directory and ensure permissions
 RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app/storage
 
+# Switch to backend directory for startup
+WORKDIR /app/apps/backend
+
 # Switch to non-root user
 USER nestjs
 
 # Start the application server directly
-CMD ["node", "apps/backend/dist/apps/backend/src/main.js"]
+CMD ["node", "dist/main.js"]
