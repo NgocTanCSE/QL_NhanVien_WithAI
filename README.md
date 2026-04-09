@@ -62,5 +62,3 @@ Sau khi deploy backend thành công, truy cập đường dẫn sau để tự �
 Dự án được phát triển cho cuộc thi Hackathon. Mọi thắc mắc xin vui lòng liên hệ đội ngũ phát triển.
 
 Dev: Ngọc Tân https://lnt1923050301.id.vn
-
-*
