@@ -9,8 +9,12 @@ COPY package*.json ./
 COPY apps/frontend/package*.json ./apps/frontend/
 COPY packages/shared-types/package*.json ./packages/shared-types/
 
-# Install dependencies (root context handles workspace linking)
-RUN npm install
+# Install dependencies (Optimized for unstable networks)
+RUN npm config set fetch-retries 5 && \
+    npm config set fetch-retry-mintimeout 20000 && \
+    npm config set fetch-retry-maxtimeout 120000 && \
+    npm config set registry https://registry.npmmirror.com && \
+    npm install --network-timeout=1000000
 
 # Copy source
 COPY . .

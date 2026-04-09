@@ -20,8 +20,16 @@ export class JobsService {
         include: {
           createdBy: { select: { id: true, email: true } },
           _count: { select: { applications: true } },
+          applications: {
+            where: { offer: { status: 'ACCEPTED' } },
+            select: { id: true }
+          }
         },
-      });
+      }).then((jobs: any[]) => jobs.map(job => ({
+        ...job,
+        hiredCount: job.applications?.length || 0,
+        applications: undefined // Remove the array after counting to keep response small
+      })));
     } catch (error) {
       console.error('Error fetching jobs:', error);
       throw new InternalServerErrorException('Không thể tải danh sách tin tuyển dụng');

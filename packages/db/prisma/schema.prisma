@@ -18,7 +18,9 @@ datasource db {
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
-  passwordHash String   @map("password_hash")
+  passwordHash String?  @map("password_hash") // Optional do Google Auth không có pass
+  googleId     String?  @unique @map("google_id")
+  avatarUrl    String?  @map("avatar_url")
   role         UserRole @default(HR)
   fullName     String?  @map("full_name")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -35,6 +37,7 @@ model User {
   leaveRequests            LeaveRequest[]
   payslips                 Payslip[]
   onboardingTasks          OnboardingTask[]
+  auditLogs                AuditLog[]
 
   @@map("users")
 }
@@ -45,9 +48,11 @@ model User {
 model Candidate {
   id              String          @id @default(uuid())
   fullName        String          @map("full_name")
-  phone           String
+  phone           String?
   email           String          @unique
   cvUrl           String?         @map("cv_url")
+  googleId        String?         @unique @map("google_id")
+  avatarUrl       String?         @map("avatar_url")
   skills          Json            @default("[]") // ["JavaScript", "TypeScript"]
   expectedSalary  Decimal?        @map("expected_salary") @db.Decimal(15, 2)
   source          CandidateSource @default(DIRECT)
@@ -240,6 +245,7 @@ model EmployeeProfile {
   employeeCode   String    @unique @map("employee_code") // Mã NV
   department     String
   position       String
+  baseSalary     Decimal?  @map("base_salary") @db.Decimal(15, 2)
   joinDate       DateTime  @map("join_date")
   bankAccount    String?   @map("bank_account")
   taxCode        String?   @map("tax_code")
@@ -287,12 +293,32 @@ model Payslip {
   netSalary   Decimal  @map("net_salary") @db.Decimal(15, 2)
   fileUrl     String?  @map("file_url") // Link PDF
   isViewed    Boolean  @default(false) @map("is_viewed")
+  status      String   @default("DRAFT") // DRAFT, PAID, CANCELLED
+  processedBy String?  @map("processed_by")
   createdAt   DateTime @default(now()) @map("created_at")
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("payslips")
+}
+
+// ===========================================================
+// 15. AuditLog - Nhật ký hoạt động
+// ===========================================================
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  action    String   // e.g., "UPDATE_STATUS", "PROCESS_PAYROLL"
+  entity    String   // e.g., "Application", "Employee"
+  entityId  String   @map("entity_id")
+  details   Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
 }
 
 // ===========================================================

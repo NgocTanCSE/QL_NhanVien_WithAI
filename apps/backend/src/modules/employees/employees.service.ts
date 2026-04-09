@@ -26,6 +26,7 @@ export class EmployeesService {
       update: {
         department: data.department,
         position: data.position,
+        baseSalary: data.baseSalary ? parseFloat(data.baseSalary) : undefined,
         bankAccount: data.bankAccount,
         taxCode: data.taxCode,
         address: data.address
@@ -35,6 +36,7 @@ export class EmployeesService {
         employeeCode: data.employeeCode || `EMP-${Date.now()}`,
         department: data.department || '',
         position: data.position || '',
+        baseSalary: data.baseSalary ? parseFloat(data.baseSalary) : 0,
         joinDate: data.joinDate ? new Date(data.joinDate) : new Date(),
         bankAccount: data.bankAccount,
         taxCode: data.taxCode,

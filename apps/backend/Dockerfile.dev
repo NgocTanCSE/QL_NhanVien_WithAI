@@ -17,8 +17,12 @@ COPY packages/db/package*.json ./packages/db/
 # Copy shared Prisma schema BEFORE install so npm can handle engine downloads
 COPY packages/db/prisma ./packages/db/prisma/
 
-# Install dependencies (from root to handle workspaces)
-RUN npm install
+# Install dependencies (Optimized for unstable networks)
+RUN npm config set fetch-retries 5 && \
+    npm config set fetch-retry-mintimeout 20000 && \
+    npm config set fetch-retry-maxtimeout 120000 && \
+    npm config set registry https://registry.npmmirror.com && \
+    npm install --network-timeout=1000000
 
 # Run generate via npm script in the db package so it resolves workspace binaries correctly
 WORKDIR /app

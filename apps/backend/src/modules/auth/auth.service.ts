@@ -28,6 +28,34 @@ export class AuthService implements OnModuleInit {
     };
   }
 
+  async googleLoginCallback(reqUser: any) {
+    if (!reqUser) {
+      throw new UnauthorizedException('No user from google');
+    }
+
+    // Upsert Candidate profile
+    const candidate = await (this.prisma as any).candidate.upsert({
+      where: { email: reqUser.email },
+      update: {
+        googleId: reqUser.googleId,
+        avatarUrl: reqUser.picture,
+        fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
+      },
+      create: {
+        email: reqUser.email,
+        googleId: reqUser.googleId,
+        avatarUrl: reqUser.picture,
+        fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
+        phone: '', // Bắt buộc ở schema cũ
+      }
+    });
+
+    const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };
+    return {
+      token: this.jwt.sign(payload)
+    };
+  }
+
   async register(email: string, password: string, role: any) {
     const hashedPassword = await bcrypt.hash(password, 10);
     return (this.prisma as any).user.create({

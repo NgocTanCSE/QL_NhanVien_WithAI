@@ -38,4 +38,10 @@ export class PayslipsController {
     // Should verify role == HR | ADMIN
     return this.payslipsService.createPayslip(body);
   }
+
+  @Post('generate-monthly')
+  generateMonthly(@Body() body: { month: number, year: number }, @Request() req: any) {
+    // Should verify role == HR | ADMIN
+    return this.payslipsService.generateMonthlyPayslips(body.month, body.year, req.user.id);
+  }
 }

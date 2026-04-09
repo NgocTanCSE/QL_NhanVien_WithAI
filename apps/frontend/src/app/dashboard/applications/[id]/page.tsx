@@ -39,6 +39,7 @@ import { toast } from 'sonner';
 export default function ApplicationDetailPage() {
   const { id } = useParams() as { id: string };
   const [comment, setComment] = useState('');
+  const queryClient = useQueryClient();
 
   // Mocking comments for UI demo
   const [comments, setComments] = useState([
@@ -71,6 +72,27 @@ export default function ApplicationDetailPage() {
     toast.success('Đã gửi bình luận');
   };
 
+  const analyzeMutation = useMutation({
+    mutationFn: () => api.post(`/applications/${id}/analyze`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['application', id] });
+      toast.success('Đã hoàn thành phân tích nội dung bằng AI');
+    },
+    onError: () => {
+      toast.error('Lỗi khi phân tích bằng AI');
+    }
+  });
+
+  const offerStatusMutation = useMutation({
+    mutationFn: (status: string) => api.put(`/applications/${id}/offer-status`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['application', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-jobs'] });
+      toast.success('Đã cập nhật trạng thái Offer');
+    },
+    onError: () => toast.error('Lỗi khi cập nhật Offer')
+  });
+
   if (isLoading) return <div className="h-[60vh] flex items-center justify-center opacity-40 animate-pulse font-bold uppercase tracking-widest text-xs">Đang tải hồ sơ...</div>;
   if (!application) return <div className="p-20 text-center opacity-40 font-bold uppercase tracking-widest text-xs">Hồ sơ không tồn tại</div>;
 
@@ -95,9 +117,25 @@ export default function ApplicationDetailPage() {
           <Button variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 text-[10px] font-bold uppercase tracking-widest gap-2">
             <ShieldCheck className="w-3.5 h-3.5" /> Chuyển trạng thái
           </Button>
-          <Button className="bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 h-10 rounded-xl text-[10px] font-bold uppercase tracking-widest gap-2 shadow-lg shadow-[#1C1C1C]/10">
-            Gửi Offer <ChevronRight className="w-3.5 h-3.5" />
-          </Button>
+          {application.offer && application.offer.status === 'PENDING' && (
+             <Button 
+                onClick={() => offerStatusMutation.mutate('ACCEPTED')}
+                disabled={offerStatusMutation.isPending}
+                className="bg-[#BAEDBD] text-[#1C1C1C] hover:bg-[#BAEDBD]/90 h-10 rounded-xl text-[10px] font-bold uppercase tracking-widest gap-2 shadow-lg shadow-[#BAEDBD]/10"
+             >
+               <CheckCircle2 className="w-3.5 h-3.5" /> Chấp nhận Offer
+             </Button>
+          )}
+          {!application.offer && (
+             <Button className="bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 h-10 rounded-xl text-[10px] font-bold uppercase tracking-widest gap-2 shadow-lg shadow-[#1C1C1C]/10">
+               Gửi Offer <ChevronRight className="w-3.5 h-3.5" />
+             </Button>
+          )}
+          {application.offer && application.offer.status === 'ACCEPTED' && (
+             <Badge className="bg-[#BAEDBD] text-[#1C1C1C] h-10 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest gap-2">
+               <CheckCircle2 className="w-3.5 h-3.5" /> Đã nhận việc (Hired)
+             </Badge>
+          )}
         </div>
       </div>
 
@@ -150,32 +188,66 @@ export default function ApplicationDetailPage() {
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-40 mt-1">Phân tích bởi Gemini AI</p>
                   </div>
                 </div>
-                <div className="text-4xl font-bold">{application.aiMatchingScore}%</div>
+                <div className="flex items-center gap-6">
+                  {(!application.aiAnalysis || !application.aiMatchingScore) && (
+                    <Button 
+                      onClick={() => analyzeMutation.mutate()}
+                      disabled={analyzeMutation.isPending}
+                      className="bg-yellow-400 text-black hover:bg-yellow-500 h-9 rounded-xl text-[9px] font-bold uppercase tracking-widest gap-2"
+                    >
+                      {analyzeMutation.isPending ? <Zap className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                      Chạy phân tích AI
+                    </Button>
+                  )}
+                  <div className="text-4xl font-bold">{application.aiMatchingScore || '??'}%</div>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-8 pt-0">
-              <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Ưu điểm nổi bật</h4>
-                  <ul className="space-y-2">
-                    {['Thành thạo React, Next.js và TypeScript', 'Có kinh nghiệm tối ưu hóa Performance', 'Kỹ năng giải quyết vấn đề tốt'].map((item, i) => (
-                      <li key={i} className="flex items-center gap-3 text-xs font-medium">
-                        <CheckCircle2 className="w-4 h-4 text-[#BAEDBD]" /> {item}
-                      </li>
-                    ))}
-                  </ul>
+              {!application.aiAnalysis ? (
+                <div className="py-12 text-center text-white/20 font-bold uppercase tracking-[0.2em] text-[10px]">
+                  Chưa có kết quả phân tích. Hãy nhấn nút để bắt đầu.
                 </div>
-                <div className="space-y-4">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Điểm cần cải thiện</h4>
-                  <ul className="space-y-2">
-                    {['Chưa có nhiều kinh nghiệm về Microservices', 'Kỹ năng tiếng Anh ở mức khá (IELTS 6.0)'].map((item, i) => (
-                      <li key={i} className="flex items-center gap-3 text-xs font-medium opacity-80">
-                        <div className="w-4 h-4 rounded-full border border-white/20 flex items-center justify-center text-[8px]">!</div> {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+              ) : (
+                <>
+                  <p className="text-xs font-medium leading-relaxed opacity-80 mb-6 italic">
+                    "{application.aiAnalysis.summary}"
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                      <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Ưu điểm nổi bật</h4>
+                      <ul className="space-y-2">
+                        {application.aiAnalysis.strengths?.slice(0, 4).map((item: string, i: number) => (
+                          <li key={i} className="flex items-center gap-3 text-xs font-medium">
+                            <CheckCircle2 className="w-4 h-4 text-[#BAEDBD]" /> {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-4">
+                      <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Điểm cần cải thiện</h4>
+                      <ul className="space-y-2">
+                        {application.aiAnalysis.weaknesses?.slice(0, 2).map((item: string, i: number) => (
+                          <li key={i} className="flex items-center gap-3 text-xs font-medium opacity-80">
+                            <div className="w-4 h-4 rounded-full border border-white/20 flex items-center justify-center text-[8px]">!</div> {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-8 pt-6 border-t border-white/5 space-y-4">
+                     <h4 className="text-[10px] font-bold uppercase tracking-widest opacity-40">Câu hỏi gợi ý phỏng vấn</h4>
+                     <div className="flex flex-wrap gap-2">
+                        {application.aiAnalysis.interviewQuestions?.slice(0, 3).map((q: string, i: number) => (
+                          <Badge key={i} className="bg-white/5 text-white/60 border-none font-medium text-[10px] py-1 px-3">
+                            "{q}"
+                          </Badge>
+                        ))}
+                     </div>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>

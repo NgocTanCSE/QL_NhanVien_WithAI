@@ -25,7 +25,7 @@ export class StorageService {
       this.supabase = createClient(supabaseUrl, supabaseKey);
       this.useSupabase = true;
       this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
-      this.logger.log('✅ Storage: Supabase Storage đã được kết nối');
+      this.logger.log(`✅ Storage: Đã kết nối Supabase Cloud [Bucket: ${this.bucketName}]`);
     } else {
       // Fallback: local storage (for development)
       this.useSupabase = false;

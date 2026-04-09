@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Footer } from '@/components/layout/footer';
 
@@ -33,6 +33,12 @@ export default function JobDetailPage() {
   const [formData, setFormData] = useState({ fullName: '', email: '', phone: '' });
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('ats_user');
+    if (storedUser) setUser(JSON.parse(storedUser));
+  }, []);
 
   const { data: job, isLoading } = useQuery<JobDto>({
     queryKey: ['job', id],
@@ -82,8 +88,23 @@ export default function JobDetailPage() {
       setOpen(false);
       setFormData({ fullName: '', email: '', phone: '' });
       setCvFile(null);
-    } catch (err) {
-      toast.error('Có lỗi xảy ra', { description: 'Vui lòng thử lại sau.' });
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const handle1ClickApply = async () => {
+    setIsApplying(true);
+    try {
+      await api.post('/applications/apply-with-profile', { jobId: id });
+      toast.success('Nộp đơn thành công!', { 
+        description: 'Hồ sơ Google của bạn đã được gửi tới nhà tuyển dụng.' 
+      });
+      setOpen(false);
+    } catch (err: any) {
+      toast.error('Không thể nộp đơn', { 
+        description: err.response?.data?.message || 'Vui lòng thử lại sau.' 
+      });
     } finally {
       setIsApplying(false);
     }
@@ -125,9 +146,27 @@ export default function JobDetailPage() {
 
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button size="lg" className="rounded-full w-full sm:w-auto px-8 text-base shadow-lg hover:shadow-primary/30 group">
-                Ứng Tuyển Ngay <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button size="lg" className="rounded-full px-8 text-base shadow-lg hover:shadow-primary/30 group">
+                  Ứng Tuyển Ngay <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                </Button>
+                
+                {user?.role === 'CANDIDATE' && (
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handle1ClickApply();
+                    }}
+                    disabled={isApplying}
+                    className="rounded-full border-primary/20 text-primary hover:bg-primary/5 px-8 flex items-center gap-2"
+                  >
+                    {isApplying ? <div className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full" /> : <CheckCircle2 className="w-5 h-5" />}
+                    1-Click Apply (Google Profile)
+                  </Button>
+                )}
+              </div>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] glass rounded-3xl border-primary/20 p-6 md:p-8">
               <DialogHeader className="mb-4">

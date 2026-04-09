@@ -18,6 +18,7 @@ import { PostsModule } from './modules/posts/posts.module';
 import { EmployeesModule } from './modules/employees/employees.module';
 import { LeavesModule } from './modules/leaves/leaves.module';
 import { PayslipsModule } from './modules/payslips/payslips.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -45,6 +46,7 @@ import { AppService } from './app.service';
     EmployeesModule,
     LeavesModule,
     PayslipsModule,
+    AuditModule,
     
     // Tích hợp bên ngoài
     AiModule,

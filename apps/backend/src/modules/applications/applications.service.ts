@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
 import { MailerService } from '../mailer/mailer.service';
+import { AuditService } from '../audit/audit.service';
 
 
 @Injectable()
@@ -18,15 +19,28 @@ export class ApplicationsService {
     private readonly ai: AiService,
     private readonly storage: StorageService,
     private readonly mailer: MailerService,
+    private readonly audit: AuditService,
   ) {}
 
-  // Lấy danh sách theo status
-  findAll(jobId?: string, status?: string) {
+  // Lấy danh sách theo status + RBAC
+  findAll(jobId?: string, status?: string, user?: { id: string, role: string }) {
+    const where: any = {};
+    if (jobId) where.jobId = jobId;
+    if (status) where.status = status;
+
+    // RBAC: Interviewer chỉ thấy ứng viên họ tham gia phỏng vấn
+    if (user?.role === 'INTERVIEWER') {
+      where.interviews = {
+        some: {
+          assignments: {
+            some: { userId: user.id }
+          }
+        }
+      };
+    }
+
     return (this.prisma as any).application.findMany({
-      where: {
-        ...(jobId && { jobId }),
-        ...(status && { status }),
-      },
+      where,
       include: {
         candidate: {
           select: {
@@ -90,11 +104,14 @@ export class ApplicationsService {
   }) {
     if (!data.jobId) throw new BadRequestException('Mã công việc (jobId) không hợp lệ');
 
-    // Kiểm tra job tồn tại
+    // Kiểm tra job tồn tại và trạng thái
     const job = await (this.prisma as any).jobPosting.findUnique({
       where: { id: data.jobId },
     });
     if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
+    if (job.status === 'CLOSED') {
+      throw new BadRequestException('Vị trí này đã tuyển đủ hoặc đã dừng nhận hồ sơ.');
+    }
 
     // Upload CV lên Supabase Storage hoặc lưu URL
     let cvUrl: string | null = data.cvUrl ?? null;
@@ -184,6 +201,58 @@ export class ApplicationsService {
     };
   }
 
+  /**
+   * 1-Click Apply dành cho ứng viên đã đăng nhập (Google/Social)
+   */
+  async applyWithProfile(candidateId: string, jobId: string) {
+    const job = await (this.prisma as any).jobPosting.findUnique({ where: { id: jobId } });
+    if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
+    if (job.status === 'CLOSED') {
+      throw new BadRequestException('Vị trí này đã tuyển đủ hoặc đã dừng nhận hồ sơ.');
+    }
+
+    const candidate = await (this.prisma as any).candidate.findUnique({ where: { id: candidateId } });
+    if (!candidate) throw new NotFoundException('Thông tin ứng viên không tồn tại');
+
+    // Kiểm tra trùng đơn
+    const existingApp = await (this.prisma as any).application.findUnique({
+      where: {
+        candidateId_jobId: {
+          candidateId,
+          jobId,
+        },
+      },
+    });
+    if (existingApp) {
+      throw new ConflictException('Bạn đã nộp đơn cho vị trí này rồi.');
+    }
+
+    const application = await (this.prisma as any).application.create({
+      data: {
+        candidateId,
+        jobId,
+        status: 'NEW',
+      },
+      include: { job: true },
+    });
+
+    try {
+      await this.mailer.sendApplicationReceivedEmail(
+        candidate.email,
+        candidate.fullName,
+        job.title,
+      );
+    } catch (e) {
+      console.error('Lỗi gửi email apply with profile:', e);
+    }
+
+    return {
+      success: true,
+      message: 'Nộp đơn thành công bằng tài khoản Profile!',
+      applicationId: application.id,
+    };
+  }
+
   async updateStatus(id: string, status: string) {
     const app = await (this.prisma as any).application.update({
       where: { id },
@@ -199,9 +268,19 @@ export class ApplicationsService {
           app.job.title,
         );
       } catch (e) {
-        console.error('Lỗi gửi email từ chối:', e);
+        console.error('Lỗi gửi email từ từ chối:', e);
       }
     }
+
+    // Log Action
+    await this.audit.log({
+      userId: (global as any).currentUserId || 'system', // We need a way to pass current user, for now fallback
+      action: 'UPDATE_STATUS',
+      entity: 'Application',
+      entityId: id,
+      details: { oldStatus: 'N/A', newStatus: status }
+    });
+
     return app;
   }
 
@@ -210,5 +289,73 @@ export class ApplicationsService {
       where: { id },
       data: { isTalentPool },
     });
+  }
+
+  /**
+   * Kích hoạt AI để phân tích hồ sơ
+   */
+  async analyzeWithAi(id: string) {
+    const app = await this.findOne(id);
+    
+    // Gọi AI Service để tóm tắt và đánh giá
+    const aiResult = await this.ai.summarizeCvForHR({
+      cvUrl: app.candidate.cvUrl,
+      candidateName: app.candidate.fullName,
+      jobTitle: app.job.title,
+      rawText: app.candidate.cvUrl ? undefined : 'No CV content, please analyze based on metadata only'
+    });
+
+    // Cập nhật kết quả vào DB
+    return (this.prisma as any).application.update({
+      where: { id },
+      data: {
+        aiMatchingScore: aiResult.overallRating * 20, // Chuyển từ thang 5 sang thang 100
+        aiAnalysis: aiResult as any
+      }
+    });
+  }
+
+  /**
+   * Cập nhật trạng thái Offer và kiểm tra headcount
+   */
+  async updateOfferStatus(applicationId: string, status: string) {
+    // 1. Cập nhật Offer
+    const offer = await (this.prisma as any).offer.update({
+      where: { applicationId },
+      data: { status },
+      include: { application: { include: { job: true } } }
+    });
+
+    // 2. Nếu Offer được ACCEPTED, kiểm tra headcount
+    if (status === 'ACCEPTED') {
+      const jobId = offer.application.jobId;
+      const job = offer.application.job;
+
+      // Đếm số lượng offer đã được chấp nhận của Job này
+      const acceptedCount = await (this.prisma as any).offer.count({
+        where: {
+          status: 'ACCEPTED',
+          application: { jobId }
+        }
+      });
+
+      // Nếu đủ người -> Đóng Job
+      if (acceptedCount >= job.headcount) {
+        await (this.prisma as any).jobPosting.update({
+          where: { id: jobId },
+          data: { status: 'CLOSED' }
+        });
+        
+        await this.audit.log({
+          userId: 'system',
+          action: 'AUTO_CLOSE_JOB',
+          entity: 'JobPosting',
+          entityId: jobId,
+          details: { reason: 'Headcount reached', count: acceptedCount }
+        });
+      }
+    }
+
+    return offer;
   }
 }

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from 'sonner';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 
 export default function JobsManagementPage() {
   const queryClient = useQueryClient();
@@ -203,9 +204,22 @@ export default function JobsManagementPage() {
                       </Button>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-[#1C1C1C]">{job.headcount}</span>
-                        <span className="text-[10px] text-[#1C1C1C]/40 uppercase font-bold">Người</span>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-[#1C1C1C]">
+                            {job.hiredCount || 0}/{job.headcount}
+                          </span>
+                          <span className="text-[10px] text-[#1C1C1C]/40 uppercase font-bold">Hired</span>
+                        </div>
+                        <div className="w-24 h-1.5 bg-[#F7F9FB] rounded-full overflow-hidden border border-[#1C1C1C]/5">
+                          <div 
+                            className={cn(
+                              "h-full transition-all duration-1000",
+                              (job.hiredCount || 0) >= job.headcount ? "bg-[#BAEDBD]" : "bg-[#1C1C1C]/20"
+                            )}
+                            style={{ width: `${Math.min(100, ((job.hiredCount || 0) / job.headcount) * 100)}%` }}
+                          />
+                        </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -292,14 +306,11 @@ export default function JobsManagementPage() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="description" className="text-xs font-bold uppercase opacity-40">Mô tả công việc (HTML)</Label>
-                <textarea 
-                  id="description" 
-                  required 
-                  rows={6}
-                  className="flex w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                <Label className="text-xs font-bold uppercase opacity-40">Mô tả công việc (Rich Text)</Label>
+                <RichTextEditor 
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={(val) => setFormData({ ...formData, description: val })}
+                  placeholder="Viết mô tả công việc, yêu cầu, phúc lợi..."
                 />
               </div>
 

@@ -54,13 +54,27 @@ export class ApplicationsController {
     });
   }
 
+  /**
+   * 1-Click Apply dùng Token Candidate
+   */
+  @UseGuards(AuthGuard('jwt'))
+  @Post('apply-with-profile')
+  async applyWithProfile(
+    @Body('jobId') jobId: string,
+    @Request() req: any
+  ) {
+    // req.user.sub is the ID stored in JWT
+    return this.applicationsService.applyWithProfile(req.user.sub, jobId);
+  }
+
   @UseGuards(AuthGuard('jwt'))
   @Get()
   findAll(
+    @Request() req: any,
     @Query('jobId') jobId?: string,
     @Query('status') status?: string,
   ) {
-    return this.applicationsService.findAll(jobId, status as any);
+    return this.applicationsService.findAll(jobId, status as any, req.user);
   }
 
   @UseGuards(AuthGuard('jwt'))
@@ -85,5 +99,20 @@ export class ApplicationsController {
     @Body('isTalentPool') isTalentPool: boolean,
   ) {
     return this.applicationsService.toggleTalentPool(id, isTalentPool);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Post(':id/analyze')
+  async analyze(@Param('id') id: string) {
+    return this.applicationsService.analyzeWithAi(id);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Put(':id/offer-status')
+  async updateOfferStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.applicationsService.updateOfferStatus(id, status);
   }
 }

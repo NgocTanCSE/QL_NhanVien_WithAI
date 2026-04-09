@@ -22,7 +22,11 @@ import {
   Activity,
   User,
   Wallet,
-  CheckSquare
+  CheckSquare,
+  ScrollText,
+  ShieldCheck,
+  CircleDollarSign,
+  History
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -45,22 +49,38 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     refetchInterval: 30000, // Làm mới mỗi 30s
   });
 
-  const navigation = [
-    { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
-    // Admin
-    { name: 'Admin - Quản lý Bài đăng', href: '/dashboard/admin/posts', icon: ShieldCheck, role: 'ADMIN' },
-    { name: 'Quản lý Nhân viên', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
-    // HR
-    { name: 'Pipeline Tuyển dụng', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
-    { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck, role: 'HR' },
-    // Employee
-    { name: 'Hồ sơ của tôi', href: '/dashboard/employee/profile', icon: User, role: 'EMPLOYEE' },
-    { name: 'Onboarding', href: '/dashboard/employee/onboarding', icon: CheckSquare, role: 'EMPLOYEE' },
-    { name: 'Xin nghỉ phép', href: '/dashboard/employee/leaves', icon: Calendar, role: 'EMPLOYEE' },
-    { name: 'Phiếu lương', href: '/dashboard/employee/payslips', icon: Wallet, role: 'EMPLOYEE' },
+  const navGroups = [
+    {
+      title: 'Hệ thống',
+      role: 'ADMIN',
+      items: [
+        { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
+        { name: 'Bảng tin & Thông báo', href: '/dashboard/admin/posts', icon: ShieldCheck },
+        { name: 'Quản lý Nhân viên', href: '/dashboard/users', icon: Users },
+        { name: 'Lịch sử hoạt động', href: '/dashboard/admin/logs', icon: History },
+      ]
+    },
+    {
+      title: 'Tuyển dụng',
+      role: 'HR',
+      items: [
+        { name: 'Pipeline Tuyển dụng', href: '/dashboard/pipeline', icon: Activity },
+        { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck },
+        { name: 'Quản lý Lương', href: '/dashboard/payslips/admin', icon: CircleDollarSign },
+      ]
+    },
+    {
+      title: 'Cá nhân',
+      items: [
+        { name: 'Hồ sơ của tôi', href: '/dashboard/employee/profile', icon: User },
+        { name: 'Xin nghỉ phép', href: '/dashboard/employee/leaves', icon: Calendar },
+        { name: 'Phiếu lương', href: '/dashboard/employee/payslips', icon: Wallet },
+        { name: 'Onboarding', href: '/dashboard/employee/onboarding', icon: CheckSquare },
+      ]
+    }
   ];
 
-  const filteredNav = navigation.filter(item => !item.role || item.role === user?.role);
+  const filteredNavGroups = navGroups.filter(group => !group.role || group.role === user?.role);
 
   return (
     <div className="flex h-screen bg-[#F7F9FB] font-sans text-[#1C1C1C]">
@@ -78,22 +98,31 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </Link>
 
         {/* Navigation */}
-        <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto custom-scrollbar">
-          {filteredNav.map((item) => {
-             const isActive = pathname === item.href;
-             return (
-               <Link key={item.name} href={item.href}>
-                 <div className={cn(
-                   "group flex items-center h-10 px-3 rounded-xl transition-all relative",
-                   isActive ? "bg-[#1C1C1C]/5 text-[#1C1C1C]" : "text-[#1C1C1C]/40 hover:text-[#1C1C1C] hover:bg-[#1C1C1C]/2"
-                 )}>
-                   <item.icon className={cn("w-5 h-5 shrink-0", isActive ? "text-[#1C1C1C]" : "text-[#1C1C1C]/40 group-hover:text-[#1C1C1C]")} />
-                   {isSidebarOpen && <span className="ml-3 text-sm font-semibold truncate">{item.name}</span>}
-                   {isActive && isSidebarOpen && <div className="absolute left-0 w-1 h-5 bg-[#1C1C1C] rounded-r-full" />}
-                 </div>
-               </Link>
-             );
-          })}
+        <nav className="flex-1 py-6 px-3 space-y-6 overflow-y-auto custom-scrollbar">
+          {filteredNavGroups.map((group) => (
+            <div key={group.title} className="space-y-1">
+              {isSidebarOpen && (
+                <h4 className="px-3 text-[10px] font-bold text-[#1C1C1C]/30 uppercase tracking-[0.2em] mb-3">
+                  {group.title}
+                </h4>
+              )}
+              {group.items.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link key={item.name} href={item.href}>
+                    <div className={cn(
+                      "group flex items-center h-10 px-3 rounded-xl transition-all relative",
+                      isActive ? "bg-[#1C1C1C]/10 text-[#1C1C1C]" : "text-[#1C1C1C]/50 hover:text-[#1C1C1C] hover:bg-[#1C1C1C]/5"
+                    )}>
+                      <item.icon className={cn("w-5 h-5 shrink-0 transition-transform group-hover:scale-110", isActive ? "text-[#1C1C1C]" : "text-[#1C1C1C]/40 group-hover:text-[#1C1C1C]")} />
+                      {isSidebarOpen && <span className="ml-3 text-sm font-bold truncate">{item.name}</span>}
+                      {isActive && <div className="absolute left-[-12px] w-1 h-5 bg-[#1C1C1C] rounded-r-full" />}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Footer / User Profile */}
@@ -191,16 +220,5 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
          </div>
       </aside>
     </div>
-  );
-}
-
-function ShieldCheck({ className }: { className?: string }) {
-  return (
-    <svg className={className} 
-      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
   );
 }
