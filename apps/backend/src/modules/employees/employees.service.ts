@@ -1,0 +1,88 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class EmployeesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getProfile(userId: string) {
+    const user = await (this.prisma as any).user.findUnique({
+      where: { id: userId },
+      include: {
+        employeeProfile: true,
+        onboardingTasks: {
+          orderBy: { createdAt: 'asc' }
+        }
+      }
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async updateProfile(userId: string, data: any) {
+    // Upsert employee profile
+    const profile = await (this.prisma as any).employeeProfile.upsert({
+      where: { userId },
+      update: {
+        department: data.department,
+        position: data.position,
+        bankAccount: data.bankAccount,
+        taxCode: data.taxCode,
+        address: data.address
+      },
+      create: {
+        userId,
+        employeeCode: data.employeeCode || `EMP-${Date.now()}`,
+        department: data.department || '',
+        position: data.position || '',
+        joinDate: data.joinDate ? new Date(data.joinDate) : new Date(),
+        bankAccount: data.bankAccount,
+        taxCode: data.taxCode,
+        address: data.address
+      }
+    });
+
+    if (data.fullName) {
+      await (this.prisma as any).user.update({
+        where: { id: userId },
+        data: { fullName: data.fullName }
+      });
+    }
+
+    return profile;
+  }
+
+  // Onboarding Tasks
+  async getOnboardingTasks(userId: string) {
+    return (this.prisma as any).onboardingTask.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' }
+    });
+  }
+
+  async toggleOnboardingTask(userId: string, taskId: string, isCompleted: boolean) {
+    return (this.prisma as any).onboardingTask.update({
+      where: { id: taskId, userId }, // Ensure task belongs to user
+      data: { isCompleted }
+    });
+  }
+
+  // Admin/HR endpoints to generate tasks
+  async createOnboardingTask(data: any) {
+    return (this.prisma as any).onboardingTask.create({ data });
+  }
+
+  async setupInitialOnboarding(userId: string) {
+    const tasks = [
+      { title: '1. Cập nhật thông tin cá nhân', description: 'Điền đầy đủ thông tin ngân hàng, MST, địa chỉ vào mục Hồ sơ' },
+      { title: '2. Tham gia nhóm Chat nội bộ', description: 'Gia nhập nhóm Zalo/Teams của công ty' },
+      { title: '3. Đọc hướng dẫn văn hoá công ty', description: 'Tham khảo tài liệu trên bảng tin nội bộ' },
+      { title: '4. Cài đặt chữ ký Email', description: 'Thiết lập chữ ký Email chuẩn theo nhận diện thương hiệu' }
+    ];
+    
+    await (this.prisma as any).onboardingTask.createMany({
+      data: tasks.map(t => ({ ...t, userId }))
+    });
+    return { success: true, message: 'Đã thiết lập quy trình nhận việc' };
+  }
+}

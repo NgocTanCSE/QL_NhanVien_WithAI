@@ -15,6 +15,9 @@ import { MailerModule } from './modules/mailer/mailer.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PostsModule } from './modules/posts/posts.module';
+import { EmployeesModule } from './modules/employees/employees.module';
+import { LeavesModule } from './modules/leaves/leaves.module';
+import { PayslipsModule } from './modules/payslips/payslips.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -39,6 +42,9 @@ import { AppService } from './app.service';
     TestsModule,
     ReportsModule,
     PostsModule,
+    EmployeesModule,
+    LeavesModule,
+    PayslipsModule,
     
     // Tích hợp bên ngoài
     AiModule,

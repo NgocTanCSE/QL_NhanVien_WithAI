@@ -52,8 +52,11 @@ services:
       SMTP_PASSWORD: ""
       SMTP_FROM_NAME: ATS TuyenDung
       SMTP_FROM_EMAIL: ""
-      # Storage - Đồng bộ với volume host mount
+      # Storage
       STORAGE_LOCAL_PATH: /app/storage/uploads
+      SUPABASE_URL: "https://ouzzximcuzwtyyzetxxi.supabase.co"
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-PASTE_YOUR_SUPABASE_ANON_KEY_HERE}
+      SUPABASE_BUCKET: cvs
     working_dir: /app/apps/backend
     command: /bin/sh /app/apps/backend/entrypoint.sh
     volumes:

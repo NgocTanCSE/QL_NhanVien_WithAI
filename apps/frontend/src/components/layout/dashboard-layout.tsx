@@ -19,7 +19,10 @@ import {
   TrendingUp,
   X,
   Menu,
-  Activity
+  Activity,
+  User,
+  Wallet,
+  CheckSquare
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -44,10 +47,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const navigation = [
     { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
+    // Admin
     { name: 'Admin - Quản lý Bài đăng', href: '/dashboard/admin/posts', icon: ShieldCheck, role: 'ADMIN' },
     { name: 'Quản lý Nhân viên', href: '/dashboard/users', icon: Users, role: 'ADMIN' },
+    // HR
     { name: 'Pipeline Tuyển dụng', href: '/dashboard/pipeline', icon: Activity, role: 'HR' },
     { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck, role: 'HR' },
+    // Employee
+    { name: 'Hồ sơ của tôi', href: '/dashboard/employee/profile', icon: User, role: 'EMPLOYEE' },
+    { name: 'Onboarding', href: '/dashboard/employee/onboarding', icon: CheckSquare, role: 'EMPLOYEE' },
+    { name: 'Xin nghỉ phép', href: '/dashboard/employee/leaves', icon: Calendar, role: 'EMPLOYEE' },
+    { name: 'Phiếu lương', href: '/dashboard/employee/payslips', icon: Wallet, role: 'EMPLOYEE' },
   ];
 
   const filteredNav = navigation.filter(item => !item.role || item.role === user?.role);

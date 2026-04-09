@@ -29,6 +29,12 @@ model User {
   interviewerAssignments   InterviewerAssignment[]
   evaluations              Evaluation[]
   posts                    Post[]                    @relation("PostAuthor")
+  
+  // Employee Self-Service Relations
+  employeeProfile          EmployeeProfile?
+  leaveRequests            LeaveRequest[]
+  payslips                 Payslip[]
+  onboardingTasks          OnboardingTask[]
 
   @@map("users")
 }
@@ -225,6 +231,88 @@ model Post {
 }
 
 
+// ===========================================================
+// 11. EmployeeProfile - Hồ sơ nhân viên (Dùng cho portal nội bộ)
+// ===========================================================
+model EmployeeProfile {
+  id             String    @id @default(uuid())
+  userId         String    @unique @map("user_id")
+  employeeCode   String    @unique @map("employee_code") // Mã NV
+  department     String
+  position       String
+  joinDate       DateTime  @map("join_date")
+  bankAccount    String?   @map("bank_account")
+  taxCode        String?   @map("tax_code")
+  address        String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("employee_profiles")
+}
+
+// ===========================================================
+// 12. LeaveRequest - Đơn xin nghỉ phép
+// ===========================================================
+model LeaveRequest {
+  id          String      @id @default(uuid())
+  userId      String      @map("user_id")
+  startDate   DateTime    @map("start_date")
+  endDate     DateTime    @map("end_date")
+  reason      String      @db.Text
+  type        LeaveType   @default(ANNUAL) // ANNUAL, SICK, UNPAID
+  status      LeaveStatus @default(PENDING)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("leave_requests")
+}
+
+// ===========================================================
+// 13. Payslip - Phiếu lương
+// ===========================================================
+model Payslip {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  month       Int
+  year        Int
+  baseSalary  Decimal  @map("base_salary") @db.Decimal(15, 2)
+  bonus       Decimal  @default(0) @db.Decimal(15, 2)
+  deductions  Decimal  @default(0) @db.Decimal(15, 2)
+  netSalary   Decimal  @map("net_salary") @db.Decimal(15, 2)
+  fileUrl     String?  @map("file_url") // Link PDF
+  isViewed    Boolean  @default(false) @map("is_viewed")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payslips")
+}
+
+// ===========================================================
+// 14. OnboardingTask - Cập nhật tiến độ của nhân sự mới
+// ===========================================================
+model OnboardingTask {
+  id          String     @id @default(uuid())
+  userId      String     @map("user_id")
+  title       String
+  description String?    @db.Text
+  isCompleted Boolean    @default(false) @map("is_completed")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("onboarding_tasks")
+}
+
+
 // ENUMS
 // ===========================================================
 
@@ -232,6 +320,7 @@ enum UserRole {
   ADMIN
   HR
   INTERVIEWER
+  EMPLOYEE
 }
 
 enum JobStatus {
@@ -282,4 +371,16 @@ enum PostStatus {
   DRAFT
   PUBLISHED
   ARCHIVED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
