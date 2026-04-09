@@ -14,7 +14,7 @@ export class JobsService {
   }
 
   findAll(status?: JobStatus) {
-    return this.prisma.jobPosting.findMany({
+    return (this.prisma as any).jobPosting.findMany({
       where: status ? { status } : undefined,
       orderBy: { createdAt: 'desc' },
       include: { createdBy: { select: { id: true, email: true } }, _count: { select: { applications: true } } },
@@ -22,15 +22,15 @@ export class JobsService {
   }
 
   findPublic() {
-    return this.prisma.jobPosting.findMany({
+    return (this.prisma as any).jobPosting.findMany({
       where: this.getPublicJobCondition(),
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true, salaryMin: true, salaryMax: true, department: true, deadline: true },
+      orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+      select: { id: true, title: true, salaryMin: true, salaryMax: true, department: true, deadline: true, isFeatured: true },
     });
   }
 
   async findPublicOne(id: string) {
-    const job = await this.prisma.jobPosting.findFirst({
+    const job = await (this.prisma as any).jobPosting.findFirst({
       where: {
         id,
         ...this.getPublicJobCondition(),
@@ -44,6 +44,7 @@ export class JobsService {
         salaryMax: true,
         deadline: true,
         createdAt: true,
+        isFeatured: true,
       },
     });
 
@@ -52,23 +53,37 @@ export class JobsService {
   }
 
   async findOne(id: string) {
-    const job = await this.prisma.jobPosting.findUnique({ where: { id } });
+    const job = await (this.prisma as any).jobPosting.findUnique({ where: { id } });
     if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
     return job;
   }
 
-  create(data: { title: string; description: string; department: string; salaryMin?: number; salaryMax?: number; deadline?: string; createdById: string }) {
-    return this.prisma.jobPosting.create({ data: { ...data, salaryMin: data.salaryMin, salaryMax: data.salaryMax, deadline: data.deadline ? new Date(data.deadline) : null } });
+  create(data: { title: string; description: string; department: string; salaryMin?: number; salaryMax?: number; deadline?: string; createdById: string; isFeatured?: boolean }) {
+    return (this.prisma as any).jobPosting.create({ 
+      data: { 
+        ...data, 
+        salaryMin: data.salaryMin, 
+        salaryMax: data.salaryMax, 
+        deadline: data.deadline ? new Date(data.deadline) : null,
+        isFeatured: data.isFeatured ?? false
+      } 
+    });
   }
 
-  async update(id: string, data: Partial<{ title: string; description: string; status: JobStatus; deadline: string }>) {
+  async update(id: string, data: Partial<{ title: string; description: string; status: JobStatus; deadline: string; isFeatured: boolean }>) {
     await this.findOne(id);
-    return this.prisma.jobPosting.update({ where: { id }, data: { ...data, deadline: data.deadline ? new Date(data.deadline) : undefined } });
+    return (this.prisma as any).jobPosting.update({ 
+      where: { id }, 
+      data: { 
+        ...data, 
+        deadline: data.deadline ? new Date(data.deadline) : undefined 
+      } 
+    });
   }
 
   async clone(id: string, createdById: string) {
     const original = await this.findOne(id);
-    return this.prisma.jobPosting.create({
+    return (this.prisma as any).jobPosting.create({
       data: {
         title: `[Bản sao] ${original.title}`,
         description: original.description,
@@ -76,6 +91,7 @@ export class JobsService {
         salaryMin: original.salaryMin,
         salaryMax: original.salaryMax,
         status: 'DRAFT',
+        isFeatured: false,
         createdById,
       },
     });
@@ -83,6 +99,6 @@ export class JobsService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.jobPosting.delete({ where: { id } });
+    return (this.prisma as any).jobPosting.delete({ where: { id } });
   }
 }

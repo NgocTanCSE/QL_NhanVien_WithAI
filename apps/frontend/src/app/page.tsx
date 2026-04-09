@@ -1,10 +1,26 @@
+'use client';
+
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Search, Zap, Code, Laptop, Sparkles } from "lucide-react";
+import { ArrowRight, Search, Zap, Code, Laptop, Sparkles, Loader2, Star, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Footer } from "@/components/layout/footer";
+import api from "@/lib/api";
 
 export default function Home() {
+  const { data: jobs, isLoading } = useQuery<any[]>({
+    queryKey: ['featured-jobs'],
+    queryFn: async () => {
+      const res = await api.get('/jobs/public');
+      // Lọc các job nổi bật hoặc lấy 3 cái mới nhất
+      return res.data;
+    }
+  });
+
+  const featuredJobs = jobs?.filter(j => j.isFeatured).slice(0, 3) || [];
+  const displayJobs = featuredJobs.length > 0 ? featuredJobs : jobs?.slice(0, 3) || [];
+
   return (
     <div className="flex flex-col min-h-screen bg-[#F7F9FB]">
       {/* SnowUI Header */}
@@ -35,7 +51,7 @@ export default function Home() {
 
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E3F5FF] text-[#1C1C1C] text-xs font-semibold mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <Sparkles className="w-3.5 h-3.5" />
-            Chúng tôi đang mở 15+ vị trí mới!
+            Chúng tôi đang mở {jobs?.length || 0}+ vị trí mới!
           </div>
 
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-[#1C1C1C] max-w-4xl mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
@@ -54,44 +70,49 @@ export default function Home() {
             </Button>
           </Link>
 
-          {/* Feature/Job Cards in SnowUI Style */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-20 duration-1000 delay-500">
-            {[
-              { 
-                title: 'Backend Engineer', 
-                desc: 'Xây dựng hệ thống hiệu năng cao, chịu tải lớn với NestJS, Go, Redis.', 
-                icon: Code,
-                color: 'bg-[#E3F5FF]'
-              },
-              { 
-                title: 'React / Next.js Dev', 
-                desc: 'Kiến tạo trải nghiệm người dùng tuyệt đẹp với React Server Components.', 
-                icon: Laptop,
-                color: 'bg-[#E5ECF6]',
-                hot: true
-              },
-              { 
-                title: 'Growth Manager', 
-                desc: 'Dẫn dắt chiến lược tăng trưởng, tối ưu hoá vòng đời người dùng.', 
-                icon: Zap,
-                color: 'bg-[#FFD384]'
-              },
-            ].map((job, i) => (
-              <div key={i} className="snow-card group relative text-left flex flex-col">
-                {job.hot && (
-                  <div className="absolute top-6 right-6 bg-[#1C1C1C] text-[10px] text-white px-2 py-0.5 rounded-full font-bold">HOT</div>
-                )}
-                <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center text-[#1C1C1C] mb-6 transition-transform group-hover:scale-110", job.color)}>
-                  <job.icon className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-xl text-[#1C1C1C] mb-3">{job.title}</h3>
-                <p className="text-[#949494] text-sm leading-relaxed mb-6">{job.desc}</p>
-                <div className="mt-auto pt-4 flex items-center text-sm font-bold text-[#1C1C1C] cursor-pointer group/link">
-                  Ứng tuyển ngay 
-                  <ArrowRight className="ml-2 w-4 h-4 group-hover/link:translate-x-1 transition-transform" />
-                </div>
+          {/* Feature/Job Cards Injected with Real Data */}
+          <div className="w-full max-w-6xl">
+            <div className="flex items-center justify-between mb-8">
+              <h2 className="text-2xl font-bold text-[#1C1C1C]">Vị trí nổi bật</h2>
+              <Link href="/jobs" className="text-sm font-bold text-[#1C1C1C]/40 hover:text-[#1C1C1C] transition-colors flex items-center gap-1">
+                Xem tất cả <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-[#1C1C1C]/20" />
               </div>
-            ))}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full animate-in fade-in slide-in-from-bottom-20 duration-1000 delay-500">
+                {displayJobs.map((job, i) => (
+                  <Link href={`/jobs/${job.id}`} key={job.id}>
+                    <div className="snow-card group relative text-left h-full flex flex-col border border-transparent hover:border-[#1C1C1C]/5 hover:shadow-xl hover:shadow-[#1C1C1C]/5 transition-all cursor-pointer">
+                      {job.isFeatured && (
+                        <div className="absolute top-6 right-6 bg-yellow-400 text-[10px] text-[#1C1C1C] px-2 py-0.5 rounded-full font-black flex items-center gap-1 shadow-sm">
+                          <Star className="w-2.5 h-2.5 fill-current" /> NỔI BẬT
+                        </div>
+                      )}
+                      <div className={cn(
+                        "w-12 h-12 rounded-xl flex items-center justify-center text-[#1C1C1C] mb-6 transition-transform group-hover:scale-110 shadow-sm border border-white/50",
+                        ["bg-[#E3F5FF]", "bg-[#E5ECF6]", "bg-[#FFD384]"][i % 3]
+                      )}>
+                        {i % 3 === 0 ? <Code className="w-6 h-6" /> : i % 3 === 1 ? <Laptop className="w-6 h-6" /> : <Briefcase className="w-6 h-6" />}
+                      </div>
+                      <h3 className="font-bold text-xl text-[#1C1C1C] mb-2">{job.title}</h3>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-[#1C1C1C]/30 mb-4">{job.department}</div>
+                      <p className="text-[#949494] text-sm leading-relaxed mb-6 line-clamp-2">
+                        Gia nhập đội ngũ {job.title} tại Visionary để cùng chúng tôi kiến tạo các giải pháp đột phá.
+                      </p>
+                      <div className="mt-auto pt-4 flex items-center text-sm font-bold text-[#1C1C1C] group/link">
+                        Ứng tuyển ngay 
+                        <ArrowRight className="ml-2 w-4 h-4 group-hover/link:translate-x-1 transition-transform" />
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </main>
@@ -100,3 +121,4 @@ export default function Home() {
     </div>
   );
 }
+

@@ -15,4 +15,7 @@ export class ReportsController {
 
   @Get('sources')
   getSources() { return this.reportsService.getSourceStats(); }
+
+  @Get('system-stats')
+  getSystemStats() { return this.reportsService.getSystemStats(); }
 }

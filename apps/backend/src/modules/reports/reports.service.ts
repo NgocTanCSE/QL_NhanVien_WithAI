@@ -75,9 +75,51 @@ export class ReportsService {
       totalApplications, 
       pendingInterviews, 
       totalUsers,
-      sourceDist: sourceStats.map(s => ({ name: s.source, value: s._count.source })),
-      statusDist: statusStats.map(s => ({ name: s.status, value: s._count.status })),
+      sourceDist: sourceStats.map((s: any) => ({ name: s.source, value: s._count.source })),
+      statusDist: statusStats.map((s: any) => ({ name: s.status, value: s._count.status })),
       trendData
+    };
+  }
+
+  /** Lấy thông số hệ thống dành cho Admin */
+  async getSystemStats() {
+    const [
+      roleDistribution,
+      totalJobs,
+      totalApplications,
+      totalCandidates,
+      totalInterviews,
+      latestUsers
+    ] = await Promise.all([
+      (this.prisma as any).user.groupBy({
+        by: ['role'],
+        _count: { role: true },
+      }),
+      (this.prisma as any).jobPosting.count(),
+      (this.prisma as any).application.count(),
+      (this.prisma as any).candidate.count(),
+      (this.prisma as any).interview.count(),
+      (this.prisma as any).user.findMany({
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, email: true, role: true, createdAt: true }
+      })
+    ]);
+
+    return {
+      roleDistribution: roleDistribution.map((r: any) => ({ role: r.role, count: r._count.role })),
+      counts: {
+        jobs: totalJobs,
+        applications: totalApplications,
+        candidates: totalCandidates,
+        interviews: totalInterviews
+      },
+      latestUsers,
+      systemHealth: {
+        uptime: process.uptime(),
+        memoryUsage: process.memoryUsage().heapUsed,
+        dbStatus: 'CONNECTED'
+      }
     };
   }
 }

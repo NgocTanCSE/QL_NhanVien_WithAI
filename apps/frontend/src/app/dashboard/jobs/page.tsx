@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Edit2, Eye, Trash2, Filter, Loader2, Save } from 'lucide-react';
+import { Plus, Search, Edit2, Eye, Trash2, Filter, Loader2, Save, Star } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -149,6 +149,7 @@ export default function JobsManagementPage() {
               <tr className="border-b border-[#1C1C1C]/5 text-[10px] font-bold uppercase tracking-widest">
                 <th className="px-6 py-4">Vị Trí / Phòng Ban</th>
                 <th className="px-6 py-4">Trạng Thái</th>
+                <th className="px-6 py-4">Nổi bật</th>
                 <th className="px-6 py-4">Ứng Viên</th>
                 <th className="px-6 py-4">Ngày Đăng</th>
                 <th className="px-6 py-4 text-right">Thao Tác</th>
@@ -157,11 +158,11 @@ export default function JobsManagementPage() {
             <tbody className="divide-y divide-[#1C1C1C]/5">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-[#1C1C1C]/40 text-sm">Đang tải dữ liệu...</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-[#1C1C1C]/40 text-sm">Đang tải dữ liệu...</td>
                 </tr>
               ) : filteredJobs?.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-[#1C1C1C]/40 text-sm">Không tìm thấy tin tuyển dụng nào.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-[#1C1C1C]/40 text-sm">Không tìm thấy tin tuyển dụng nào.</td>
                 </tr>
               ) : (
                 filteredJobs?.map((job) => (
@@ -178,6 +179,20 @@ export default function JobsManagementPage() {
                          <div className={cn("w-1.5 h-1.5 rounded-full", job.status === 'OPEN' ? "bg-[#1C1C1C] animate-pulse" : "bg-gray-400")} /> 
                          {job.status === 'OPEN' ? 'Đang tuyển' : job.status}
                       </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => updateMutation.mutate({ id: job.id, data: { isFeatured: !job.isFeatured } })}
+                        className={cn(
+                          "h-8 w-8 rounded-full transition-all",
+                          job.isFeatured ? "text-yellow-500 bg-yellow-50" : "text-[#1C1C1C]/10 hover:text-yellow-500 hover:bg-yellow-50/50"
+                        )}
+                        title={job.isFeatured ? "Gỡ khỏi tin nổi bật" : "Đánh dấu tin nổi bật"}
+                      >
+                        <Star className={cn("w-4 h-4", job.isFeatured ? "fill-yellow-500" : "")} />
+                      </Button>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">

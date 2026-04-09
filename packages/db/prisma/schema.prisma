@@ -65,6 +65,7 @@ model JobPosting {
   salaryMax   Decimal?  @map("salary_max") @db.Decimal(15, 2)
   department  String    @default("")
   status      JobStatus @default(DRAFT)
+  isFeatured  Boolean   @default(false) @map("is_featured")
   deadline    DateTime?
   createdById String    @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")

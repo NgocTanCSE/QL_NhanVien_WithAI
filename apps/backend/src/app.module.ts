@@ -15,6 +15,9 @@ import { MailerModule } from './modules/mailer/mailer.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ReportsModule } from './modules/reports/reports.module';
 
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+
 @Module({
   imports: [
     // Load biến môi trường toàn cục từ .env
@@ -40,5 +43,7 @@ import { ReportsModule } from './modules/reports/reports.module';
     MailerModule,
     StorageModule,
   ],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule {}

@@ -10,7 +10,8 @@ import {
   Activity, 
   ChevronRight,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { 
@@ -31,160 +32,61 @@ import {
 const COLORS = ['#1C1C1C', '#E5ECF6', '#949494', '#E3F5FF', '#FFD384'];
 
 export default function AdminDashboardPage() {
-  const { data: stats, isLoading } = useQuery({
-    queryKey: ['dashboard-stats'],
+  const { data: sysStats, isLoading } = useQuery({
+    queryKey: ['system-stats'],
     queryFn: async () => {
-      const res = await api.get('/reports/dashboard');
+      const res = await api.get('/reports/system-stats');
       return res.data;
     },
   });
 
+  if (isLoading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin" /></div>;
+
+  const counts = sysStats?.counts || { jobs: 0, applications: 0, candidates: 0, interviews: 0 };
+  const health = sysStats?.systemHealth || { uptime: 0, memoryUsage: 0, dbStatus: 'UNKNOWN' };
+
   const cards = [
-    { title: 'Views', value: '7,265', trend: '+11.01%', up: true },
-    { title: 'Visits', value: '3,671', trend: '-0.03%', up: false },
-    { title: 'New Users', value: stats?.totalUsers || '0', trend: '+15.03%', up: true },
-    { title: 'Active Users', value: '2,318', trend: '+6.01%', up: true },
+    { title: 'Tổng Người dùng', value: sysStats?.roleDistribution.reduce((acc: any, curr: any) => acc + curr.count, 0) || 0, trend: 'Hệ thống', icon: Users, color: 'text-blue-500' },
+    { title: 'Tin Tuyển dụng', value: counts.jobs, trend: 'Toàn sàn', icon: Briefcase, color: 'text-emerald-500' },
+    { title: 'Hồ sơ Ứng tuyển', value: counts.applications, trend: 'Tất cả', icon: TrendingUp, color: 'text-amber-500' },
+    { title: 'ID Database', value: counts.candidates, trend: 'Sẵn sàng', icon: Activity, color: 'text-purple-500' },
   ];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
+      {/* Page Header */}
+      <div>
+        <h2 className="text-xl font-bold text-[#1C1C1C]">Quản Trị Hệ Thống</h2>
+        <p className="text-xs font-medium text-[#1C1C1C]/40 uppercase tracking-widest mt-1">Thông số vận hành & Quản lý người dùng</p>
+      </div>
+
       {/* Top Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {cards.map((card, i) => (
           <div key={i} className="bg-white rounded-2xl p-6 border border-[#1C1C1C]/5 shadow-sm hover:shadow-md transition-all">
-             <p className="text-xs font-bold text-[#1C1C1C] mb-2">{card.title}</p>
+             <div className="flex items-center justify-between mb-2">
+                <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest">{card.title}</p>
+                <card.icon className={cn("w-4 h-4", card.color)} />
+             </div>
              <div className="flex items-end justify-between">
                 <h3 className="text-2xl font-black">{card.value}</h3>
-                <div className={cn(
-                  "flex items-center text-[10px] font-bold",
-                  card.up ? "text-emerald-500" : "text-rose-500"
-                )}>
-                  {card.trend}
-                  {card.up ? <ArrowUpRight className="w-3 h-3 ml-0.5" /> : <ArrowDownRight className="w-3 h-3 ml-0.5" />}
-                </div>
-             </div>
-             {/* Mini line placeholder */}
-             <div className="mt-4 h-1 bg-[#1C1C1C]/5 rounded-full overflow-hidden">
-                <div className={cn("h-full rounded-full", card.up ? "bg-emerald-400" : "bg-rose-400")} style={{ width: '60%' }} />
+                <div className="text-[10px] font-bold text-[#1C1C1C]/20">{card.trend}</div>
              </div>
           </div>
         ))}
       </div>
 
-      {/* Main Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Large Area Chart */}
-        <div className="lg:col-span-3 bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm">
-           <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-6">
-                 <h3 className="text-sm font-bold">Total Users</h3>
-                 <div className="flex items-center gap-4 text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest">
-                    <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#1C1C1C]"></span> This year</span>
-                    <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#E5ECF6]"></span> Last year</span>
-                 </div>
-              </div>
-           </div>
-           
-           <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={stats?.trendData || []}>
-                  <defs>
-                    <linearGradient id="colorApps" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#1C1C1C" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="#1C1C1C" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1C1C1C05" />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 700, fill: '#1C1C1C40' }} 
-                    dy={10}
-                  />
-                  <YAxis 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 700, fill: '#1C1C1C40' }} 
-                  />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="applications" 
-                    stroke="#1C1C1C" 
-                    strokeWidth={2}
-                    fillOpacity={1} 
-                    fill="url(#colorApps)" 
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="interviews" 
-                    stroke="#E5ECF6" 
-                    strokeWidth={2}
-                    fill="transparent" 
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-           </div>
-        </div>
-
-        {/* Traffic by Website (Source) */}
+      {/* System Health & User Dist Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* User Role Distribution */}
         <div className="bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm">
-           <h3 className="text-sm font-bold mb-8">Traffic by Website</h3>
-           <div className="space-y-6">
-              {(stats?.sourceDist || [
-                { name: 'Google', value: 3.5 },
-                { name: 'YouTube', value: 2.2 },
-                { name: 'Instagram', value: 1.8 },
-                { name: 'Pinterest', value: 1.2 },
-                { name: 'Facebook', value: 0.9 }
-              ]).map((source: any, i: number) => (
-                <div key={i} className="flex items-center justify-between group">
-                   <span className="text-xs font-bold text-[#1C1C1C]/60 group-hover:text-[#1C1C1C] transition-colors">{source.name}</span>
-                   <div className="flex items-center gap-3 flex-1 px-4">
-                      <div className="h-1 bg-[#1C1C1C]/5 flex-1 rounded-full overflow-hidden">
-                         <div className="h-full bg-[#1C1C1C] rounded-full" style={{ width: `${Math.min(100, source.value * 10)}%` }} />
-                      </div>
-                   </div>
-                </div>
-              ))}
-           </div>
-        </div>
-      </div>
-
-      {/* Bottom Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Device Distribution (Source Bar Chart) */}
-        <div className="bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm">
-           <h3 className="text-sm font-bold mb-8">Traffic by Device (Skills)</h3>
-           <div className="h-[200px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats?.sourceDist || []}>
-                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1C1C1C05" />
-                   <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 700, fill: '#1C1C1C40' }} 
-                   />
-                   <Tooltip />
-                   <Bar dataKey="value" fill="#1C1C1C" radius={[10, 10, 0, 0]} barSize={25} />
-                </BarChart>
-              </ResponsiveContainer>
-           </div>
-        </div>
-
-        {/* Location (Status Distribution) */}
-        <div className="bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm">
-           <h3 className="text-sm font-bold mb-8">Traffic by Location (Status)</h3>
+           <h3 className="text-sm font-bold mb-8">Phân bổ Quyền hạn</h3>
            <div className="flex items-center justify-between">
               <div className="h-[200px] w-1/2">
                 <ResponsiveContainer width="100%" height="100%">
                    <PieChart>
                      <Pie
-                       data={stats?.statusDist || []}
+                       data={sysStats?.roleDistribution.map((r: any) => ({ name: r.role, value: r.count })) || []}
                        cx="50%"
                        cy="50%"
                        innerRadius={60}
@@ -192,7 +94,7 @@ export default function AdminDashboardPage() {
                        paddingAngle={5}
                        dataKey="value"
                      >
-                       {(stats?.statusDist || []).map((entry: any, index: number) => (
+                       {(sysStats?.roleDistribution || []).map((entry: any, index: number) => (
                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                        ))}
                      </Pie>
@@ -201,16 +103,72 @@ export default function AdminDashboardPage() {
                 </ResponsiveContainer>
               </div>
               <div className="w-1/2 space-y-4">
-                 {(stats?.statusDist || []).map((entry: any, index: number) => (
+                 {(sysStats?.roleDistribution || []).map((entry: any, index: number) => (
                    <div key={index} className="flex items-center justify-between text-xs font-bold">
                       <div className="flex items-center gap-2">
                          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
-                         <span className="text-[#1C1C1C]/60">{entry.name}</span>
+                         <span className="text-[#1C1C1C]/60">{entry.role}</span>
                       </div>
-                      <span>{entry.value}%</span>
+                      <span>{entry.count}</span>
                    </div>
                  ))}
               </div>
+           </div>
+        </div>
+
+        {/* System Health Stats */}
+        <div className="bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm">
+           <h3 className="text-sm font-bold mb-8">Trạng thái Server</h3>
+           <div className="space-y-6">
+              <div className="flex items-center justify-between group">
+                 <div className="flex flex-col">
+                    <span className="text-xs font-bold text-[#1C1C1C]/60 capitalize italic">Database</span>
+                    <span className="text-xs font-black text-emerald-500">{health.dbStatus}</span>
+                 </div>
+                 <ShieldCheck className="w-8 h-8 text-emerald-500 opacity-20" />
+              </div>
+              <div className="h-[1px] bg-[#1C1C1C]/5 w-full" />
+              <div className="flex items-center justify-between">
+                 <div className="flex flex-col">
+                    <span className="text-xs font-bold text-[#1C1C1C]/60 capitalize italic">Uptime</span>
+                    <span className="text-xs font-black">{Math.floor(health.uptime / 3600)}h {Math.floor((health.uptime % 3600) / 60)}m</span>
+                 </div>
+                 <Activity className="w-8 h-8 text-blue-500 opacity-20" />
+              </div>
+              <div className="h-[1px] bg-[#1C1C1C]/5 w-full" />
+              <div className="flex items-center justify-between">
+                 <div className="flex flex-col">
+                    <span className="text-xs font-bold text-[#1C1C1C]/60 capitalize italic">Memory Usage</span>
+                    <span className="text-xs font-black">{Math.round(health.memoryUsage / 1024 / 1024)} MB</span>
+                 </div>
+                 <TrendingUp className="w-8 h-8 text-purple-500 opacity-20" />
+              </div>
+           </div>
+        </div>
+
+        {/* Latest System Users */}
+        <div className="bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm overflow-hidden">
+           <h3 className="text-sm font-bold mb-6">Thành viên mới nhất</h3>
+           <div className="space-y-4">
+              {sysStats?.latestUsers.map((user: any) => (
+                <div key={user.id} className="flex items-center justify-between py-2 border-b border-[#1C1C1C]/5 last:border-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#1C1C1C]/5 flex items-center justify-center text-[10px] font-bold">
+                       {user.email.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                       <div className="text-[11px] font-bold truncate max-w-[120px]">{user.email}</div>
+                       <div className="text-[9px] font-bold text-[#1C1C1C]/40 uppercase tracking-tighter">{user.role}</div>
+                    </div>
+                  </div>
+                  <div className="text-[9px] text-[#1C1C1C]/30 font-bold italic">
+                    {new Date(user.createdAt).toLocaleDateString('vi-VN')}
+                  </div>
+                </div>
+              ))}
+              <button className="w-full mt-4 py-3 bg-[#F7F9FB] rounded-xl text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 hover:text-[#1C1C1C] transition-colors">
+                 Tất cả người dùng
+              </button>
            </div>
         </div>
       </div>
