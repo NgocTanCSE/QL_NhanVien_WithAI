@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Param, Body, Query, UseGuards, Request, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query, UseGuards, Request, UseInterceptors, UploadedFile, InternalServerErrorException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
@@ -17,7 +17,12 @@ export class ApplicationsController {
   async applyPublic(@Body() body: any, @UploadedFile() file: Express.Multer.File) {
     let cvUrl = body.cvUrl;
     if (file) {
-      cvUrl = await this.applicationsService.uploadToCloudinary(file);
+      try {
+        cvUrl = await this.applicationsService.uploadToCloudinary(file);
+      } catch (error) {
+        console.error('Cloudinary Upload Error:', error);
+        throw new InternalServerErrorException('Lỗi tải lên CV. Vui lòng kiểm tra lại cấu hình storage/Cloudinary.');
+      }
     }
     return this.applicationsService.applyPublic({ 
       ...body, 

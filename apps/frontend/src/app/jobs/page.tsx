@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Search, MapPin, Briefcase, Clock, ArrowRight, ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Footer } from '@/components/layout/footer';
 
 interface JobPostingDto {
   id: string;
@@ -148,14 +149,7 @@ export default function JobsPage() {
         )}
       </main>
 
-      {/* Minimalism Footer */}
-      <footer className="mt-auto bg-white border-t border-[#1C1C1C]/5 py-10 px-12 text-center flex flex-col md:flex-row items-center justify-between gap-4">
-        <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest">© 2026 ATS System</p>
-        <div className="flex gap-8 text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest">
-           <Link href="/" className="hover:text-[#1C1C1C] transition-colors">Về chúng tôi</Link>
-           <Link href="/dashboard" className="hover:text-[#1C1C1C] transition-colors">Admin Portal</Link>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

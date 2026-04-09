@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
@@ -82,26 +82,64 @@ export class ApplicationsService {
     fullName: string; email: string; phone: string;
     jobId: string; cvUrl?: string; source?: string;
   }) {
-    // Tạo Candidate
-    const candidate = await this.prisma.candidate.create({
-      data: {
-        fullName: data.fullName,
-        email: data.email,
-        phone: data.phone,
-        cvUrl: data.cvUrl,
-        source: (data.source as any) ?? 'DIRECT',
-      },
+    if (!data.jobId) throw new BadRequestException('Mã công việc (jobId) không hợp lệ');
+
+    // 1. Tìm hoặc tạo Candidate
+    let candidate = await this.prisma.candidate.findUnique({
+      where: { email: data.email }
     });
 
-    // Tạo Application
+    if (candidate) {
+      // Cập nhật thông tin mới nhất nếu có thay đổi (email không đổi)
+      candidate = await this.prisma.candidate.update({
+        where: { id: candidate.id },
+        data: {
+          fullName: data.fullName,
+          phone: data.phone,
+          cvUrl: data.cvUrl || candidate.cvUrl, // Giữ CV cũ nếu lần này không upload
+        }
+      });
+    } else {
+      candidate = await this.prisma.candidate.create({
+        data: {
+          fullName: data.fullName,
+          email: data.email,
+          phone: data.phone,
+          cvUrl: data.cvUrl,
+          source: (data.source as any) ?? 'DIRECT',
+        },
+      });
+    }
+
+    // 2. Kiểm tra xem đã nộp đơn cho Job này chưa (Tránh lỗi 500 do Unique constraint)
+    const existingApp = await this.prisma.application.findUnique({
+      where: {
+        candidateId_jobId: {
+          candidateId: candidate.id,
+          jobId: data.jobId
+        }
+      }
+    });
+
+    if (existingApp) {
+      throw new ConflictException('Bạn đã nộp đơn cho vị trí này rồi. Chúng tôi đang xem xét hồ sơ của bạn.');
+    }
+
+    // 3. Tạo Application
     const application = await this.prisma.application.create({
-      data: { candidateId: candidate.id, jobId: data.jobId, status: 'NEW' },
+      data: { 
+        candidateId: candidate.id, 
+        jobId: data.jobId, 
+        status: 'NEW' 
+      },
       include: { job: true },
     });
 
     // Gửi Auto-reply email
     try {
-      await this.mailer.sendApplicationReceivedEmail(data.email, data.fullName, application.job.title);
+      if (application.job) {
+        await this.mailer.sendApplicationReceivedEmail(data.email, data.fullName, application.job.title);
+      }
     } catch (e) {
       console.error('Lỗi gửi email auto-reply:', e);
     }

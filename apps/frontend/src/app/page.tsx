@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Search, Zap, Code, Laptop, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Footer } from "@/components/layout/footer";
 
 export default function Home() {
   return (
@@ -39,7 +40,7 @@ export default function Home() {
 
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-[#1C1C1C] max-w-4xl mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
             Định Hình Tương Lai Cùng <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1C1C1C] via-[#1C1C1C]/60 to-[#1C1C1C]">Đội Ngũ Tinh Hoa</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1C1C1C] via-[#1C1C1C]/60 to-[#1C1C1C]">Visionary</span>
           </h1>
           
           <p className="text-lg md:text-xl text-[#949494] max-w-2xl mb-12 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-200">
@@ -95,23 +96,7 @@ export default function Home() {
         </section>
       </main>
 
-      {/* SnowUI Minimal Footer */}
-      <footer className="bg-white border-t border-[#1C1C1C]/5 py-12 px-12">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-[#1C1C1C]/5 flex items-center justify-center text-[#1C1C1C]/40 font-bold text-[10px]">
-              A
-            </div>
-            <span className="font-medium text-xs text-[#1C1C1C]/40 tracking-tight">ATS Recruitment Premium</span>
-          </div>
-          <div className="flex gap-8 text-[10px] uppercase tracking-widest font-bold text-[#1C1C1C]/40">
-             <span className="cursor-default">Privacy Policy</span>
-             <span className="cursor-default">Terms of Service</span>
-             <span className="cursor-default">Cookies</span>
-          </div>
-          <p className="text-[10px] font-medium text-[#1C1C1C]/40 uppercase tracking-widest">© 2026 ATS System</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

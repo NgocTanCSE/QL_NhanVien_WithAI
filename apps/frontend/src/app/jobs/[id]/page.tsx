@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Footer } from '@/components/layout/footer';
 
 // Shared type mock
 interface JobDto {
@@ -206,6 +207,7 @@ export default function JobDetailPage() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
