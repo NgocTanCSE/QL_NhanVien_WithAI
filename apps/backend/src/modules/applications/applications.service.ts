@@ -15,11 +15,11 @@ export class ApplicationsService {
     private readonly storage: StorageService,
     private readonly mailer: MailerService,
   ) {
-    // Cloudinary Configuration
+    // Cloudinary Configuration - SECURE (Using Environment Variables)
     cloudinary.config({
-      cloud_name: 'da243fqoa',
-      api_key: '863573646116522',
-      api_secret: 'OsnblVZPoYVNWYey9SlbDHKWHy0',
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
     });
   }
 
