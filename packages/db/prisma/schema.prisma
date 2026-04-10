@@ -53,6 +53,7 @@ model Candidate {
   phone           String?
   email           String          @unique
   cvUrl           String?         @map("cv_url")
+  cvBinary        Bytes?          @map("cv_binary")
   googleId        String?         @unique @map("google_id")
   avatarUrl       String?         @map("avatar_url")
   skills          Json            @default("[]") // ["JavaScript", "TypeScript"]
@@ -197,6 +198,7 @@ model Offer {
   salaryOffered Decimal     @map("salary_offered") @db.Decimal(15, 2)
   benefits      String?     @db.Text
   offerFileUrl  String?     @map("offer_file_url") // URL tới file PDF
+  offerFileBinary Bytes?    @map("offer_file_binary")
   status        OfferStatus @default(PENDING)
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
