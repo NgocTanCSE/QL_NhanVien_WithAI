@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as nodemailer from 'nodemailer';
 
 export interface SendMailOptions {
   to: string | string[];
@@ -10,35 +11,66 @@ export interface SendMailOptions {
 
 @Injectable()
 export class MailerService {
+  private readonly logger = new Logger(MailerService.name);
   private readonly resendApiKey: string;
   private readonly fromName: string;
   private readonly fromEmail: string;
+  private transporter: nodemailer.Transporter | null = null;
 
   constructor(private readonly config: ConfigService) {
     this.resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
-    this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'ATS Recruitment');
-    // Default to onboarding@resend.dev if not specified, required for Resend trial accounts
+    this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'Visionary ATS');
     this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL', 'onboarding@resend.dev');
 
-    if (!this.resendApiKey) {
-      console.warn('[MAILER-WARNING] RESEND_API_KEY is missing. Emails will not be sent.');
+    // --- CẤU HÌNH GMAIL SMTP (ƯU TIÊN) ---
+    const smtpHost = this.config.get<string>('SMTP_HOST');
+    const smtpUser = this.config.get<string>('SMTP_USER');
+    const smtpPass = this.config.get<string>('SMTP_PASS');
+
+    if (smtpHost && smtpUser && smtpPass) {
+      this.logger.log(`[SMTP] Khởi tạo máy chủ gửi thư Gmail: ${smtpUser}`);
+      this.transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: 465,
+        secure: true, // true cho port 465
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+    } else if (!this.resendApiKey) {
+      this.logger.warn('[MAILER-WARNING] Không tìm thấy cấu hình Gmail SMTP hoặc Resend. Email sẽ không được gửi.');
     }
   }
 
   async sendMail(options: SendMailOptions): Promise<void> {
+    const to = Array.isArray(options.to) ? options.to : [options.to];
+    const from = `${this.fromName} <${this.fromEmail}>`;
+
+    // --- CASE 1: DÙNG GMAIL (ƯU TIÊN) ---
+    if (this.transporter) {
+      try {
+        this.logger.log(`[SMTP] Đang gửi mail cho ${to[0]} bằng Gmail...`);
+        await this.transporter.sendMail({
+          from: `"${this.fromName}" <${this.config.get('SMTP_USER')}>`,
+          to: to.join(','),
+          subject: options.subject,
+          html: options.html,
+        });
+        this.logger.log('✅ [SMTP] Gửi mail thành công via Gmail');
+        return;
+      } catch (smtpErr) {
+        this.logger.error('❌ [SMTP] Gmail failed, falling back to Resend...', smtpErr.message);
+      }
+    }
+
+    // --- CASE 2: DÙNG RESEND (DỰ PHÒNG) ---
     if (!this.resendApiKey) {
-      console.error('[MAILER-ERROR] Cannot send email: RESEND_API_KEY is not configured.');
-      return;
+      throw new Error('Dịch vụ Mail chưa được cấu hình (Thiếu SMTP hoặc Resend Key)');
     }
 
     try {
-      // Logic: If using typical Resend onboarding, the 'from' must be correct
-      const from = `${this.fromName} <${this.fromEmail}>`;
-      const to = Array.isArray(options.to) ? options.to : [options.to];
-      
-      console.log(`[MAILER-DEBUG] Sending attempt 1...`);
-      console.log(`[MAILER-DEBUG] From: ${from} | To: ${to[0]}`);
-
+      this.logger.log(`[Resend] Đang gửi mail cho ${to[0]}...`);
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -56,40 +88,13 @@ export class MailerService {
       const result = await response.json();
 
       if (!response.ok) {
-        // SPECIAL CASE: Application not found or Unverified Domain
-        const isUnverified = result.message?.toLowerCase().includes('verified');
-        if (response.status === 404 || response.status === 403 || isUnverified) {
-          console.warn('[MAILER-WARNING] Primary sending failed. Attempting fallback to onboarding@resend.dev...');
-          
-          const fallbackResponse = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${this.resendApiKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              from: `${this.fromName} <onboarding@resend.dev>`,
-              to,
-              subject: `${options.subject} (via Resend Onboarding)`,
-              html: options.html,
-            }),
-          });
-          
-          const fallbackResult = await fallbackResponse.json();
-          if (fallbackResponse.ok) {
-            console.log('[MAILER-SUCCESS] Fallback sent successfully. ID:', fallbackResult.id);
-            return;
-          }
-          
-          console.error('[MAILER-ERROR] Fallback also failed:', JSON.stringify(fallbackResult));
-        }
-        
-        throw new Error(JSON.stringify(result));
+        this.logger.error('❌ [Resend] Failed to send email:', JSON.stringify(result));
+        throw new Error(`Resend error: ${JSON.stringify(result)}`);
       }
 
-      console.log('[MAILER-DEBUG] Primary attempt success. ID:', result.id);
+      this.logger.log('✅ [Resend] Gửi mail thành công. ID: ' + result.id);
     } catch (error) {
-      console.error('[MAILER-ERROR] Critical failure in sendMail:', error);
+      this.logger.error('❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:', error);
       throw error;
     }
   }
