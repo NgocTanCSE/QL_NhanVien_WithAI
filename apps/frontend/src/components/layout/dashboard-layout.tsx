@@ -56,7 +56,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       const res = await api.get('/applications');
       return res.data.slice(0, 10);
     },
-    refetchInterval: 30000, // Làm mới mỗi 30s
+    enabled: typeof window !== 'undefined',
+    refetchInterval: typeof window !== 'undefined' ? 30000 : false, // Disable refetch during build
   });
 
   const navGroups = [

@@ -43,7 +43,8 @@ export function NotificationPopover() {
       const res = await api.get('/applications');
       return res.data.slice(0, 5);
     },
-    refetchInterval: 60000,
+    enabled: typeof window !== 'undefined',
+    refetchInterval: typeof window !== 'undefined' ? 60000 : false,
   });
 
   useEffect(() => {

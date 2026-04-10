@@ -159,7 +159,7 @@ export default function SettingsPage() {
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                 className={cn("w-10 h-5 rounded-full relative cursor-pointer group transition-colors", theme === 'dark' ? "bg-green-500" : "bg-[#1C1C1C]/5 dark:bg-white/5")}
               >
-                 <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all", theme === 'dark' ? "left-5.5" : "left-0.5")}></div>
+                 <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all", theme === 'dark' ? "left-[22px]" : "left-0.5")}></div>
               </div>
             </div>
 

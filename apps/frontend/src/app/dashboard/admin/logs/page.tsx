@@ -29,7 +29,7 @@ export default function AuditLogsPage() {
   const filteredLogs = logs?.filter(log => 
     log.action.toLowerCase().includes(search.toLowerCase()) ||
     log.entity.toLowerCase().includes(search.toLowerCase()) ||
-    log.user?.email.toLowerCase().includes(search.toLowerCase())
+    log.user?.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
