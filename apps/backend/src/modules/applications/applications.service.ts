@@ -418,6 +418,10 @@ export class ApplicationsService {
    * Lấy danh sách hồ sơ của chính người dùng hiện tại (Candidate)
    */
   async findMyApplications(candidateId: string) {
+    if (!candidateId) {
+       throw new BadRequestException('ID ứng viên không hợp lệ hoặc bị thiếu.');
+    }
+
     return (this.prisma as any).application.findMany({
       where: { candidateId },
       include: {

@@ -84,7 +84,7 @@ export class ApplicationsController {
   @UseGuards(AuthGuard('jwt'))
   @Get('my')
   async findMy(@Request() req: any) {
-    return this.applicationsService.findMyApplications(req.user.sub);
+    return this.applicationsService.findMyApplications(req.user.id);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
