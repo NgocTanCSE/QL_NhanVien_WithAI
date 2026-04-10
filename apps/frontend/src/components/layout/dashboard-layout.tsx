@@ -26,7 +26,8 @@ import {
   ScrollText,
   ShieldCheck,
   CircleDollarSign,
-  History
+  History,
+  Layers
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -64,9 +65,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       title: 'Tuyển dụng',
       role: 'HR',
       items: [
-        { name: 'Pipeline Tuyển dụng', href: '/dashboard/pipeline', icon: Activity },
-        { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: UserCheck },
-        { name: 'Quản lý Lương', href: '/dashboard/payslips/admin', icon: CircleDollarSign },
+        { name: 'Dòng thời gian', href: '/dashboard/pipeline', icon: Layers },
+        { name: 'Tin tuyển dụng', href: '/dashboard/jobs', icon: Briefcase },
+        { name: 'Theo dõi Onboarding', href: '/dashboard/hr/onboarding', icon: CheckSquare },
+        { name: 'Quản lý Lương', href: '/dashboard/payslips/admin', icon: Wallet },
       ]
     },
     {
@@ -81,21 +83,32 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   ];
 
   const filteredNavGroups = navGroups.filter(group => {
-    // Nếu group không có role yêu cầu, hiển thị cho mọi người (ngoại trừ ADMIN cho phần Cá nhân)
-    if (!group.role) {
-      if (group.title === 'Cá nhân' && user?.role === 'ADMIN') return false;
-      return true;
-    }
-    // Nếu group có yêu cầu role cụ thể
+    // Nếu là Admin, ẩn phần Cá nhân (theo yêu cầu trước đó)
+    if (user?.role === 'ADMIN' && group.title === 'Cá nhân') return false;
+    
+    // Nếu là người dùng mới (chưa phải EMPLOYEE/HR/ADMIN), ẩn phần Cá nhân
+    const isInternal = ['EMPLOYEE', 'HR', 'ADMIN'].includes(user?.role || '');
+    if (!isInternal && group.title === 'Cá nhân') return false;
+
+    if (!group.role) return true;
     return group.role === user?.role;
   });
 
   return (
     <div className="flex h-screen bg-[#F7F9FB] font-sans text-[#1C1C1C]">
+      {/* Mobile Overlay */}
+      {isSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-[#1C1C1C]/20 backdrop-blur-sm z-40 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
       <aside className={cn(
         "bg-white border-r border-[#1C1C1C]/5 transition-all duration-300 flex flex-col z-50",
-        isSidebarOpen ? "w-[240px]" : "w-[64px]"
+        "fixed md:relative h-full", // Mobile: fixed, Desktop: relative
+        isSidebarOpen ? "w-[240px] translate-x-0" : "w-[64px] md:translate-x-0 -translate-x-full"
       )}>
         {/* Header */}
         <Link href="/" className="h-16 flex items-center px-4 border-b border-[#1C1C1C]/5 overflow-hidden hover:bg-[#1C1C1C]/2 transition-colors">
@@ -186,9 +199,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
              </button>
              
-             <button onClick={() => toast.info('Tính năng Cài đặt đang được phát triển')} className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
-               <Settings className="w-5 h-5" />
-             </button>
+             <Link href="/dashboard/settings">
+               <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
+                 <Settings className="w-5 h-5" />
+               </button>
+             </Link>
           </div>
         </header>
 

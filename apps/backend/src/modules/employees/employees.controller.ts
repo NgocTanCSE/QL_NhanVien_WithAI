@@ -41,6 +41,11 @@ export class EmployeesController {
   }
 
   // --- Cho Admin / HR ---
+  @Get('all-onboarding')
+  getAllOnboarding() {
+    return this.employeesService.getAllOnboarding();
+  }
+
   @Post(':id/setup-onboarding')
   setupOnboarding(@Param('id') id: string) {
     return this.employeesService.setupInitialOnboarding(id);

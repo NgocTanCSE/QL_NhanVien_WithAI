@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { UserRole } from '@repo/shared-types';
 import { useAuth } from '@/hooks/use-auth';
-import { Plus, MoreHorizontal, UserPlus, Shield, UserCog, Mail, Loader2 } from 'lucide-react';
+import { Plus, MoreHorizontal, UserPlus, Shield, UserCog, Mail, Loader2, UserCheck } from 'lucide-react';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -76,6 +76,23 @@ export default function UsersPage() {
     },
     onError: () => {
       toast.error('Có lỗi xảy ra khi cập nhật quyền');
+    }
+  });
+
+  const hireEmployeeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      // 1. Update role to EMPLOYEE
+      await api.post(`/auth/users/${id}/role`, { role: UserRole.EMPLOYEE });
+      // 2. Setup onboarding tasks
+      await api.post(`/employees/${id}/setup-onboarding`);
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success('Đã duyệt nhân viên vào làm và khởi tạo quy trình Onboarding');
+    },
+    onError: () => {
+      toast.error('Có lỗi xảy ra khi duyệt nhân viên');
     }
   });
 
@@ -223,6 +240,18 @@ export default function UsersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="rounded-xl border-[#1C1C1C]/5">
+                        {user.role !== UserRole.EMPLOYEE && user.role !== UserRole.ADMIN && (
+                          <DropdownMenuItem 
+                            onClick={() => {
+                              if (window.confirm('Xác nhận duyệt người dùng này vào làm chính thức?')) {
+                                hireEmployeeMutation.mutate(user.id);
+                              }
+                            }}
+                            className="text-xs font-bold gap-2 text-indigo-600 focus:text-indigo-600 focus:bg-indigo-50"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" /> Duyệt vào làm
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem 
                           onClick={() => handleUpdateRole(user.id, user.role)}
                           className="text-xs font-semibold gap-2"
@@ -253,6 +282,7 @@ function RoleBadge({ role }: { role: string }) {
     [UserRole.ADMIN]: "bg-purple-100 text-purple-700 border-purple-200",
     [UserRole.HR]: "bg-blue-100 text-blue-700 border-blue-200",
     [UserRole.INTERVIEWER]: "bg-orange-100 text-orange-700 border-orange-200",
+    [UserRole.EMPLOYEE]: "bg-green-100 text-green-700 border-green-200",
   };
 
   return (

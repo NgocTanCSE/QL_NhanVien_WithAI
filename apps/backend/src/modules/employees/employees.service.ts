@@ -87,4 +87,19 @@ export class EmployeesService {
     });
     return { success: true, message: 'Đã thiết lập quy trình nhận việc' };
   }
+
+  async getAllOnboarding() {
+    return (this.prisma as any).user.findMany({
+      where: {
+        role: { in: ['EMPLOYEE', 'HR'] },
+        onboardingTasks: { some: {} }
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        onboardingTasks: true
+      }
+    });
+  }
 }

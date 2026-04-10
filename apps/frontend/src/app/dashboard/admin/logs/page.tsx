@@ -7,9 +7,16 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function AuditLogsPage() {
   const [search, setSearch] = useState('');
+  const [selectedLog, setSelectedLog] = useState<any>(null);
 
   const { data: logs, isLoading } = useQuery<any[]>({
     queryKey: ['audit-logs'],
@@ -92,7 +99,10 @@ export default function AuditLogsPage() {
                   <div className="text-xs font-bold text-[#1C1C1C]/30 group-hover:text-[#1C1C1C] transition-colors">
                     {new Date(log.createdAt).toLocaleString('vi-VN')}
                   </div>
-                  <button className="text-[10px] font-bold uppercase tracking-widest text-indigo-500 hover:text-indigo-600 mt-1">
+                  <button 
+                    onClick={() => setSelectedLog(log)}
+                    className="text-[10px] font-bold uppercase tracking-widest text-indigo-500 hover:text-indigo-600 mt-1"
+                  >
                     Xem chi tiết
                   </button>
                 </div>
@@ -101,6 +111,51 @@ export default function AuditLogsPage() {
           </div>
         )}
       </div>
+
+      <Dialog open={!!selectedLog} onOpenChange={() => setSelectedLog(null)}>
+        <DialogContent className="sm:max-w-2xl rounded-[32px] border-[#1C1C1C]/5">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5 text-indigo-500" /> Chi tiết thao tác
+            </DialogTitle>
+          </DialogHeader>
+          {selectedLog && (
+            <div className="space-y-4 py-4">
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-[#F7F9FB] rounded-2xl">
+                     <span className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Hành động</span>
+                     <div className="text-sm font-bold mt-1 text-indigo-600">{selectedLog.action}</div>
+                  </div>
+                  <div className="p-4 bg-[#F7F9FB] rounded-2xl">
+                     <span className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Đối tượng</span>
+                     <div className="text-sm font-bold mt-1">{selectedLog.entity} ({selectedLog.entityId})</div>
+                  </div>
+               </div>
+               
+               <div className="p-4 bg-[#F7F9FB] rounded-2xl">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Dữ liệu chi tiết (JSON)</span>
+                  <pre className="mt-2 text-[11px] font-mono bg-white p-4 rounded-xl border border-[#1C1C1C]/5 overflow-auto max-h-64">
+                    {JSON.stringify(selectedLog.details, null, 2)}
+                  </pre>
+               </div>
+
+               <div className="flex items-center gap-3 p-4 border border-[#1C1C1C]/5 rounded-2xl">
+                  <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center font-bold text-indigo-600 text-xs">
+                     {selectedLog.user?.email.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1">
+                     <div className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Thực hiện bởi</div>
+                     <div className="text-xs font-bold">{selectedLog.user?.email}</div>
+                  </div>
+                  <div className="text-right">
+                     <div className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Thời gian</div>
+                     <div className="text-xs font-bold">{new Date(selectedLog.createdAt).toLocaleString('vi-VN')}</div>
+                  </div>
+               </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
