@@ -68,33 +68,44 @@ export class MailerService {
       try {
         this.logger.log(`[Resend SDK] Đang gửi mail cho ${to[0]}...`);
         
-        /**
-         * QUAN TRỌNG: Nếu dùng Resend mà chưa verify domain, 
-         * bắt buộc phải gửi từ 'onboarding@resend.dev'
-         */
         let resendFrom = `"${this.fromName}" <onboarding@resend.dev>`;
-        
-        // Chỉ dùng SMTP_FROM_EMAIL nếu bạn chắc chắn đã verify domain trên Dashboard Resend
         if (this.config.get<string>('SMTP_FROM_EMAIL')) {
            resendFrom = `"${this.fromName}" <${this.config.get('SMTP_FROM_EMAIL')}>`;
         }
 
-        const { data, error } = await this.resend.emails.send({
+        const result = await this.resend.emails.send({
           from: resendFrom,
           to,
           subject: options.subject,
           html: options.html,
         });
 
-        if (error) {
-          this.logger.error('❌ [Resend SDK] Lỗi từ máy chủ Resend:', error.message);
-          throw new Error(error.message);
+        // TỰ SỬA LỖI: Nếu lỗi là do chưa verify domain, thử gửi lại bằng onboarding@resend.dev
+        if (result.error && result.error.message.includes('not verified')) {
+          this.logger.warn(`⚠️ [Self-Healing] Tên miền chưa được xác thực. Đang gửi lại bằng địa chỉ mặc định...`);
+          const retryResult = await this.resend.emails.send({
+            from: `"${this.fromName}" <onboarding@resend.dev>`,
+            to,
+            subject: options.subject,
+            html: options.html,
+          });
+
+          if (retryResult.error) {
+            throw new Error(retryResult.error.message);
+          }
+          
+          this.logger.log('✅ [Self-Healing] Gửi lại thành công qua onboarding@resend.dev');
+          return;
         }
 
-        this.logger.log('✅ [Resend SDK] Gửi mail thành công qua HTTP! ID: ' + data?.id);
+        if (result.error) {
+          throw new Error(result.error.message);
+        }
+
+        this.logger.log('✅ [Resend SDK] Gửi mail thành công qua HTTP! ID: ' + result.data?.id);
         return;
       } catch (err) {
-        this.logger.warn('[Resend SDK] Thất bại, đang thử dự phòng qua SMTP...');
+        this.logger.warn(`[Resend SDK] Thất bại (${err.message}). Đang thử dự phòng qua SMTP...`);
         if (!this.transporter) throw err;
       }
     }
