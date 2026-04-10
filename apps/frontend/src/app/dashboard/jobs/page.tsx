@@ -404,6 +404,17 @@ export default function JobsManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
+                  <Label htmlFor="headcount" className="text-xs font-bold uppercase opacity-40">Số lượng tuyển</Label>
+                  <Input 
+                    id="headcount" 
+                    type="number" 
+                    min="1"
+                    className="rounded-xl"
+                    value={formData.headcount}
+                    onChange={(e) => setFormData({ ...formData, headcount: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="deadline" className="text-xs font-bold uppercase opacity-40">Hạn chót ứng tuyển</Label>
                   <Input 
                     id="deadline" 
@@ -413,6 +424,9 @@ export default function JobsManagementPage() {
                     onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="status" className="text-xs font-bold uppercase opacity-40">Trạng thái tin</Label>
                   <select

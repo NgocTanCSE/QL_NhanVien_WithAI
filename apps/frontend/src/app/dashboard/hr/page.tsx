@@ -77,8 +77,10 @@ export default function HRDashboardPage() {
     try {
       await api.post('/jobs', {
         ...jobForm,
-        salaryMin: Number(jobForm.salaryMin),
-        salaryMax: Number(jobForm.salaryMax),
+        salaryMin: jobForm.salaryMin ? Number(jobForm.salaryMin) : null,
+        salaryMax: jobForm.salaryMax ? Number(jobForm.salaryMax) : null,
+        headcount: Number((jobForm as any).headcount || 1),
+        deadline: (jobForm as any).deadline || null,
         status: 'OPEN'
       });
       toast.success('Đã đăng tin tuyển dụng mới');
@@ -158,6 +160,29 @@ export default function HRDashboardPage() {
                             className="h-11 bg-[#F7F9FB] border-none rounded-xl text-sm"
                           />
                        </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Số lượng tuyển</Label>
+                      <Input 
+                        type="number" 
+                        placeholder="1" 
+                        value={(jobForm as any).headcount || '1'}
+                        onChange={(e) => setJobForm({ ...jobForm, headcount: e.target.value } as any)}
+                        required
+                        min="1"
+                        className="h-11 bg-[#F7F9FB] border-none rounded-xl text-sm"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Hạn chót</Label>
+                      <Input 
+                        type="date" 
+                        value={(jobForm as any).deadline || ''}
+                        onChange={(e) => setJobForm({ ...jobForm, deadline: e.target.value } as any)}
+                        className="h-11 bg-[#F7F9FB] border-none rounded-xl text-sm"
+                      />
                     </div>
                   </div>
                   <div className="space-y-2">
