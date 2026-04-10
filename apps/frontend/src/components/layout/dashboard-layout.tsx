@@ -84,8 +84,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   ];
 
   const filteredNavGroups = navGroups.filter(group => {
-    // Nếu là Admin, ẩn phần Cá nhân (theo yêu cầu trước đó)
-    if (user?.role === 'ADMIN' && group.title === 'Cá nhân') return false;
+    // Nếu là Admin hoặc HR, ẩn phần Cá nhân (theo yêu cầu)
+    if ((['ADMIN', 'HR'].includes(user?.role || '')) && group.title === 'Cá nhân') return false;
     
     // Nếu là người dùng mới (chưa phải EMPLOYEE/HR/ADMIN), ẩn phần Cá nhân
     const isInternal = ['EMPLOYEE', 'HR', 'ADMIN'].includes(user?.role || '');
