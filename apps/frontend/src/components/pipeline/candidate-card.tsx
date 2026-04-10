@@ -168,7 +168,7 @@ export function CandidateCard({
                   Chi tiết
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-5xl w-[95vw] rounded-[40px] p-0 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden max-h-[95vh] flex flex-col">
+              <DialogContent className="max-w-[1400px] w-[95vw] rounded-[40px] p-0 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden min-h-[500px] max-h-[90vh] flex flex-col">
                 <CandidateDetailContent 
                   id={id}
                   name={name}

@@ -187,7 +187,7 @@ export function CandidateDetailContent({
                 </div>
                 <div className="relative z-10">
                    <p className="font-black text-3xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">Mức độ phù hợp: {score}%</p>
-                   <p className="text-sm text-indigo-800/70 dark:text-indigo-100/60 mt-4 leading-relaxed font-bold italic max-w-2xl">
+                   <p className="text-sm text-indigo-800/70 dark:text-indigo-100/60 mt-4 leading-relaxed font-bold italic max-w-full">
                       "Dựa trên phân tích CV, ứng viên có nền tảng tốt. Hồ sơ có độ tương quan cao với yêu cầu tuyển dụng, đặc biệt ở các kỹ năng nòng cốt và kinh nghiệm dự án thực tế."
                    </p>
                 </div>
@@ -244,7 +244,7 @@ export function CandidateDetailContent({
                   <Sparkles className="w-12 h-12 text-white" />
                 </div>
                 <h4 className="text-3xl font-black text-[#1C1C1C] dark:text-white mb-4 font-outfit tracking-tight">AI CV Deep Analysis</h4>
-                <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40 max-w-md mb-12 leading-relaxed font-black uppercase tracking-[0.2em]">Hệ thống sẽ bóc tách CV, trích xuất kinh nghiệm cốt lõi và gợi ý bộ câu hỏi phỏng vấn tối ưu.</p>
+                <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40 mb-12 leading-relaxed font-black uppercase tracking-[0.2em] w-full max-w-3xl mx-auto">Hệ thống sẽ bóc tách CV, trích xuất kinh nghiệm cốt lõi và gợi ý bộ câu hỏi phỏng vấn tối ưu.</p>
                 <Button 
                   onClick={() => aiSummaryMutation.mutate()} 
                   className="bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:scale-105 rounded-2xl h-16 text-xs font-black uppercase tracking-widest px-14 shadow-2xl active:scale-95 transition-all"
