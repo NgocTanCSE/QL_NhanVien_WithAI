@@ -14,7 +14,9 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
+import { diskStorage } from 'multer';
+import * as os from 'os';
+import * as path from 'path';
 import { AuthGuard } from '@nestjs/passport';
 import { ApplicationsService } from './applications.service';
 
@@ -29,7 +31,13 @@ export class ApplicationsController {
   @Post('public/apply')
   @UseInterceptors(
     FileInterceptor('cv', {
-      storage: memoryStorage(), // Lưu vào RAM, sau đó upload lên Supabase Storage
+      storage: diskStorage({
+        destination: os.tmpdir(), // Use OS temp folder so it handles Render's ephemeral disk space safely without blowing up memory
+        filename: (req, file, cb) => {
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+        }
+      }),
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
       fileFilter: (req, file, cb) => {
         if (file.mimetype === 'application/pdf' || file.mimetype.includes('pdf')) {
@@ -49,7 +57,7 @@ export class ApplicationsController {
       email: body.email,
       phone: body.phone,
       jobId: body.jobId,
-      cvFile: file, // Pass entire file buffer object
+      cvFile: file, // Now passing the disk file object (with .path) instead of a memory buffer
       source: body.source,
     });
   }

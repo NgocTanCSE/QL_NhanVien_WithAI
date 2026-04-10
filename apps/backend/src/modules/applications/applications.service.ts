@@ -125,10 +125,10 @@ export class ApplicationsService {
 
     // Upload CV lên Supabase Storage hoặc lưu URL
     let cvUrl: string | null = data.cvUrl ?? null;
-    if (data.cvFile?.buffer) {
+    if (data.cvFile && data.cvFile.path) {
       try {
-        cvUrl = await this.storage.uploadBuffer(
-          data.cvFile.buffer,
+        cvUrl = await this.storage.uploadDiskFile(
+          data.cvFile.path,
           data.cvFile.originalname,
           data.cvFile.mimetype,
         );
@@ -137,6 +137,17 @@ export class ApplicationsService {
         // Không throw - cho phép nộp đơn dù không upload được CV
         cvUrl = null;
       }
+    } else if (data.cvFile && data.cvFile.buffer) {
+       // Fallback for legacy memory storage
+       try {
+         cvUrl = await this.storage.uploadBuffer(
+           data.cvFile.buffer,
+           data.cvFile.originalname,
+           data.cvFile.mimetype,
+         );
+       } catch (e) {
+          cvUrl = null;
+       }
     }
 
     // 1. Tìm hoặc tạo Candidate

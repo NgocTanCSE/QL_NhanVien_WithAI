@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { extname } from 'path';
 import { randomUUID } from 'crypto';
+import * as fs from 'fs';
 
 @Injectable()
 export class StorageService {
@@ -64,4 +65,47 @@ export class StorageService {
     }
     return `${this.publicUrl}/${filename}`;
   }
+
+  /**
+   * Upload file từ ổ cứng lên Supabase Storage (dành cho Render platform)
+   * Trả về URL công khai để lưu vào database
+   */
+  async uploadDiskFile(
+    filePath: string,
+    originalName: string,
+    mimeType: string,
+  ): Promise<string> {
+    if (!this.supabase) {
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath); // Dọn dẹp nếu cấu hình lỗi
+      throw new InternalServerErrorException('Cấu hình lưu trữ đám mây (Supabase) chưa hoàn tất.');
+    }
+
+    const ext = extname(originalName) || '.pdf';
+    const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
+    
+    // Đọc file từ disk để giới hạn garbage collection footprint
+    const fileBuffer = fs.readFileSync(filePath);
+
+    const { error } = await this.supabase.storage
+      .from(this.bucketName)
+      .upload(filename, fileBuffer, {
+        contentType: mimeType,
+        upsert: false,
+      });
+
+    // Bắt buộc dọn dẹp ổ cứng sau khi đẩy lên Supabase (Tránh hết disk trên Render) // LINT ID: 6b2b4516-1458-4614-9ae2-44afee06c3af
+    try {
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch(e) {
+       this.logger.warn(`Không thể xóa file rác: ${filePath}`, e);
+    }
+
+    if (error) {
+      this.logger.error('Supabase upload error:', error.message);
+      throw new InternalServerErrorException(`Upload CV thất bại: ${error.message}`);
+    }
+
+    return `${this.publicUrl}/${filename}`;
+  }
 }
+
