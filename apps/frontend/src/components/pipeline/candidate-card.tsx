@@ -107,7 +107,7 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
     opacity: isDragging ? 0.3 : 1,
   };
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ats-backend-i65j.onrender.com';
   const cvUrl = propCvUrl 
     ? (propCvUrl.startsWith('http') ? propCvUrl : `${API_URL}/uploads/${propCvUrl}`)
     : 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
