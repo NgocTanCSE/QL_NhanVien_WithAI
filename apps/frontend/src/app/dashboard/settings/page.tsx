@@ -20,9 +20,14 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { useTheme } from 'next-themes';
+import { useLanguage } from '@/providers/language-provider';
+import { cn } from '@/lib/utils';
 
 export default function SettingsPage() {
   const { user: authUser } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
   const [saving, setSaving] = useState(false);
   
   const { data: profile, isLoading } = useQuery<any>({
@@ -41,7 +46,7 @@ export default function SettingsPage() {
       fullName: profile.fullName || '',
       email: profile.email || '',
       address: profile.employeeProfile?.address || '',
-      intro: '' // Placeholder for now
+      intro: profile.employeeProfile?.notes || ''
     });
   }
 
@@ -50,99 +55,109 @@ export default function SettingsPage() {
     try {
       await api.put('/employees/profile', {
         fullName: formData.fullName,
-        address: formData.address
+        address: formData.address,
+        notes: formData.intro
       });
-      toast.success('Đã lưu thay đổi hồ sơ');
+      toast.success(t('settings.form.save') + ': OK');
     } catch (err) {
-      toast.error('Không thể lưu thay đổi');
+      toast.error('Error saving profile');
     } finally {
       setSaving(false);
     }
   };
 
-  if (isLoading) return <div className="p-20 text-center text-xs font-bold uppercase tracking-widest opacity-20">Đang tải cấu hình...</div>;
+  if (isLoading) return <div className="p-20 text-center text-xs font-bold uppercase tracking-widest opacity-20">{t('settings.desc')}...</div>;
 
   return (
     <div className="max-w-4xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C]">Cài đặt Hệ thống</h2>
-        <p className="text-sm text-[#1C1C1C]/40 mt-1">Quản lý tài khoản và tùy chỉnh trải nghiệm của bạn</p>
+        <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C] dark:text-white">{t('settings.title')}</h2>
+        <p className="text-sm text-[#1C1C1C]/40 dark:text-white/40 mt-1">{t('settings.desc')}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Navigation Tabs (Vertical) */}
         <div className="space-y-1">
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#1C1C1C] text-white text-sm font-bold transition-all">
-            <User className="w-4 h-4" /> Hồ sơ cá nhân
+          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#1C1C1C] dark:bg-white text-white dark:text-black text-sm font-bold transition-all text-left">
+            <User className="w-4 h-4" /> {t('settings.tab.profile')}
           </button>
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 hover:bg-[#1C1C1C]/5 text-sm font-bold transition-all">
-            <Bell className="w-4 h-4" /> Thông báo
+          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 text-sm font-bold transition-all text-left">
+            <Bell className="w-4 h-4" /> {t('settings.tab.notifications')}
           </button>
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 hover:bg-[#1C1C1C]/5 text-sm font-bold transition-all">
-            <Shield className="w-4 h-4" /> Bảo mật
+          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 text-sm font-bold transition-all text-left">
+            <Shield className="w-4 h-4" /> {t('settings.tab.security')}
           </button>
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 hover:bg-[#1C1C1C]/5 text-sm font-bold transition-all">
-            <Globe className="w-4 h-4" /> Ngôn ngữ
-          </button>
+          <div className="pt-4 px-4">
+             <Label className="text-[10px] font-black uppercase tracking-widest text-[#1C1C1C]/30 dark:text-white/30 mb-2 block">{t('settings.tab.language')}</Label>
+             <div className="flex gap-2">
+                <button 
+                  onClick={() => setLanguage('vi')}
+                  className={cn("px-3 py-1 rounded-lg text-[10px] font-bold border transition-all", language === 'vi' ? "bg-[#1C1C1C] text-white border-[#1C1C1C] dark:bg-white dark:text-black" : "bg-transparent text-[#1C1C1C]/40 border-[#1C1C1C]/10")}
+                >VN</button>
+                <button 
+                  onClick={() => setLanguage('en')}
+                  className={cn("px-3 py-1 rounded-lg text-[10px] font-bold border transition-all", language === 'en' ? "bg-[#1C1C1C] text-white border-[#1C1C1C] dark:bg-white dark:text-black" : "bg-transparent text-[#1C1C1C]/40 border-[#1C1C1C]/10")}
+                >EN</button>
+             </div>
+          </div>
         </div>
 
         {/* Settings Form */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white rounded-3xl p-8 border border-[#1C1C1C]/5 shadow-sm space-y-6">
-            <div className="flex items-center gap-4 border-b border-[#1C1C1C]/5 pb-6">
-              <div className="w-16 h-16 rounded-3xl bg-[#1C1C1C] flex items-center justify-center text-2xl font-bold text-white shadow-xl shadow-black/10">
+          <div className="bg-white dark:bg-[#282828] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-6">
+            <div className="flex items-center gap-4 border-b border-[#1C1C1C]/5 dark:border-white/5 pb-6">
+              <div className="w-16 h-16 rounded-3xl bg-[#1C1C1C] dark:bg-white flex items-center justify-center text-2xl font-bold text-white dark:text-black shadow-xl shadow-black/10">
                 {profile?.fullName?.charAt(0) || profile?.email?.charAt(0).toUpperCase()}
               </div>
               <div>
-                <h4 className="font-bold text-[#1C1C1C]">{profile?.fullName || profile?.email}</h4>
+                <h4 className="font-bold text-[#1C1C1C] dark:text-white">{profile?.fullName || profile?.email}</h4>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest bg-[#1C1C1C]/5 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] text-[#1C1C1C]/40 dark:text-white/40 font-bold uppercase tracking-widest bg-[#1C1C1C]/5 dark:bg-white/5 px-2 py-0.5 rounded-md">
                     {profile?.role}
                   </span>
-                  {profile?.googleId && (
-                    <span className="text-[10px] text-blue-600 font-bold uppercase tracking-widest bg-blue-50 px-2 py-0.5 rounded-md flex items-center gap-1">
-                       <Zap className="w-3 h-3 fill-blue-600" /> Google Linked
-                    </span>
-                  )}
                 </div>
               </div>
-              <Button variant="outline" className="ml-auto h-9 text-xs font-bold rounded-xl border-[#1C1C1C]/5 hover:bg-[#1C1C1C]/5 px-4">Thay đổi ảnh</Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1C1C1C]/60 uppercase tracking-widest pl-1">Họ và Tên</Label>
+                <Label className="text-xs font-bold text-[#1C1C1C]/60 dark:text-white/60 uppercase tracking-widest pl-1">{t('settings.form.fullname')}</Label>
                 <Input 
                   value={formData?.fullName || ''} 
                   onChange={(e) => setFormData({...formData, fullName: e.target.value})}
-                  className="h-11 bg-[#F7F9FB] border-none rounded-2xl px-4 text-sm font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10" 
+                  className="h-11 bg-[#F7F9FB] dark:bg-white/5 border-none rounded-2xl px-4 text-sm font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10 dark:focus-visible:ring-white/10" 
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1C1C1C]/60 uppercase tracking-widest pl-1">Email liên hệ</Label>
+                <Label className="text-xs font-bold text-[#1C1C1C]/60 dark:text-white/60 uppercase tracking-widest pl-1">{t('settings.form.email')}</Label>
                 <Input 
                   disabled 
                   value={profile?.email || ''} 
-                  className="h-11 bg-[#F7F9FB] border-none rounded-2xl px-4 text-sm font-medium opacity-50 cursor-not-allowed" 
+                  className="h-11 bg-[#F7F9FB] dark:bg-white/5 border-none rounded-2xl px-4 text-sm font-medium opacity-50 cursor-not-allowed" 
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1C1C1C]/60 uppercase tracking-widest pl-1">Giới thiệu ngắn</Label>
+              <Label className="text-xs font-bold text-[#1C1C1C]/60 dark:text-white/60 uppercase tracking-widest pl-1">{t('settings.form.intro')}</Label>
               <textarea 
-                className="w-full min-h-[100px] bg-[#F7F9FB] border-none rounded-2xl p-4 text-sm font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10 resize-none"
-                placeholder="Viết vài dòng về bản thân..."
+                value={formData?.intro || ''}
+                onChange={(e) => setFormData({...formData, intro: e.target.value})}
+                className="w-full min-h-[100px] bg-[#F7F9FB] dark:bg-white/5 border-none rounded-2xl p-4 text-sm font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10 dark:focus-visible:ring-white/10 resize-none text-[#1C1C1C] dark:text-white"
+                placeholder="..."
               />
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-[#1C1C1C]/5">
+            <div className="flex items-center justify-between pt-4 border-t border-[#1C1C1C]/5 dark:border-white/5">
               <div className="flex items-center gap-2">
-                 <Moon className="w-4 h-4 text-[#1C1C1C]/40" />
-                 <span className="text-sm font-medium text-[#1C1C1C]/60">Chế độ tối (Dark Mode)</span>
+                 <Moon className="w-4 h-4 text-[#1C1C1C]/40 dark:text-white/40" />
+                 <span className="text-sm font-medium text-[#1C1C1C]/60 dark:text-white/60">{t('settings.form.darkmode')}</span>
               </div>
-              <div className="w-10 h-5 bg-[#1C1C1C]/5 rounded-full relative cursor-pointer group">
-                 <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow-sm group-hover:translate-x-0.5 transition-all"></div>
+              <div 
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className={cn("w-10 h-5 rounded-full relative cursor-pointer group transition-colors", theme === 'dark' ? "bg-green-500" : "bg-[#1C1C1C]/5 dark:bg-white/5")}
+              >
+                 <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all", theme === 'dark' ? "left-5.5" : "left-0.5")}></div>
               </div>
             </div>
 
@@ -150,20 +165,20 @@ export default function SettingsPage() {
               <Button 
                 onClick={handleSave}
                 disabled={saving}
-                className="w-full bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 h-12 rounded-2xl font-bold uppercase tracking-widest text-xs flex items-center gap-2 shadow-lg shadow-[#1C1C1C]/10"
+                className="w-full bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:bg-[#1C1C1C]/90 dark:hover:bg-white/90 h-12 rounded-2xl font-bold uppercase tracking-widest text-xs flex items-center gap-2 shadow-lg shadow-[#1C1C1C]/10 transition-all active:scale-[0.98]"
               >
-                {saving ? <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" /> : <Save className="w-4 h-4" />}
-                Lưu Thay Đổi
+                {saving ? <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" /> : <Save className="w-4 h-4" />}
+                {t('settings.form.save')}
               </Button>
             </div>
           </div>
 
-          <div className="bg-rose-50 rounded-3xl p-6 border border-rose-100 flex items-center justify-between">
+          <div className="bg-rose-50 dark:bg-rose-950/20 rounded-3xl p-6 border border-rose-100 dark:border-rose-900/40 flex items-center justify-between">
              <div>
-                <h4 className="text-sm font-bold text-rose-900">Xóa tài khoản</h4>
-                <p className="text-xs text-rose-700/60 mt-0.5">Hành động này không thể hoàn tác. Mọi dữ liệu sẽ bị xóa vĩnh viễn.</p>
+                <h4 className="text-sm font-bold text-rose-900 dark:text-rose-400">Xóa tài khoản</h4>
+                <p className="text-xs text-rose-700/60 dark:text-rose-500/60 mt-0.5">Hành động này không thể hoàn tác.</p>
              </div>
-             <Button variant="ghost" className="text-rose-600 hover:bg-rose-100 font-bold text-xs">Xóa ngay</Button>
+             <Button variant="ghost" className="text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/20 font-bold text-xs">Xóa ngay</Button>
           </div>
         </div>
       </div>
