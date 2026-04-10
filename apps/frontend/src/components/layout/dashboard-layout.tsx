@@ -80,7 +80,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   ];
 
-  const filteredNavGroups = navGroups.filter(group => !group.role || group.role === user?.role);
+  const filteredNavGroups = navGroups.filter(group => {
+    // Nếu group không có role yêu cầu, hiển thị cho mọi người (ngoại trừ ADMIN cho phần Cá nhân)
+    if (!group.role) {
+      if (group.title === 'Cá nhân' && user?.role === 'ADMIN') return false;
+      return true;
+    }
+    // Nếu group có yêu cầu role cụ thể
+    return group.role === user?.role;
+  });
 
   return (
     <div className="flex h-screen bg-[#F7F9FB] font-sans text-[#1C1C1C]">
