@@ -4,6 +4,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { extname } from 'path';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class StorageService {
@@ -13,7 +14,10 @@ export class StorageService {
   private readonly bucketName: string;
   private readonly publicUrl: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly prisma: PrismaService
+  ) {
     // --- Supabase Config ---
     let supabaseUrl = this.config.get<string>('SUPABASE_URL', '').trim();
     if (supabaseUrl && !supabaseUrl.startsWith('http')) {
@@ -84,7 +88,7 @@ export class StorageService {
         this.logger.debug(`[Cloudinary] Đang tải lên file: ${originalName}...`);
         const result = await this.cloudinary.uploader.upload(filePath, {
           folder: 'visionary_cvs',
-          resource_type: 'raw', // Dùng 'raw' để vượt rào bảo mật PDF của Cloudinary
+          resource_type: 'auto', // Đổi từ 'raw' sang 'auto' để Cloudinary tự nhận diện PDF là 'image'
           access_mode: 'public',
           public_id: `cv_${Date.now()}_${randomUUID().slice(0, 4)}`,
         });
@@ -133,7 +137,7 @@ export class StorageService {
         const uploadStream = this.cloudinary.uploader.upload_stream(
           {
             folder: 'visionary_cvs',
-            resource_type: 'raw', // Dùng 'raw' cho buffer để đồng nhất
+            resource_type: 'auto', // Tự động nhận diện cho buffer
             access_mode: 'public',
             public_id: `buf_${Date.now()}_${randomUUID().slice(0, 4)}`,
           },
@@ -175,9 +179,68 @@ export class StorageService {
 
   /** Lấy public URL từ filename */
   getPublicUrl(filename: string): string {
-    if (filename.startsWith('http')) return filename; // Trả về luôn nếu là link Cloudinary
     if (!this.publicUrl) return filename;
     return `${this.publicUrl}/${filename}`;
+  }
+
+  /**
+   * Đồng bộ & Sửa lỗi toàn bộ các tệp tin (CV, Offer, Payslip) trong Database
+   */
+  async syncAllFiles() {
+    this.logger.log('🚀 Bắt đầu tiến trình đồng bộ & sửa lỗi toàn bộ File URLs...');
+    
+    let totalScanned = 0;
+    let repairedCloudinary = 0;
+    let failed = 0;
+
+    const repairUrl = (url: string) => {
+      if (url.includes('cloudinary.com') && url.includes('/raw/upload/')) {
+        return url
+          .replace('/raw/upload/', '/image/upload/')
+          .replace(/\?.*$/, '')
+          + (url.toLowerCase().endsWith('.pdf') ? '' : '.pdf');
+      }
+      return null;
+    };
+
+    // 1. Đồng bộ Candidates (CV)
+    const candidates = await (this.prisma as any).candidate.findMany({ where: { cvUrl: { not: null } } });
+    for (const cand of candidates) {
+      totalScanned++;
+      const newUrl = repairUrl(cand.cvUrl);
+      if (newUrl) {
+        await (this.prisma as any).candidate.update({ where: { id: cand.id }, data: { cvUrl: newUrl } });
+        repairedCloudinary++;
+      }
+    }
+
+    // 2. Đồng bộ Offers
+    const offers = await (this.prisma as any).offer.findMany({ where: { offerFileUrl: { not: null } } });
+    for (const offer of offers) {
+      totalScanned++;
+      const newUrl = repairUrl(offer.offerFileUrl);
+      if (newUrl) {
+        await (this.prisma as any).offer.update({ where: { id: offer.id }, data: { offerFileUrl: newUrl } });
+        repairedCloudinary++;
+      }
+    }
+
+    // 3. Đồng bộ Payslips
+    const payslips = await (this.prisma as any).payslip.findMany({ where: { fileUrl: { not: null } } });
+    for (const slip of payslips) {
+      totalScanned++;
+      const newUrl = repairUrl(slip.fileUrl);
+      if (newUrl) {
+        await (this.prisma as any).payslip.update({ where: { id: slip.id }, data: { fileUrl: newUrl } });
+        repairedCloudinary++;
+      }
+    }
+
+    return {
+      totalScanned,
+      repairedCloudinary,
+      message: 'Tiến trình đồng bộ toàn bộ tệp tin hoàn tất.'
+    };
   }
 }
 

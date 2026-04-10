@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import { StorageSyncTool } from '@/components/settings/storage-sync-tool';
 
 export default function HREmployeesPage() {
   const queryClient = useQueryClient();
@@ -103,6 +104,8 @@ export default function HREmployeesPage() {
            </Button>
         </div>
       </div>
+
+      <StorageSyncTool />
 
       <div className="bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
