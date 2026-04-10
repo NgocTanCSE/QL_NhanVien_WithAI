@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useLanguage } from '@/providers/language-provider';
 import { 
@@ -49,7 +49,39 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const { t, language } = useLanguage();
   const pathname = usePathname();
+  const router = useRouter();
   const [isSidebarOpen, setSidebarOpen] = useState(true);
+
+  // --- Route Guard Logic ---
+  React.useEffect(() => {
+    if (!user) return;
+
+    const isCandidate = user.role === 'CANDIDATE';
+    const isAdmin = user.role === 'ADMIN';
+    const isHR = user.role === 'HR';
+
+    // Restricted paths for Candidates
+    const hrAdminPaths = [
+      '/dashboard/pipeline',
+      '/dashboard/users',
+      '/dashboard/admin',
+      '/dashboard/jobs',
+      '/dashboard/payslips/admin',
+      '/dashboard/hr'
+    ];
+
+    if (isCandidate) {
+      if (hrAdminPaths.some(path => pathname?.startsWith(path))) {
+        toast.error('Unauthorized access. Redirecting...');
+        router.push('/dashboard/my-applications');
+      }
+      
+      // Also prevent landing on the generic /dashboard overview meant for admins
+      if (pathname === '/dashboard') {
+        router.push('/dashboard/my-applications');
+      }
+    }
+  }, [user, pathname, router]);
 
   const { data: recentApps } = useQuery({
     queryKey: ['recent-activities'],

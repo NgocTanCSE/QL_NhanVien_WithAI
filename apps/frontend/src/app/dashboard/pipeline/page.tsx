@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from '@/hooks/use-auth';
 
 const STAGES = [
   { id: 'NEW', title: 'Hồ sơ mới' },
@@ -23,6 +24,7 @@ const STAGES = [
 ];
 
 export default function PipelinePage() {
+  const { isHR, isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
@@ -62,6 +64,10 @@ export default function PipelinePage() {
        <p className="text-xs font-bold uppercase tracking-widest text-[#1C1C1C]">Đang tải Pipeline...</p>
     </div>
   );
+
+  if (!isHR && !isAdmin) {
+    return null; // Layout guard redirects
+  }
 
   const filteredApps = applications?.filter(app => 
     app.candidate.fullName.toLowerCase().includes(search.toLowerCase()) ||

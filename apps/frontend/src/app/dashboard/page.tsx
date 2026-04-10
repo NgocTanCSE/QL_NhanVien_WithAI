@@ -23,7 +23,7 @@ export default function DashboardRootPage() {
 
   const quickActions = [
     { title: t('sidebar.jobs'), desc: 'Quản lý tin đăng & Ứng viên', icon: Briefcase, href: '/dashboard/jobs', color: 'bg-[#E3F5FF] dark:bg-indigo-900/40 dark:text-indigo-400', show: isHR || isAdmin },
-    { title: t('sidebar.pipeline'), desc: 'Xem quy trình tuyển dụng', icon: Layers, href: '/dashboard/pipeline', iconColor: 'text-blue-500', color: 'bg-[#E5ECF6] dark:bg-blue-900/40', show: true },
+    { title: t('sidebar.pipeline'), desc: 'Xem quy trình tuyển dụng', icon: Layers, href: '/dashboard/pipeline', iconColor: 'text-blue-500', color: 'bg-[#E5ECF6] dark:bg-blue-900/40', show: isHR || isAdmin },
     { title: t('sidebar.onboarding_hr'), desc: 'Theo dõi tiến trình', icon: Calendar, iconColor: 'text-amber-500', href: '/dashboard/hr/onboarding', color: 'bg-[#FFD384] dark:bg-amber-900/40', show: isHR || isAdmin },
     { title: t('navbar.settings'), desc: 'Cấu hình & Phân quyền', icon: Settings, iconColor: 'text-gray-500', href: '/dashboard/settings', color: 'bg-[#1C1C1C]/5 dark:bg-white/5', show: true },
   ];

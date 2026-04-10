@@ -56,7 +56,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from 'sonner';
 
 export default function UsersPage() {
-  const { user: currentUser, isAdmin } = useAuth();
+  const { user: currentUser, isAdmin, isHR } = useAuth();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -153,6 +153,10 @@ export default function UsersPage() {
       deleteUserMutation.mutate(id);
     }
   };
+
+  if (!isAdmin && !isHR) {
+    return null; // Layout guard redirects
+  }
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
