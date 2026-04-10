@@ -55,6 +55,4 @@ WORKDIR /app/apps/backend
 USER node
 
 # Start the application server with automatic database sync on Port 7860
-# We check both dist/main.js and dist/src/main.js to ensure compatibility with different build outputs
-CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && \
-    (ls -R dist && (node dist/main.js || node dist/src/main.js))
+CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && node dist/src/main.js
