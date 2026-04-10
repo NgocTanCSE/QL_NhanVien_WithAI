@@ -9,35 +9,53 @@ import * as fs from 'fs';
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
   private readonly supabase: SupabaseClient | null = null;
+  private readonly cloudinary: any = null;
   private readonly bucketName: string;
   private readonly publicUrl: string;
 
   constructor(private readonly config: ConfigService) {
+    // --- Supabase Config ---
     let supabaseUrl = this.config.get<string>('SUPABASE_URL', '').trim();
     if (supabaseUrl && !supabaseUrl.startsWith('http')) {
-      // Auto-append .supabase.co if it looks like just a project ID (no dot)
       const hasDomain = supabaseUrl.includes('.');
       supabaseUrl = `https://${supabaseUrl}${hasDomain ? '' : '.supabase.co'}`;
     }
-    // Remove trailing slash
     supabaseUrl = supabaseUrl.replace(/\/$/, '');
-
     const supabaseKey = (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY', '').trim()
       || this.config.get<string>('SUPABASE_ANON_KEY', '').trim());
-    this.bucketName = this.config.get<string>('SUPABASE_BUCKET') ?? 'cvs';
+    
+    // Đảm bảo lấy đúng tên bucket từ ENV (Người dùng dùng 'CVS' viết hoa trong ảnh)
+    this.bucketName = this.config.get<string>('SUPABASE_BUCKET') || 'CVS'; 
 
     if (supabaseUrl && supabaseKey) {
       this.supabase = createClient(supabaseUrl, supabaseKey);
       this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
       this.logger.log(`✅ Storage: Supabase Cloud enabled [Bucket: ${this.bucketName}]`);
-      this.logger.debug(`[DIAGNOSTIC] Final Supabase URL: ${supabaseUrl.substring(0, 15)}...`);
-    } else {
-      this.logger.error('❌ Storage: Supabase credentials missing! Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+    }
+
+    // --- Cloudinary Config (Fallback) ---
+    const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME');
+    const apiKey = this.config.get<string>('CLOUDINARY_API_KEY');
+    const apiSecret = this.config.get<string>('CLOUDINARY_API_SECRET');
+
+    if (cloudName && apiKey && apiSecret) {
+      const { v2: cloudinaryInstance } = require('cloudinary');
+      cloudinaryInstance.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+      });
+      this.cloudinary = cloudinaryInstance;
+      this.logger.log('✅ Storage: Cloudinary Backup enabled');
+    }
+
+    if (!this.supabase && !this.cloudinary) {
+      this.logger.error('❌ Storage: No storage provider configured! (Supabase or Cloudinary required)');
     }
   }
 
   /**
-   * Helper để thực hiện retry các thao tác mạng (upload)
+   * Helper để thực hiện retry các thao tác mạng
    */
   private async withRetry<T>(fn: () => Promise<T>, attempts: number = 3): Promise<T> {
     for (let i = 0; i < attempts; i++) {
@@ -45,101 +63,119 @@ export class StorageService {
          return await fn();
        } catch (e) {
          if (i === attempts - 1) throw e;
-         this.logger.warn(`Lỗi upload (lần ${i+1}/${attempts}), đang thử lại sau 500ms...`, e.message);
-         await new Promise(resolve => setTimeout(resolve, 500));
+         this.logger.warn(`Lỗi upload (lần ${i+1}/${attempts}), đang thử lại...`, e.message);
+         await new Promise(resolve => setTimeout(resolve, 1000));
        }
     }
     throw new Error('Đã hết lượt thử lại upload');
   }
 
   /**
-   * Upload file buffer lên Supabase Storage
-   * Trả về URL công khai để lưu vào database
-   */
-  async uploadBuffer(
-    buffer: Buffer,
-    originalName: string,
-    mimeType: string,
-  ): Promise<string> {
-    if (!this.supabase) {
-      throw new InternalServerErrorException('Cấu hình lưu trữ đám mây (Supabase) chưa hoàn tất.');
-    }
-
-    const ext = extname(originalName) || '.pdf';
-    const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
-
-    return await this.withRetry(async () => {
-      const { error } = await (this.supabase as any).storage
-        .from(this.bucketName)
-        .upload(filename, buffer, {
-          contentType: mimeType,
-          upsert: false,
-        });
-
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      return `${this.publicUrl}/${filename}`;
-    });
-  }
-
-  /** Lấy public URL từ filename */
-  getPublicUrl(filename: string): string {
-    if (!this.publicUrl) {
-      throw new InternalServerErrorException('Storage service not initialized');
-    }
-    return `${this.publicUrl}/${filename}`;
-  }
-
-  /**
-   * Upload file từ ổ cứng lên Supabase Storage (dành cho Render platform)
-   * Trả về URL công khai để lưu vào database
+   * Upload file từ ổ cứng (Dành cho bản nộp CV công khai)
    */
   async uploadDiskFile(
     filePath: string,
     originalName: string,
     mimeType: string,
   ): Promise<string> {
+    // --- ƯU TIÊN CLOUDINARY SỐ 1 ---
+    if (this.cloudinary) {
+      try {
+        this.logger.debug(`[Cloudinary] Đang tải lên file: ${originalName}...`);
+        const result = await this.cloudinary.uploader.upload(filePath, {
+          folder: 'visionary_cvs',
+          resource_type: 'auto',
+          public_id: `cv_${Date.now()}_${randomUUID().slice(0, 4)}`,
+        });
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        this.logger.log(`✅ CV uploaded via Cloudinary: ${result.secure_url}`);
+        return result.secure_url;
+      } catch (cloudErr) {
+        this.logger.error('❌ Cloudinary failed, falling back to Supabase...', cloudErr.message);
+      }
+    }
+
+    // --- DỰ PHÒNG SANG SUPABASE ---
     if (!this.supabase) {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath); // Dọn dẹp nếu cấu hình lỗi
-      throw new InternalServerErrorException('Cấu hình lưu trữ đám mây (Supabase) chưa hoàn tất.');
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      throw new InternalServerErrorException('Không có dịch vụ lưu trữ nào khả dụng (Cloudinary/Supabase).');
     }
 
     const ext = extname(originalName) || '.pdf';
     const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
-    
-    // Đọc file từ disk để giới hạn garbage collection footprint
     const fileBuffer = fs.readFileSync(filePath);
-
-    this.logger.debug(`[DIAGNOSTIC] Attempting upload (with retry) to bucket: ${this.bucketName}, file: ${filename}`);
 
     try {
       const result = await this.withRetry(async () => {
         const { error } = await (this.supabase as any).storage
           .from(this.bucketName)
-          .upload(filename, fileBuffer, {
-            contentType: mimeType,
-            upsert: false,
-          });
+          .upload(filename, fileBuffer, { contentType: mimeType, upsert: false });
 
-        if (error) {
-          throw new Error(error.message);
-        }
+        if (error) throw new Error(error.message);
         return `${this.publicUrl}/${filename}`;
       });
       return result;
     } catch (finalError) {
-      this.logger.error(`[CRITICAL] Storage Upload Failure after retries: ${finalError.message} | URL: ${this.publicUrl.substring(0, 20)}...`);
-      throw new InternalServerErrorException(`Upload CV thất bại sau nhiều lần thử: ${finalError.message}`);
+      throw new InternalServerErrorException(`Upload thất bại hoàn toàn: ${finalError.message}`);
     } finally {
-      // Bắt buộc dọn dẹp ổ cứng sau khi đẩy lên Supabase (Tránh hết disk trên Render)
-      try {
-        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      } catch(e) {
-         this.logger.warn(`Không thể xóa file rác: ${filePath}`, e);
-      }
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
+  }
+
+  /**
+   * Upload từ Buffer (Sử dụng stream cho Cloudinary)
+   */
+  async uploadBuffer(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
+    // --- ƯU TIÊN CLOUDINARY SỐ 1 (Stream upload) ---
+    if (this.cloudinary) {
+      return new Promise((resolve, reject) => {
+        const uploadStream = this.cloudinary.uploader.upload_stream(
+          {
+            folder: 'visionary_cvs',
+            resource_type: 'auto',
+            public_id: `buf_${Date.now()}_${randomUUID().slice(0, 4)}`,
+          },
+          (error, result) => {
+            if (error) {
+              this.logger.error('Cloudinary buffer upload failed', error);
+              // Nếu lỗi Cloudinary, thử sang Supabase
+              this.uploadBufferToSupabase(buffer, originalName, mimeType)
+                .then(resolve)
+                .catch(reject);
+            } else {
+              this.logger.log(`✅ Buffer uploaded via Cloudinary: ${result.secure_url}`);
+              resolve(result.secure_url);
+            }
+          }
+        );
+        uploadStream.end(buffer);
+      });
+    }
+
+    return this.uploadBufferToSupabase(buffer, originalName, mimeType);
+  }
+
+  private async uploadBufferToSupabase(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
+    if (!this.supabase) throw new Error('Cấu hình lưu trữ không khả dụng (Supabase missing)');
+    
+    const ext = extname(originalName) || '.pdf';
+    const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
+
+    return await this.withRetry(async () => {
+      const { error } = await (this.supabase as any).storage
+        .from(this.bucketName)
+        .upload(filename, buffer, { contentType: mimeType, upsert: false });
+
+      if (error) throw new Error(error.message);
+      return `${this.publicUrl}/${filename}`;
+    });
+  }
+
+  /** Lấy public URL từ filename */
+  getPublicUrl(filename: string): string {
+    if (filename.startsWith('http')) return filename; // Trả về luôn nếu là link Cloudinary
+    if (!this.publicUrl) return filename;
+    return `${this.publicUrl}/${filename}`;
   }
 }
 
