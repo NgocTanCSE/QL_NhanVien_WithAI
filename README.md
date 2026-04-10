@@ -5,7 +5,7 @@ colorFrom: indigo
 colorTo: blue
 sdk: docker
 app_port: 7860
-dockerfile: apps/backend/Dockerfile
+app_file: apps/backend/Dockerfile
 ---
 
 # ATS Recruitment Premium - AI-Powered Platform 🚀
