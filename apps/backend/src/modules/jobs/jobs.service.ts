@@ -1,9 +1,17 @@
 import { Injectable, NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class JobsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly frontendUrl: string;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService
+  ) {
+    this.frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:3000');
+  }
 
   private getPublicJobCondition() {
     return {
@@ -91,28 +99,25 @@ export class JobsService {
     return job;
   }
 
-  async create(data: {
-    title: string;
-    description: string;
-    department: string;
-    salaryMin?: number;
-    salaryMax?: number;
-    headcount?: number;
-    deadline?: string;
-    status?: string;
-    createdById: string;
-  }) {
+  async create(data: any) {
     try {
-      const { isFeatured, ...cleanData } = data as any; // Strip isFeatured if passed
-      return await (this.prisma as any).jobPosting.create({
+      const job = await (this.prisma as any).jobPosting.create({
         data: {
-          ...cleanData,
+          ...data,
           salaryMin: data.salaryMin ? Number(data.salaryMin) : null,
           salaryMax: data.salaryMax ? Number(data.salaryMax) : null,
           headcount: data.headcount ? Number(data.headcount) : 1,
           deadline: data.deadline ? new Date(data.deadline) : null,
           status: data.status ?? 'OPEN',
+          isFeatured: data.isFeatured ?? false,
         },
+      });
+
+      // Sinh public link ngay sau khi tạo
+      const publicLink = `${this.frontendUrl}/jobs/${job.id}`;
+      return await (this.prisma as any).jobPosting.update({
+        where: { id: job.id },
+        data: { publicLink },
       });
     } catch (error) {
       console.error('Error creating job:', error);
@@ -123,20 +128,45 @@ export class JobsService {
   async update(id: string, data: any) {
     await this.findOne(id);
     try {
-      const { isFeatured, ...cleanData } = data; // Strip isFeatured
       return await (this.prisma as any).jobPosting.update({
         where: { id },
         data: {
-          ...cleanData,
-          salaryMin: cleanData.salaryMin ? Number(cleanData.salaryMin) : undefined,
-          salaryMax: cleanData.salaryMax ? Number(cleanData.salaryMax) : undefined,
-          headcount: cleanData.headcount ? Number(cleanData.headcount) : undefined,
-          deadline: cleanData.deadline ? new Date(cleanData.deadline) : undefined,
+          ...data,
+          salaryMin: data.salaryMin !== undefined ? (data.salaryMin ? Number(data.salaryMin) : null) : undefined,
+          salaryMax: data.salaryMax !== undefined ? (data.salaryMax ? Number(data.salaryMax) : null) : undefined,
+          headcount: data.headcount !== undefined ? (data.headcount ? Number(data.headcount) : 1) : undefined,
+          deadline: data.deadline !== undefined ? (data.deadline ? new Date(data.deadline) : null) : undefined,
         },
       });
     } catch (error) {
       console.error('Error updating job:', error);
       throw new InternalServerErrorException(`Không thể cập nhật tin tuyển dụng: ${(error as any)?.message}`);
+    }
+  }
+
+  /**
+   * Kiểm tra và đóng job nếu đã đủ người hoặc hết hạn
+   */
+  async checkAndCloseJob(id: string) {
+    const job = await (this.prisma as any).jobPosting.findUnique({
+      where: { id },
+      include: {
+        applications: {
+          where: { offer: { status: 'ACCEPTED' } }
+        }
+      }
+    });
+
+    if (!job) return;
+
+    const hiredCount = job.applications?.length || 0;
+    const isExpired = job.deadline && new Date(job.deadline) < new Date();
+
+    if (hiredCount >= job.headcount || isExpired) {
+      await (this.prisma as any).jobPosting.update({
+        where: { id },
+        data: { status: 'CLOSED' }
+      });
     }
   }
 

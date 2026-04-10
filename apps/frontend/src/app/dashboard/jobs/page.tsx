@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Edit2, Eye, Trash2, Filter, Loader2, Save, Star } from 'lucide-react';
+import { Plus, Search, Edit2, Eye, Trash2, Filter, Loader2, Save, Star, Copy, ExternalLink, Calendar as CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -26,6 +26,8 @@ export default function JobsManagementPage() {
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<any>(null);
+  const [filterStatus, setFilterStatus] = useState<string>('ALL');
+  const [filterDept, setFilterDept] = useState<string>('ALL');
   
   // Form State
   const [formData, setFormData] = useState({
@@ -35,7 +37,9 @@ export default function JobsManagementPage() {
     salaryMin: '',
     salaryMax: '',
     headcount: '1',
-    status: 'OPEN'
+    status: 'OPEN',
+    deadline: '',
+    isFeatured: false
   });
 
   const { data: jobs, isLoading } = useQuery<any[]>({
@@ -78,7 +82,17 @@ export default function JobsManagementPage() {
 
   const handleOpenCreate = () => {
     setEditingJob(null);
-    setFormData({ title: '', department: '', description: '', salaryMin: '', salaryMax: '', headcount: '1', status: 'OPEN' });
+    setFormData({ 
+      title: '', 
+      department: '', 
+      description: '', 
+      salaryMin: '', 
+      salaryMax: '', 
+      headcount: '1', 
+      status: 'OPEN',
+      deadline: '',
+      isFeatured: false
+    });
     setIsModalOpen(true);
   };
 
@@ -91,7 +105,9 @@ export default function JobsManagementPage() {
       salaryMin: job.salaryMin?.toString() || '',
       salaryMax: job.salaryMax?.toString() || '',
       headcount: job.headcount?.toString() || '1',
-      status: job.status
+      status: job.status,
+      deadline: job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : '',
+      isFeatured: job.isFeatured || false
     });
     setIsModalOpen(true);
   };
@@ -112,10 +128,20 @@ export default function JobsManagementPage() {
     }
   };
 
-  const filteredJobs = jobs?.filter(job => 
-    job.title.toLowerCase().includes(search.toLowerCase()) || 
-    job.department.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredJobs = jobs?.filter(job => {
+    const matchesSearch = job.title.toLowerCase().includes(search.toLowerCase()) || 
+                         job.department.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = filterStatus === 'ALL' || job.status === filterStatus;
+    const matchesDept = filterDept === 'ALL' || job.department === filterDept;
+    return matchesSearch && matchesStatus && matchesDept;
+  });
+
+  const departments = Array.from(new Set(jobs?.map(j => j.department) || []));
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Đã sao chép link ứng tuyển');
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
@@ -144,10 +170,26 @@ export default function JobsManagementPage() {
             className="h-10 pl-10 bg-white border-[#1C1C1C]/5 rounded-xl text-sm focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10"
           />
         </div>
-        <div className="flex items-center gap-2">
-           <Button variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-[#1C1C1C]/60 font-bold text-[10px] uppercase tracking-widest px-4 gap-2">
-             <Filter className="w-3.5 h-3.5" /> Bộ lọc
-           </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+           <select 
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-[#1C1C1C] text-[10px] font-bold uppercase tracking-widest px-3 outline-none focus:ring-1 focus:ring-black/5"
+           >
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="OPEN">Đang tuyển</option>
+              <option value="DRAFT">Bản nháp</option>
+              <option value="CLOSED">Đã đóng</option>
+           </select>
+
+           <select 
+              value={filterDept}
+              onChange={(e) => setFilterDept(e.target.value)}
+              className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-[#1C1C1C] text-[10px] font-bold uppercase tracking-widest px-3 outline-none focus:ring-1 focus:ring-black/5"
+           >
+              <option value="ALL">Tất cả phòng ban</option>
+              {departments.map(d => <option key={d} value={d}>{d}</option>)}
+           </select>
         </div>
       </div>
 
@@ -158,11 +200,12 @@ export default function JobsManagementPage() {
             <thead>
               <tr className="border-b border-[#1C1C1C]/5 text-[10px] font-bold uppercase tracking-widest">
                 <th className="px-6 py-4">Vị Trí / Phòng Ban</th>
+                <th className="px-6 py-4">Link công khai</th>
                 <th className="px-6 py-4">Trạng Thái</th>
-                <th className="px-6 py-4">Nổi bật</th>
-                <th className="px-6 py-4">Chỉ Tiêu Tuyển</th>
+                <th className="px-6 py-4">Tin nổi bật</th>
+                <th className="px-6 py-4">Hạn chót</th>
+                <th className="px-6 py-4">Chỉ Tiêu</th>
                 <th className="px-6 py-4">Ứng Viên</th>
-                <th className="px-6 py-4">Ngày Đăng</th>
                 <th className="px-6 py-4 text-right">Thao Tác</th>
               </tr>
             </thead>
@@ -183,12 +226,24 @@ export default function JobsManagementPage() {
                       <div className="text-xs text-[#1C1C1C]/40 font-medium">{job.department}</div>
                     </td>
                     <td className="px-6 py-4">
+                       {job.publicLink ? (
+                         <div className="flex items-center gap-2">
+                           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyToClipboard(job.publicLink)}>
+                              <Copy className="w-3 h-3" />
+                           </Button>
+                           <a href={job.publicLink} target="_blank" rel="noreferrer" className="text-blue-500 hover:underline text-[10px] font-bold truncate max-w-[100px]">
+                             Xem link
+                           </a>
+                         </div>
+                       ) : <span className="text-[10px] opacity-20 italic">Chưa có link</span>}
+                    </td>
+                    <td className="px-6 py-4">
                       <div className={cn(
                         "inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider",
-                        job.status === 'OPEN' ? "bg-[#E3F5FF] text-[#1C1C1C]" : "bg-gray-100 text-gray-500"
+                        job.status === 'OPEN' ? "bg-green-50 text-green-700" : (job.status === 'CLOSED' ? "bg-red-50 text-red-700" : "bg-gray-100 text-gray-500")
                       )}>
-                         <div className={cn("w-1.5 h-1.5 rounded-full", job.status === 'OPEN' ? "bg-[#1C1C1C] animate-pulse" : "bg-gray-400")} /> 
-                         {job.status === 'OPEN' ? 'Đang tuyển' : job.status}
+                         <div className={cn("w-1.5 h-1.5 rounded-full", job.status === 'OPEN' ? "bg-green-500" : "bg-gray-400")} /> 
+                         {job.status === 'OPEN' ? 'Đang tuyển' : (job.status === 'CLOSED' ? 'Đã đóng' : 'Bản nháp')}
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -200,10 +255,14 @@ export default function JobsManagementPage() {
                           "h-8 w-8 rounded-full transition-all",
                           job.isFeatured ? "text-yellow-500 bg-yellow-50" : "text-[#1C1C1C]/10 hover:text-yellow-500 hover:bg-yellow-50/50"
                         )}
-                        title={job.isFeatured ? "Gỡ khỏi tin nổi bật" : "Đánh dấu tin nổi bật"}
                       >
                         <Star className={cn("w-4 h-4", job.isFeatured ? "fill-yellow-500" : "")} />
                       </Button>
+                    </td>
+                    <td className="px-6 py-4">
+                       <span className={cn("text-[10px] font-bold", job.deadline && new Date(job.deadline) < new Date() ? "text-red-500" : "text-[#1C1C1C]/40")}>
+                         {job.deadline ? new Date(job.deadline).toLocaleDateString('vi-VN') : '---'}
+                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1">
@@ -211,27 +270,13 @@ export default function JobsManagementPage() {
                           <span className="font-bold text-sm text-[#1C1C1C]">
                             {job.hiredCount || 0}/{job.headcount}
                           </span>
-                          <span className="text-[10px] text-[#1C1C1C]/40 uppercase font-bold">Hired</span>
-                        </div>
-                        <div className="w-24 h-1.5 bg-[#F7F9FB] rounded-full overflow-hidden border border-[#1C1C1C]/5">
-                          <div 
-                            className={cn(
-                              "h-full transition-all duration-1000",
-                              (job.hiredCount || 0) >= job.headcount ? "bg-[#BAEDBD]" : "bg-[#1C1C1C]/20"
-                            )}
-                            style={{ width: `${Math.min(100, ((job.hiredCount || 0) / job.headcount) * 100)}%` }}
-                          />
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm text-[#1C1C1C]">{job._count?.applications || 0}</span>
-                        <span className="text-[10px] text-[#1C1C1C]/40 uppercase font-bold">Hồ sơ</span>
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-xs font-medium text-[#1C1C1C]/60">{new Date(job.createdAt).toLocaleDateString('vi-VN')}</div>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -316,7 +361,7 @@ export default function JobsManagementPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="salaryMin" className="text-xs font-bold uppercase opacity-40">Lương Min ($)</Label>
                   <Input 
@@ -337,11 +382,24 @@ export default function JobsManagementPage() {
                     onChange={(e) => setFormData({ ...formData, salaryMax: e.target.value })}
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="status" className="text-xs font-bold uppercase opacity-40">Trạng thái</Label>
+                  <Label htmlFor="deadline" className="text-xs font-bold uppercase opacity-40">Hạn chót ứng tuyển</Label>
+                  <Input 
+                    id="deadline" 
+                    type="date" 
+                    className="rounded-xl"
+                    value={formData.deadline}
+                    onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="status" className="text-xs font-bold uppercase opacity-40">Trạng thái tin</Label>
                   <select
                     id="status"
-                    className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none"
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   >
@@ -350,6 +408,17 @@ export default function JobsManagementPage() {
                     <option value="CLOSED">Đã đóng (Closed)</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="flex items-center gap-3 p-3 bg-[#F7F9FB] rounded-xl border border-black/5">
+                <input 
+                  type="checkbox" 
+                  id="isFeatured"
+                  className="w-4 h-4"
+                  checked={formData.isFeatured}
+                  onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+                />
+                <Label htmlFor="isFeatured" className="text-xs font-bold cursor-pointer">Đánh dấu là Tin Tuyển Dụng Nổi Bật</Label>
               </div>
             </div>
             <DialogFooter>

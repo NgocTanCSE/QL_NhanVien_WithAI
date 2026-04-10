@@ -18,9 +18,10 @@ export class ReportsService {
       jobId: job.id,
       jobTitle: job.title,
       newCount: job.applications.filter((a) => a.status === 'NEW').length,
-      reviewingCount: job.applications.filter((a) => a.status === 'REVIEWING').length,
+      screeningCount: job.applications.filter((a) => a.status === 'SCREENING' || a.status === 'REVIEWING').length,
       interviewCount: job.applications.filter((a) => a.status === 'INTERVIEW').length,
       offerCount: job.applications.filter((a) => a.status === 'OFFER').length,
+      hiredCount: job.applications.filter((a) => a.status === 'HIRED').length,
       rejectedCount: job.applications.filter((a) => a.status === 'REJECTED').length,
       total: job.applications.length,
     }));
@@ -61,13 +62,29 @@ export class ReportsService {
       }),
     ]);
 
-    // Mock trend data for last 6 months (since we might not have old data)
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
-    const trendData = months.map(m => ({
-       name: m,
-       applications: Math.floor(Math.random() * 50) + 10,
-       interviews: Math.floor(Math.random() * 20) + 5
-    }));
+    // Calculate real trend data for last 6 months
+    const trendData = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      const monthName = d.toLocaleString('en-US', { month: 'short' });
+
+      const [monthApps, monthInterviews] = await Promise.all([
+        (this.prisma as any).application.count({
+          where: { appliedAt: { gte: d, lt: nextMonth } }
+        }),
+        (this.prisma as any).interview.count({
+          where: { scheduledAt: { gte: d, lt: nextMonth } }
+        })
+      ]);
+
+      trendData.push({
+        name: monthName,
+        applications: monthApps,
+        interviews: monthInterviews
+      });
+    }
 
     return { 
       totalJobs, 

@@ -23,6 +23,7 @@ model User {
   avatarUrl    String?  @map("avatar_url")
   role         UserRole @default(HR)
   fullName     String?  @map("full_name")
+  isActive     Boolean  @default(true) @map("is_active")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -80,6 +81,7 @@ model JobPosting {
   headcount   Int       @default(1) // Số lượng cần tuyển
   status      JobStatus @default(DRAFT)
   isFeatured  Boolean   @default(false) @map("is_featured")
+  publicLink  String?   @map("public_link")
   deadline    DateTime?
   createdById String    @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")

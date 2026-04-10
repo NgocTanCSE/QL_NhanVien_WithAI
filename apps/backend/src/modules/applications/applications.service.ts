@@ -10,6 +10,7 @@ import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
 import { MailerService } from '../mailer/mailer.service';
 import { AuditService } from '../audit/audit.service';
+import { JobsService } from '../jobs/jobs.service';
 
 
 @Injectable()
@@ -20,6 +21,7 @@ export class ApplicationsService {
     private readonly storage: StorageService,
     private readonly mailer: MailerService,
     private readonly audit: AuditService,
+    private readonly jobs: JobsService,
   ) {}
 
   // Lấy danh sách theo status + RBAC
@@ -60,6 +62,9 @@ export class ApplicationsService {
         },
         job: { select: { id: true, title: true } },
         interviews: { select: { id: true, scheduledAt: true, status: true } },
+        aiAnalysis: true,
+        evaluationScore: true,
+        notes: true,
       },
       orderBy: [{ aiMatchingScore: 'desc' }, { appliedAt: 'desc' }],
     });
@@ -341,31 +346,7 @@ export class ApplicationsService {
     // 2. Nếu Offer được ACCEPTED, kiểm tra headcount
     if (status === 'ACCEPTED') {
       const jobId = offer.application.jobId;
-      const job = offer.application.job;
-
-      // Đếm số lượng offer đã được chấp nhận của Job này
-      const acceptedCount = await (this.prisma as any).offer.count({
-        where: {
-          status: 'ACCEPTED',
-          application: { jobId }
-        }
-      });
-
-      // Nếu đủ người -> Đóng Job
-      if (acceptedCount >= job.headcount) {
-        await (this.prisma as any).jobPosting.update({
-          where: { id: jobId },
-          data: { status: 'CLOSED' }
-        });
-        
-        await this.audit.log({
-          userId: 'system',
-          action: 'AUTO_CLOSE_JOB',
-          entity: 'JobPosting',
-          entityId: jobId,
-          details: { reason: 'Headcount reached', count: acceptedCount }
-        });
-      }
+      await this.jobs.checkAndCloseJob(jobId);
     }
 
     return offer;

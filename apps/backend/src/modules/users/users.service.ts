@@ -7,15 +7,42 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   findAll() {
-    return this.prisma.user.findMany({ select: { id: true, email: true, role: true, createdAt: true } });
+    return (this.prisma as any).user.findMany({ 
+      select: { 
+        id: true, 
+        email: true, 
+        role: true, 
+        fullName: true, 
+        isActive: true, 
+        createdAt: true 
+      } 
+    });
   }
 
-  async create(data: { email: string; password: string; role: 'ADMIN' | 'HR' | 'INTERVIEWER' }) {
+  findOne(id: string) {
+    return (this.prisma as any).user.findUnique({ where: { id } });
+  }
+
+  async update(id: string, data: { role?: any; isActive?: boolean; fullName?: string }) {
+    return (this.prisma as any).user.update({
+      where: { id },
+      data
+    });
+  }
+
+  async create(data: { email: string; password: string; role: any; fullName?: string }) {
     const passwordHash = await bcrypt.hash(data.password, 10);
-    return this.prisma.user.create({ data: { email: data.email, passwordHash, role: data.role } });
+    return (this.prisma as any).user.create({ 
+      data: { 
+        email: data.email, 
+        passwordHash, 
+        role: data.role,
+        fullName: data.fullName
+      } 
+    });
   }
 
   remove(id: string) {
-    return this.prisma.user.delete({ where: { id } });
+    return (this.prisma as any).user.delete({ where: { id } });
   }
 }

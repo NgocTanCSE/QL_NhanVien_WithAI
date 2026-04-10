@@ -30,9 +30,25 @@ interface CandidateCardProps {
   date: string;
   isDragging?: boolean;
   cvUrl?: string;
+  initialNotes?: string;
+  initialStatus?: string;
+  initialEvaluationScore?: number;
+  aiAnalysis?: any;
 }
 
-export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl: propCvUrl }: CandidateCardProps) {
+export function CandidateCard({ 
+  id, 
+  name, 
+  email, 
+  score, 
+  date, 
+  isDragging, 
+  cvUrl: propCvUrl,
+  initialNotes,
+  initialStatus,
+  initialEvaluationScore,
+  aiAnalysis
+}: CandidateCardProps) {
   const {
     attributes,
     listeners,
@@ -150,6 +166,10 @@ export function CandidateCard({ id, name, email, score, date, isDragging, cvUrl:
                   email={email}
                   score={score}
                   cvUrl={cvUrl}
+                  initialNotes={initialNotes}
+                  initialStatus={initialStatus}
+                  initialEvaluationScore={initialEvaluationScore}
+                  aiAnalysis={aiAnalysis}
                 />
               </DialogContent>
             </Dialog>

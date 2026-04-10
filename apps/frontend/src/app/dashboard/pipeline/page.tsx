@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { CandidateCard } from '@/components/pipeline/candidate-card';
 import { toast } from 'sonner';
-import { Loader2, Search, Filter, Plus, Briefcase, ChevronDown, Zap } from 'lucide-react';
+import { Loader2, Search, Filter, Plus, Briefcase, ChevronDown, Zap, Calendar as CalendarIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +29,7 @@ export default function PipelinePage() {
   const [search, setSearch] = useState('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('NEW');
+  const [dateFilter, setDateFilter] = useState('');
 
   // Fetch Jobs
   const { data: jobs } = useQuery<any[]>({
@@ -69,10 +70,12 @@ export default function PipelinePage() {
     return null; // Layout guard redirects
   }
 
-  const filteredApps = applications?.filter(app => 
-    app.candidate.fullName.toLowerCase().includes(search.toLowerCase()) ||
-    app.candidate.email.toLowerCase().includes(search.toLowerCase())
-  ) || [];
+  const filteredApps = applications?.filter(app => {
+    const matchesSearch = app.candidate.fullName.toLowerCase().includes(search.toLowerCase()) ||
+                         app.candidate.email.toLowerCase().includes(search.toLowerCase());
+    const matchesDate = !dateFilter || (app.appliedAt && app.appliedAt.startsWith(dateFilter));
+    return matchesSearch && matchesDate;
+  }) || [];
 
   const currentJob = jobs?.find(j => j.id === selectedJobId);
 
@@ -103,6 +106,16 @@ export default function PipelinePage() {
             </div>
 
             <div className="relative">
+               <Input 
+                 type="date"
+                 value={dateFilter}
+                 onChange={(e) => setDateFilter(e.target.value)}
+                 className="h-10 pl-10 bg-white border border-[#1C1C1C]/10 text-xs font-bold rounded-2xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10 w-44" 
+               />
+               <CalendarIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
+            </div>
+
+            <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
               <Input 
                 value={search}
@@ -111,10 +124,6 @@ export default function PipelinePage() {
                 className="w-56 h-10 pl-10 bg-white border-[#1C1C1C]/10 text-xs font-semibold rounded-2xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10" 
               />
             </div>
-
-            <Button variant="outline" className="h-10 border-[#1C1C1C]/10 rounded-2xl text-[11px] font-bold uppercase tracking-wider gap-2 px-5 hover:bg-[#1C1C1C]/5" onClick={() => toast.info('Bộ lọc nâng cao sẽ sớm ra mắt')}>
-               <Filter className="w-3.5 h-3.5 text-[#1C1C1C]/40" /> Lọc Nâng Cao
-            </Button>
             
             <Button className="h-10 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-2xl text-[11px] font-bold uppercase tracking-wider gap-2 px-5 shadow-lg shadow-black/5 active:scale-95 transition-all">
                <Plus className="w-4 h-4" /> Thêm Ứng Viên
@@ -155,6 +164,10 @@ export default function PipelinePage() {
                       score={app.aiMatchingScore || 0}
                       date={app.appliedAt || app.createdAt}
                       cvUrl={app.candidate.cvUrl}
+                      initialNotes={app.notes}
+                      initialStatus={app.status}
+                      initialEvaluationScore={app.evaluationScore}
+                      aiAnalysis={app.aiAnalysis}
                     />
                   ))}
                   <button className="h-full min-h-[160px] border-2 border-dashed border-[#1C1C1C]/5 rounded-[24px] flex flex-col items-center justify-center gap-2 hover:border-[#1C1C1C]/10 hover:bg-[#1C1C1C]/5 group mt-1 transition-all">
