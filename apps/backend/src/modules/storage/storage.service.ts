@@ -4,6 +4,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { extname } from 'path';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
+import * as https from 'https';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -77,11 +78,65 @@ export class StorageService implements OnModuleInit {
          return await fn();
        } catch (e) {
          if (i === attempts - 1) throw e;
-         this.logger.warn(`Lỗi upload (lần ${i+1}/${attempts}), đang thử lại...`, e.message);
+         this.logger.warn(`Lỗi thao tác (lần ${i+1}/${attempts}), đang thử lại...`, e.message);
          await new Promise(resolve => setTimeout(resolve, 1000));
        }
     }
-    throw new Error('Đã hết lượt thử lại upload');
+    throw new Error('Đã hết lượt thử lại');
+  }
+
+  /**
+   * Helper để tải file từ URL về Buffer
+   */
+  private async downloadFile(url: string): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      https.get(url, (res) => {
+        if (res.statusCode !== 200) {
+          reject(new Error(`Failed to download file: ${res.statusCode}`));
+          return;
+        }
+        const data: any[] = [];
+        res.on('data', (chunk) => data.push(chunk));
+        res.on('end', () => resolve(Buffer.concat(data)));
+        res.on('error', (err) => reject(err));
+      }).on('error', (err) => reject(err));
+    });
+  }
+
+  /**
+   * Di chuyển file từ nguồn bất kỳ (Supabase hoặc Cloudinary Raw) sang Cloudinary Auto
+   */
+  async migrateToCloudinary(url: string): Promise<string | null> {
+    if (!this.cloudinary) return null;
+
+    try {
+      this.logger.log(`🔄 Đang di chuyển tệp: ${url.slice(0, 50)}...`);
+      const buffer = await this.downloadFile(url);
+      
+      return new Promise((resolve, reject) => {
+        const uploadStream = this.cloudinary.uploader.upload_stream(
+          {
+            folder: 'visionary_cvs',
+            resource_type: 'auto',
+            access_mode: 'public',
+            public_id: `migrated_${Date.now()}_${randomUUID().slice(0, 4)}`,
+          },
+          (error: any, result: any) => {
+            if (error) {
+              this.logger.error('Migration upload failed', error);
+              reject(error);
+            } else {
+              this.logger.log(`✅ Di chuyển thành công: ${result.secure_url}`);
+              resolve(result.secure_url);
+            }
+          }
+        );
+        uploadStream.end(buffer);
+      });
+    } catch (err) {
+      this.logger.error(`❌ Di chuyển thất bại cho ${url}: ${err.message}`);
+      return null;
+    }
   }
 
   /**
@@ -151,7 +206,7 @@ export class StorageService implements OnModuleInit {
             access_mode: 'public',
             public_id: `buf_${Date.now()}_${randomUUID().slice(0, 4)}`,
           },
-          (error, result) => {
+          (error: any, result: any) => {
             if (error) {
               this.logger.error('Cloudinary buffer upload failed', error);
               // Nếu lỗi Cloudinary, thử sang Supabase
@@ -187,7 +242,7 @@ export class StorageService implements OnModuleInit {
     });
   }
 
-  /** Lấy public URL từ filename & Tự động sửa lỗi nếu là link raw cũ */
+  /** Lấy public URL từ filename */
   getPublicUrl(filename: string): string {
     if (!filename) return '';
     
@@ -196,14 +251,8 @@ export class StorageService implements OnModuleInit {
       url = this.publicUrl ? `${this.publicUrl}/${filename}` : filename;
     }
 
-    // TỰ ĐỘNG SỬA TRÊN FLY (AUTOMATIC REPAIR)
-    if (url.includes('cloudinary.com') && url.includes('/raw/upload/')) {
-      return url
-        .replace('/raw/upload/', '/image/upload/')
-        .replace(/\?.*$/, '')
-        + (url.toLowerCase().endsWith('.pdf') ? '' : '.pdf');
-    }
-
+    // NGỪNG VIỆC SỬA LỖI TRONG KHI CHẠY (ON-THE-FLY REPAIR) VÌ GÂY RA LỖI 401
+    // Việc sửa lỗi sẽ được thực hiện triệt để thông qua syncAllFiles (Migration)
     return url;
   }
 
@@ -212,7 +261,8 @@ export class StorageService implements OnModuleInit {
     const publicUrl = this.getPublicUrl(filename);
     
     // Nếu là link Cloudinary, thêm flag fl_attachment để ép tải về
-    if (publicUrl.includes('cloudinary.com')) {
+    // Lưu ý: Chỉ thêm nếu link chưa có tham số query để tránh làm hỏng signed URLs
+    if (publicUrl.includes('cloudinary.com') && !publicUrl.includes('?')) {
       return publicUrl.replace('/upload/', '/upload/fl_attachment/');
     }
     
@@ -220,62 +270,75 @@ export class StorageService implements OnModuleInit {
   }
 
   /**
-   * Đồng bộ & Sửa lỗi toàn bộ các tệp tin (CV, Offer, Payslip) trong Database
+   * Đồng bộ & Chuyển đổi toàn bộ các tệp tin sang định dạng tối ưu trên Cloudinary
    */
   async syncAllFiles() {
-    this.logger.log('🚀 Bắt đầu tiến trình đồng bộ & sửa lỗi toàn bộ File URLs...');
+    this.logger.log('🚀 Bắt đầu tiến trình DI CHUYỂN & tối ưu hóa toàn bộ File URLs...');
     
     let totalScanned = 0;
-    let repairedCloudinary = 0;
-    let failed = 0;
+    let migrated = 0;
+    let skipped = 0;
 
-    const repairUrl = (url: string) => {
-      if (url.includes('cloudinary.com') && url.includes('/raw/upload/')) {
-        return url
-          .replace('/raw/upload/', '/image/upload/')
-          .replace(/\?.*$/, '')
-          + (url.toLowerCase().endsWith('.pdf') ? '' : '.pdf');
-      }
-      return null;
+    const needsMigration = (url: string) => {
+      if (!url) return false;
+      // Cần di chuyển nếu tệp đang ở dạng 'raw' trên Cloudinary HOẶC đang ở Supabase
+      const isCloudinaryRaw = url.includes('cloudinary.com') && url.includes('/raw/upload/');
+      const isSupabase = url.includes('supabase.co');
+      return isCloudinaryRaw || isSupabase;
     };
 
-    // 1. Đồng bộ Candidates (CV)
+    // 1. Di chuyển Candidates (CV)
     const candidates = await (this.prisma as any).candidate.findMany({ where: { cvUrl: { not: null } } });
     for (const cand of candidates) {
       totalScanned++;
-      const newUrl = repairUrl(cand.cvUrl);
-      if (newUrl) {
-        await (this.prisma as any).candidate.update({ where: { id: cand.id }, data: { cvUrl: newUrl } });
-        repairedCloudinary++;
+      if (needsMigration(cand.cvUrl)) {
+        const newUrl = await this.migrateToCloudinary(cand.cvUrl);
+        if (newUrl) {
+          await (this.prisma as any).candidate.update({ where: { id: cand.id }, data: { cvUrl: newUrl } });
+          migrated++;
+        }
+      } else {
+        skipped++;
       }
     }
 
-    // 2. Đồng bộ Offers
+    // 2. Di chuyển Offers
     const offers = await (this.prisma as any).offer.findMany({ where: { offerFileUrl: { not: null } } });
     for (const offer of offers) {
       totalScanned++;
-      const newUrl = repairUrl(offer.offerFileUrl);
-      if (newUrl) {
-        await (this.prisma as any).offer.update({ where: { id: offer.id }, data: { offerFileUrl: newUrl } });
-        repairedCloudinary++;
+      if (needsMigration(offer.offerFileUrl)) {
+        const newUrl = await this.migrateToCloudinary(offer.offerFileUrl);
+        if (newUrl) {
+          await (this.prisma as any).offer.update({ where: { id: offer.id }, data: { offerFileUrl: newUrl } });
+          migrated++;
+        }
+      } else {
+        skipped++;
       }
     }
 
-    // 3. Đồng bộ Payslips
+    // 3. Di chuyển Payslips
     const payslips = await (this.prisma as any).payslip.findMany({ where: { fileUrl: { not: null } } });
     for (const slip of payslips) {
       totalScanned++;
-      const newUrl = repairUrl(slip.fileUrl);
-      if (newUrl) {
-        await (this.prisma as any).payslip.update({ where: { id: slip.id }, data: { fileUrl: newUrl } });
-        repairedCloudinary++;
+      if (needsMigration(slip.fileUrl)) {
+        const newUrl = await this.migrateToCloudinary(slip.fileUrl);
+        if (newUrl) {
+          await (this.prisma as any).payslip.update({ where: { id: slip.id }, data: { fileUrl: newUrl } });
+          migrated++;
+        }
+      } else {
+        skipped++;
       }
     }
 
+    this.logger.log(`🏁 Hoàn tất: Đã quét ${totalScanned}, Di chuyển thành công ${migrated}, Bỏ qua ${skipped}.`);
+
     return {
       totalScanned,
-      repairedCloudinary,
-      message: 'Tiến trình đồng bộ toàn bộ tệp tin hoàn tất.'
+      migrated,
+      skipped,
+      message: 'Tiến trình di chuyển & tối ưu hóa toàn bộ tệp tin hoàn tất.'
     };
   }
 }
