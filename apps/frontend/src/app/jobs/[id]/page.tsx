@@ -8,7 +8,7 @@ import api from '@/lib/api';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2, FileText, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -203,16 +203,44 @@ export default function JobDetailPage() {
                   <div className="relative group">
                     <div 
                       className={cn(
-                        "glass border-2 border-dashed border-primary/20 rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:border-primary/40 transition-all cursor-pointer",
-                        cvFile ? "bg-primary/5" : ""
+                        "glass border-2 border-dashed border-primary/20 rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:border-primary/40 transition-all cursor-pointer min-h-[140px]",
+                        cvFile ? "bg-primary/5 border-primary/40" : ""
                       )}
-                      onClick={() => document.getElementById('cv-upload')?.click()}
+                      onClick={() => !cvFile && document.getElementById('cv-upload')?.click()}
                     >
-                      <UploadCloud className={cn("w-8 h-8 text-primary transition-transform", !cvFile && "animate-bounce")} />
-                      <p className="text-xs font-bold text-primary italic">
-                        {cvFile ? cvFile.name : 'Nhấn để chọn file CV của bạn'}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Hỗ trợ định dạng PDF, tối đa 5MB</p>
+                      {cvFile ? (
+                        <div className="flex items-center gap-3 p-4 bg-white/50 dark:bg-white/5 rounded-2xl border border-primary/10 w-full animate-in zoom-in-95 duration-300">
+                          <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center shrink-0">
+                            <FileText className="w-6 h-6 text-red-500" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold truncate text-[#1C1C1C] dark:text-white">{cvFile.name}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
+                              {(cvFile.size / 1024 / 1024).toFixed(2)} MB • PDF Ready
+                            </p>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 rounded-full hover:bg-red-500/10 hover:text-red-500"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCvFile(null);
+                            }}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-1 transition-transform group-hover:scale-110">
+                            <UploadCloud className="w-6 h-6 text-primary" />
+                          </div>
+                          <p className="text-sm font-bold text-primary italic">Nhấn để chọn file CV của bạn</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Hỗ trợ định dạng PDF, tối đa 5MB</p>
+                        </>
+                      )}
                     </div>
                     <input 
                       id="cv-upload" 
