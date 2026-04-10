@@ -123,11 +123,14 @@ export class StorageService implements OnModuleInit {
 
   /**
    * Tải tệp từ URL về Buffer (Hỗ trợ cả HTTP và HTTPS)
+   * Bổ sung { rejectUnauthorized: false } để tránh lỗi chứng chỉ SSL trên Cloud
    */
   async downloadURLToBuffer(url: string): Promise<Buffer> {
     const protocol = url.startsWith('https') ? https : http;
+    const options = url.startsWith('https') ? { rejectUnauthorized: false } : {};
+    
     return new Promise((resolve, reject) => {
-      protocol.get(url, (res) => {
+      protocol.get(url, options, (res) => {
         if (res.statusCode === 301 || res.statusCode === 302) {
           const redirectUrl = res.headers.location;
           if (redirectUrl) return this.downloadURLToBuffer(redirectUrl).then(resolve).catch(reject);
