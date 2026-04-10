@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '@/lib/api';
+import api, { getBaseURL } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { 
@@ -147,18 +147,31 @@ export function CandidateDetailContent({
               </div>
             </div>
           </div>
-          <select 
-            value={status}
-            onChange={(e) => updateStatusMutation.mutate(e.target.value)}
-            className="h-10 px-4 rounded-xl border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#121212] text-[9px] font-black uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm cursor-pointer"
-          >
-            <option value="NEW">Mới</option>
-            <option value="SCREENING">Sàng lọc</option>
-            <option value="INTERVIEW">Phỏng vấn</option>
-            <option value="OFFER">Offer</option>
-            <option value="HIRED">Đã tuyển</option>
-            <option value="REJECTED">Từ chối</option>
-          </select>
+          <div className="flex items-center gap-3">
+            {cvUrl && (
+              <Button
+                asChild
+                variant="outline"
+                className="h-10 px-6 rounded-xl border-[#1C1C1C]/10 bg-white text-[9px] font-black uppercase tracking-widest gap-2 hover:bg-gray-50 transition-all"
+              >
+                <a href={`${getBaseURL()}/candidates/${id}/download-cv`} target="_blank" rel="noreferrer">
+                  <FileText className="w-3.5 h-3.5" /> Tải CV
+                </a>
+              </Button>
+            )}
+            <select 
+              value={status}
+              onChange={(e) => updateStatusMutation.mutate(e.target.value)}
+              className="h-10 px-4 rounded-xl border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#121212] text-[9px] font-black uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm cursor-pointer"
+            >
+              <option value="NEW">Mới</option>
+              <option value="SCREENING">Sàng lọc</option>
+              <option value="INTERVIEW">Phỏng vấn</option>
+              <option value="OFFER">Offer</option>
+              <option value="HIRED">Đã tuyển</option>
+              <option value="REJECTED">Từ chối</option>
+            </select>
+          </div>
         </div>
       </div>
 

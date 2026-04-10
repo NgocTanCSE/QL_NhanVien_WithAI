@@ -9,7 +9,7 @@ const getCookie = (name: string) => {
   return null;
 };
 
-const getBaseURL = () => {
+export const getBaseURL = () => {
   if (typeof window !== 'undefined') {
     // 1. Ưu tiên biến môi trường chính thức
     if (process.env.NEXT_PUBLIC_API_URL) {

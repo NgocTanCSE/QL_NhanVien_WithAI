@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MailerService } from '../mailer/mailer.service';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class CandidatesService {
@@ -10,17 +11,18 @@ export class CandidatesService {
     private readonly prisma: PrismaService,
     private readonly mailer: MailerService,
     private readonly config: ConfigService,
+    private readonly storage: StorageService,
   ) {}
 
   findAll(isBlacklisted?: boolean) {
-    return this.prisma.candidate.findMany({
+    return (this.prisma as any).candidate.findMany({
       where: isBlacklisted !== undefined ? { isBlacklisted } : undefined,
       orderBy: { createdAt: 'desc' },
     });
   }
 
   findOne(id: string) {
-    return this.prisma.candidate.findUniqueOrThrow({ where: { id } });
+    return (this.prisma as any).candidate.findUniqueOrThrow({ where: { id } });
   }
 
   /**
@@ -98,10 +100,28 @@ export class CandidatesService {
   }
 
   blacklist(id: string, reason: string) {
-    return this.prisma.candidate.update({ where: { id }, data: { isBlacklisted: true, blacklistReason: reason } });
+    return (this.prisma as any).candidate.update({ where: { id }, data: { isBlacklisted: true, blacklistReason: reason } });
   }
 
   unblacklist(id: string) {
-    return this.prisma.candidate.update({ where: { id }, data: { isBlacklisted: false, blacklistReason: null } });
+    return (this.prisma as any).candidate.update({ where: { id }, data: { isBlacklisted: false, blacklistReason: null } });
+  }
+
+  /**
+   * Lấy đường dẫn tải xuống CV (Ép tải về)
+   */
+  async getDownloadCvUrl(id: string) {
+    const candidate = await (this.prisma as any).candidate.findUnique({
+      where: { id },
+      select: { cvUrl: true }
+    });
+
+    if (!candidate || !candidate.cvUrl) {
+      throw new NotFoundException('Không tìm thấy CV cho ứng viên này.');
+    }
+
+    return {
+      downloadUrl: this.storage.getDownloadUrl(candidate.cvUrl)
+    };
   }
 }

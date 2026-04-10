@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Param, Body, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, UseGuards, Query, Res } from '@nestjs/common';
+import * as express from 'express';
 import { AuthGuard } from '@nestjs/passport';
 import { CandidatesService } from './candidates.service';
 
@@ -48,5 +49,12 @@ export class CandidatesController {
   @Put(':id/unblacklist')
   unblacklist(@Param('id') id: string) {
     return this.candidatesService.unblacklist(id);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Get(':id/download-cv')
+  async getDownloadCvUrl(@Param('id') id: string, @Res() res: express.Response) {
+    const { downloadUrl } = await this.candidatesService.getDownloadCvUrl(id);
+    return res.redirect(downloadUrl);
   }
 }

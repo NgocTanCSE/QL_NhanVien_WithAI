@@ -1,4 +1,4 @@
-import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, Logger, InternalServerErrorException, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { extname } from 'path';
@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
-export class StorageService {
+export class StorageService implements OnModuleInit {
   private readonly logger = new Logger(StorageService.name);
   private readonly supabase: SupabaseClient | null = null;
   private readonly cloudinary: any = null;
@@ -56,6 +56,16 @@ export class StorageService {
     if (!this.supabase && !this.cloudinary) {
       this.logger.error('❌ Storage: No storage provider configured! (Supabase or Cloudinary required)');
     }
+  }
+
+  async onModuleInit() {
+    // Tự động quét và đồng bộ CV khi khởi động (Background task)
+    // Dùng setTimeout để không chặn quá trình khởi động của App
+    setTimeout(() => {
+      this.syncAllFiles().catch(err => {
+        this.logger.error('❌ Lỗi trong quá trình tự động đồng bộ CV tại Startup:', err.message);
+      });
+    }, 5000); // Đợi 5s sau khi module init thành công
   }
 
   /**
@@ -177,10 +187,36 @@ export class StorageService {
     });
   }
 
-  /** Lấy public URL từ filename */
+  /** Lấy public URL từ filename & Tự động sửa lỗi nếu là link raw cũ */
   getPublicUrl(filename: string): string {
-    if (!this.publicUrl) return filename;
-    return `${this.publicUrl}/${filename}`;
+    if (!filename) return '';
+    
+    let url = filename;
+    if (!url.startsWith('http')) {
+      url = this.publicUrl ? `${this.publicUrl}/${filename}` : filename;
+    }
+
+    // TỰ ĐỘNG SỬA TRÊN FLY (AUTOMATIC REPAIR)
+    if (url.includes('cloudinary.com') && url.includes('/raw/upload/')) {
+      return url
+        .replace('/raw/upload/', '/image/upload/')
+        .replace(/\?.*$/, '')
+        + (url.toLowerCase().endsWith('.pdf') ? '' : '.pdf');
+    }
+
+    return url;
+  }
+
+  /** Lấy URL tải xuống (Ép trình duyệt tải về thay vì mở xem) */
+  getDownloadUrl(filename: string): string {
+    const publicUrl = this.getPublicUrl(filename);
+    
+    // Nếu là link Cloudinary, thêm flag fl_attachment để ép tải về
+    if (publicUrl.includes('cloudinary.com')) {
+      return publicUrl.replace('/upload/', '/upload/fl_attachment/');
+    }
+    
+    return publicUrl;
   }
 
   /**

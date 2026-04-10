@@ -216,12 +216,12 @@ export function CandidateCard({
                       />
                       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
                          <a 
-                           href={cvUrl} 
+                           href={`${getApiUrl()}/candidates/${id}/download-cv`} 
                            target="_blank" 
                            rel="noreferrer"
-                           className="px-4 py-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-widest rounded-full hover:bg-black transition-colors"
+                           className="px-5 py-2.5 bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-indigo-600 transition-all shadow-lg flex items-center gap-2"
                          >
-                           Tải file / Xem link gốc
+                           <FileText className="w-3.5 h-3.5" /> Tải CV về máy
                          </a>
                       </div>
                     </div>
