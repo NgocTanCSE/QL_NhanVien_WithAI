@@ -85,6 +85,7 @@ export class StorageService {
         const result = await this.cloudinary.uploader.upload(filePath, {
           folder: 'visionary_cvs',
           resource_type: 'auto',
+          access_mode: 'public', // Ép định dạng công khai để iframe có thể đọc được
           public_id: `cv_${Date.now()}_${randomUUID().slice(0, 4)}`,
         });
         if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
@@ -133,6 +134,7 @@ export class StorageService {
           {
             folder: 'visionary_cvs',
             resource_type: 'auto',
+            access_mode: 'public', // Thêm quyền truy cập công khai cho buffer
             public_id: `buf_${Date.now()}_${randomUUID().slice(0, 4)}`,
           },
           (error, result) => {
