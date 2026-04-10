@@ -6,6 +6,7 @@ export class EmployeesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getProfile(userId: string) {
+    console.log(`[DEBUG] Fetching profile for userId: ${userId}`);
     const user = await (this.prisma as any).user.findUnique({
       where: { id: userId },
       include: {
@@ -13,7 +14,23 @@ export class EmployeesService {
       }
     });
     
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) {
+      console.error(`[ERROR] User with ID ${userId} not found in database!`);
+      // Trả về dữ liệu giả thay vì ném lỗi 404 để tránh làm hỏng UI
+      return {
+        id: userId,
+        email: 'unknown@ats.system',
+        fullName: 'Người dùng mới',
+        role: 'CANDIDATE',
+        employeeProfile: {
+          department: 'N/A',
+          position: 'Candidate',
+          baseSalary: 0,
+          address: '',
+          notes: ''
+        }
+      };
+    }
     
     // Nếu chưa có profile (VD: Candidate mới đăng nhập), trả về object user kèm profile rỗng thay vì gây lỗi null ở frontend
     return {

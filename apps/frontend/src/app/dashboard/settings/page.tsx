@@ -20,7 +20,8 @@ import {
   MoreVertical,
   ShieldAlert,
   Trash2,
-  RefreshCcw
+  RefreshCcw,
+  UserCheck
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
@@ -35,7 +36,7 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'profile' | 'admin'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'admin' | 'notifications' | 'security'>('profile');
   const isAdmin = authUser?.role === 'ADMIN';
 
   const { data: users, refetch: refetchUsers } = useQuery<any[]>({
@@ -47,12 +48,13 @@ export default function SettingsPage() {
     enabled: isAdmin && activeTab === 'admin'
   });
   
-  const { data: profile, isLoading } = useQuery<any>({
+  const { data: profile, isLoading, error, refetch: refetchProfile } = useQuery<any>({
     queryKey: ['my-profile'],
     queryFn: async () => {
       const res = await api.get('/employees/profile');
       return res.data;
-    }
+    },
+    retry: 1
   });
 
   const [formData, setFormData] = useState<any>(null);
@@ -73,7 +75,7 @@ export default function SettingsPage() {
   const handleUpdateUser = async (userId: string, data: any) => {
     try {
       await api.put(`/users/${userId}`, data);
-      toast.success('Updated user successfully');
+      toast.success(t('users.edit_role') + ': OK');
       refetchUsers();
     } catch (err) {
       toast.error('Failed to update user');
@@ -84,9 +86,11 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-4xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C] dark:text-white">{t('settings.title')}</h2>
-        <p className="text-sm text-[#1C1C1C]/40 dark:text-white/40 mt-1">{t('settings.desc')}</p>
+      <div className="flex justify-between items-end">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C] dark:text-white">{t('settings.title')}</h2>
+          <p className="text-sm text-[#1C1C1C]/40 dark:text-white/40 mt-1">{t('settings.desc')}</p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -96,30 +100,44 @@ export default function SettingsPage() {
             onClick={() => setActiveTab('profile')}
             className={cn(
               "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-left",
-              activeTab === 'profile' ? "bg-[#1C1C1C] dark:bg-white text-white dark:text-black" : "text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
+              activeTab === 'profile' ? "bg-[#1C1C1C] dark:bg-white text-white dark:text-black shadow-lg shadow-black/10 dark:shadow-white/5" : "text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
             )}
           >
             <User className="w-4 h-4" /> {t('settings.tab.profile')}
           </button>
           
+          <button 
+            onClick={() => setActiveTab('notifications')}
+            className={cn(
+              "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-left",
+              activeTab === 'notifications' ? "bg-[#1C1C1C] dark:bg-white text-white dark:text-black shadow-lg shadow-black/10 dark:shadow-white/5" : "text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
+            )}
+          >
+            <Bell className="w-4 h-4" /> {t('settings.tab.notifications')}
+          </button>
+
+          <button 
+            onClick={() => setActiveTab('security')}
+            className={cn(
+              "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-left",
+              activeTab === 'security' ? "bg-[#1C1C1C] dark:bg-white text-white dark:text-black shadow-lg shadow-black/10 dark:shadow-white/5" : "text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
+            )}
+          >
+            <Shield className="w-4 h-4" /> {t('settings.tab.security')}
+          </button>
+
           {isAdmin && (
             <button 
               onClick={() => setActiveTab('admin')}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-left",
-                activeTab === 'admin' ? "bg-[#1C1C1C] dark:bg-white text-white dark:text-black" : "text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
+                activeTab === 'admin' ? "bg-[#1C1C1C] dark:bg-white text-white dark:text-black shadow-lg shadow-black/10 dark:shadow-white/5" : "text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
               )}
             >
-              <ShieldAlert className="w-4 h-4" /> {language === 'vi' ? 'Quản lý người dùng' : 'User Mgmt'}
+              <ShieldAlert className="w-4 h-4" /> {t('settings.tab.admin')}
             </button>
           )}
 
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 text-sm font-bold transition-all text-left">
-            <Bell className="w-4 h-4" /> {t('settings.tab.notifications')}
-          </button>
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[#1C1C1C]/60 dark:text-white/60 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 text-sm font-bold transition-all text-left">
-            <Shield className="w-4 h-4" /> {t('settings.tab.security')}
-          </button>
           <div className="pt-4 px-4">
              <Label className="text-[10px] font-black uppercase tracking-widest text-[#1C1C1C]/30 dark:text-white/30 mb-2 block">{t('settings.tab.language')}</Label>
              <div className="flex gap-2">
@@ -137,8 +155,8 @@ export default function SettingsPage() {
 
         {/* Settings Content */}
         <div className="md:col-span-2 space-y-6">
-          {activeTab === 'profile' ? (
-            <div className="bg-white dark:bg-[#282828] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-6">
+          {activeTab === 'profile' && (
+            <div className="bg-white dark:bg-[#1E1E1E] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-6">
               <div className="flex items-center gap-4 border-b border-[#1C1C1C]/5 dark:border-white/5 pb-6">
                 <div className="w-16 h-16 rounded-3xl bg-[#1C1C1C] dark:bg-white flex items-center justify-center text-2xl font-bold text-white dark:text-black shadow-xl shadow-black/10">
                   {profile?.fullName?.charAt(0) || profile?.email?.charAt(0).toUpperCase()}
@@ -187,12 +205,18 @@ export default function SettingsPage() {
                   <Moon className="w-4 h-4 text-[#1C1C1C]/40 dark:text-white/40" />
                   <span className="text-sm font-medium text-[#1C1C1C]/60 dark:text-white/60">{t('settings.form.darkmode')}</span>
                 </div>
-                <div 
+                <button 
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className={cn("w-10 h-5 rounded-full relative cursor-pointer group transition-colors", theme === 'dark' ? "bg-green-500" : "bg-[#1C1C1C]/5 dark:bg-white/5")}
+                  className={cn(
+                    "w-12 h-6 rounded-full relative transition-all duration-300",
+                    theme === 'dark' ? "bg-green-500 shadow-inner" : "bg-[#1C1C1C]/10 dark:bg-white/10"
+                  )}
                 >
-                  <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all", theme === 'dark' ? "left-[22px]" : "left-0.5")}></div>
-                </div>
+                  <div className={cn(
+                    "absolute top-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-300",
+                    theme === 'dark' ? "left-7" : "left-1"
+                  )}></div>
+                </button>
               </div>
 
               <div className="pt-4">
@@ -219,67 +243,145 @@ export default function SettingsPage() {
                   {t('settings.form.save')}
                 </Button>
               </div>
+
+              <div className="bg-rose-50 dark:bg-rose-950/20 rounded-3xl p-6 border border-rose-100 dark:border-rose-900/40 flex items-center justify-between mt-8">
+                 <div className="max-w-[70%]">
+                    <h4 className="text-sm font-bold text-rose-900 dark:text-rose-400">{t('settings.form.delete_account')}</h4>
+                    <p className="text-[10px] leading-relaxed text-rose-700/60 dark:text-rose-500/60 mt-0.5">{t('settings.form.delete_desc')}</p>
+                 </div>
+                 <Button variant="ghost" className="text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/20 font-bold text-xs uppercase tracking-widest">{t('users.disable')}</Button>
+              </div>
             </div>
-          ) : (
-            <div className="bg-white dark:bg-[#282828] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-6 overflow-x-auto">
-               <h3 className="font-bold text-lg mb-4">{language === 'vi' ? 'Danh sách người dùng' : 'User Management'}</h3>
+          )}
+
+          {activeTab === 'notifications' && (
+            <div className="bg-white dark:bg-[#1E1E1E] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-8 animate-in fade-in zoom-in-95">
+               <div>
+                  <h3 className="font-bold text-lg text-[#1C1C1C] dark:text-white">{t('settings.tab.notifications')}</h3>
+                  <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40">{t('settings.desc')}</p>
+               </div>
+               <div className="space-y-4">
+                  {[
+                    { key: 'settings.form.notifications.email', icon: Mail, checked: true },
+                    { key: 'settings.form.notifications.push', icon: Zap, checked: false }
+                  ].map((item) => (
+                    <div key={item.key} className="flex items-center justify-between p-5 bg-[#F7F9FB] dark:bg-white/5 rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5">
+                       <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/5 flex items-center justify-center shadow-sm">
+                            <item.icon className="w-5 h-5 text-[#1C1C1C]/60 dark:text-white/60" />
+                          </div>
+                          <div>
+                            <span className="text-sm font-bold">{t(item.key)}</span>
+                            <p className="text-[10px] opacity-40 font-medium">Auto-sync with dashboard</p>
+                          </div>
+                       </div>
+                       <div className={cn(
+                          "w-10 h-5 rounded-full relative cursor-not-allowed",
+                          item.checked ? "bg-green-500" : "bg-[#1C1C1C]/10 dark:bg-white/10"
+                        )}>
+                          <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all", item.checked ? "left-[22px]" : "left-0.5")}></div>
+                       </div>
+                    </div>
+                  ))}
+               </div>
+            </div>
+          )}
+
+          {activeTab === 'security' && (
+            <div className="bg-white dark:bg-[#1E1E1E] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-8 animate-in fade-in zoom-in-95">
+               <div>
+                  <h3 className="font-bold text-lg text-[#1C1C1C] dark:text-white">{t('settings.tab.security')}</h3>
+                  <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40">Manage your password and active sessions</p>
+               </div>
+               
+               <div className="space-y-6">
+                  <div className="p-6 bg-[#F7F9FB] dark:bg-white/5 rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5">
+                     <div className="flex items-center gap-3 mb-6">
+                        <Lock className="w-4 h-4 text-primary" />
+                        <span className="text-xs font-black uppercase tracking-widest opacity-60">{t('settings.form.security.password')}</span>
+                     </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Input type="password" placeholder="New Password" className="h-12 bg-white dark:bg-white/5 border-none rounded-2xl px-4" />
+                        <Button className="h-12 rounded-2xl bg-[#1C1C1C] dark:bg-white text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-lg shadow-black/10">
+                          {t('settings.form.save')}
+                        </Button>
+                     </div>
+                  </div>
+
+                  <div className="p-6 bg-[#F7F9FB] dark:bg-white/5 rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5">
+                     <div className="flex items-center gap-3 mb-4">
+                        <Globe className="w-4 h-4 text-primary" />
+                        <span className="text-xs font-black uppercase tracking-widest opacity-60">{t('settings.form.security.sessions')}</span>
+                     </div>
+                     <div className="space-y-3">
+                        <div className="flex items-center justify-between text-sm p-3 bg-white dark:bg-white/5 rounded-xl border border-black/5 dark:border-white/5">
+                           <div className="flex items-center gap-3">
+                              <UserCheck className="w-4 h-4 text-green-500" />
+                              <span className="font-bold">Windows • Chrome</span>
+                           </div>
+                           <span className="text-[10px] font-bold opacity-40">Current Session</span>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+          )}
+
+          {activeTab === 'admin' && (
+            <div className="bg-white dark:bg-[#1E1E1E] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-6 overflow-x-auto animate-in fade-in zoom-in-95">
+               <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-bold text-lg text-[#1C1C1C] dark:text-white">{t('settings.tab.admin')}</h3>
+                  <Button variant="outline" size="sm" onClick={() => refetchUsers()} className="rounded-xl h-8 text-[10px] font-black uppercase tracking-widest gap-2">
+                    <RefreshCcw className="w-3 h-3" /> sync
+                  </Button>
+               </div>
                <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-black/5 dark:border-white/5">
-                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest">{language === 'vi' ? 'Người dùng' : 'User'}</th>
-                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest">{language === 'vi' ? 'Vai trò' : 'Role'}</th>
-                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest">{language === 'vi' ? 'Trạng thái' : 'Status'}</th>
-                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest text-right">Thao tác</th>
+                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest">{t('sidebar.users')}</th>
+                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest">Role</th>
+                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest">Status</th>
+                      <th className="pb-4 font-bold opacity-40 uppercase text-[10px] tracking-widest text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/5 dark:divide-white/5">
                     {users?.map((u: any) => (
-                      <tr key={u.id} className="group">
-                        <td className="py-4">
-                          <p className="font-bold">{u.fullName || 'No Name'}</p>
-                          <p className="text-[10px] opacity-40">{u.email}</p>
+                      <tr key={u.id} className="group hover:bg-[#F7F9FB] dark:hover:bg-white/5 transition-colors">
+                        <td className="py-5">
+                          <p className="font-bold text-sm">{u.fullName || 'No Name'}</p>
+                          <p className="text-[10px] opacity-40 font-medium italic">{u.email}</p>
                         </td>
-                        <td className="py-4 text-[10px] font-bold">
+                        <td className="py-5">
                           <select 
                             value={u.role}
                             onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
-                            className="bg-primary/5 rounded px-2 py-1 outline-none border-none uppercase tracking-widest"
+                            className="bg-[#1C1C1C]/5 dark:bg-white/5 rounded-lg px-2 py-1 outline-none border-none text-[10px] font-bold uppercase tracking-widest"
                           >
                             <option value="ADMIN">ADMIN</option>
                             <option value="HR">HR</option>
                             <option value="INTERVIEWER">INTERVIEWER</option>
                           </select>
                         </td>
-                        <td className="py-4">
+                        <td className="py-5">
                            <button 
                             onClick={() => handleUpdateUser(u.id, { isActive: !u.isActive })}
                             className={cn(
-                              "px-2 py-1 rounded text-[10px] font-bold uppercase tracking-tighter",
-                              u.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                              "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter transition-all",
+                              u.isActive ? "bg-green-100 text-green-700 dark:bg-green-950/30 dark:text-green-400" : "bg-red-100 text-red-700 dark:bg-red-950/30 dark:text-red-400"
                             )}
                            >
-                             {u.isActive ? (language === 'vi' ? 'Hoạt động' : 'Active') : (language === 'vi' ? 'Vô hiệu' : 'Disabled')}
+                             {u.isActive ? 'Active' : 'Disabled'}
                            </button>
                         </td>
-                        <td className="py-4 text-right">
-                           <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <MoreVertical className="w-4 h-4" />
+                        <td className="py-5 text-right">
+                           <Button variant="ghost" size="icon" className="h-9 w-9 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Trash2 className="w-4 h-4 text-red-500" />
                            </Button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                </table>
-            </div>
-          )}
-
-          {activeTab === 'profile' && (
-            <div className="bg-rose-50 dark:bg-rose-950/20 rounded-3xl p-6 border border-rose-100 dark:border-rose-900/40 flex items-center justify-between">
-               <div>
-                  <h4 className="text-sm font-bold text-rose-900 dark:text-rose-400">Xóa tài khoản</h4>
-                  <p className="text-xs text-rose-700/60 dark:text-rose-500/60 mt-0.5">Hành động này không thể hoàn tác.</p>
-               </div>
-               <Button variant="ghost" className="text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/20 font-bold text-xs">Xóa ngay</Button>
             </div>
           )}
         </div>

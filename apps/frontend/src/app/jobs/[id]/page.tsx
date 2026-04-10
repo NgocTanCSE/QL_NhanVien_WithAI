@@ -8,7 +8,7 @@ import api from '@/lib/api';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2, FileText, X } from 'lucide-react';
+import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2, FileText, X, User } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +29,9 @@ interface JobDto {
   salaryMax: number | null;
   deadline: string | null;
   createdAt: string;
+  _count?: {
+    applications: number;
+  };
 }
 
 export default function JobDetailPage() {
@@ -107,6 +110,10 @@ export default function JobDetailPage() {
       setOpen(false);
       setFormData({ fullName: '', email: '', phone: '' });
       setCvFile(null);
+    } catch (err: any) {
+      toast.error('Lỗi khi nộp đơn', { 
+        description: err.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại sau.' 
+      });
     } finally {
       setIsApplying(false);
     }
@@ -148,11 +155,15 @@ export default function JobDetailPage() {
             </div>
             <div className="flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-primary/70" />
-              {job.salaryMin && job.salaryMax ? `$${job.salaryMin} - $${job.salaryMax}` : 'Thỏa thuận'}
+              {job.salaryMin && job.salaryMax ? `$${job.salaryMin.toLocaleString()} - $${job.salaryMax.toLocaleString()}` : 'Thỏa thuận'}
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary/70" />
               Hạn chót: {formatDate(job.deadline)}
+            </div>
+            <div className="flex items-center gap-2 bg-primary/5 px-3 py-1 rounded-full border border-primary/10">
+              <User className="w-4 h-4 text-primary" />
+              <span className="font-bold text-primary">{job._count?.applications || 0} người đã ứng tuyển</span>
             </div>
           </div>
 
@@ -290,3 +301,4 @@ export default function JobDetailPage() {
     </div>
   );
 }
+

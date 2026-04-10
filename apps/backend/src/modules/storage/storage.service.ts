@@ -13,9 +13,9 @@ export class StorageService {
   private readonly publicUrl: string;
 
   constructor(private readonly config: ConfigService) {
-    const supabaseUrl = this.config.get<string>('SUPABASE_URL');
-    const supabaseKey = this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY')
-      || this.config.get<string>('SUPABASE_ANON_KEY');
+    const supabaseUrl = this.config.get<string>('SUPABASE_URL')?.trim();
+    const supabaseKey = (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY')
+      || this.config.get<string>('SUPABASE_ANON_KEY'))?.trim();
     this.bucketName = this.config.get<string>('SUPABASE_BUCKET') ?? 'cvs';
 
     if (supabaseUrl && supabaseKey) {
@@ -51,7 +51,7 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.error('Supabase upload error:', error.message);
+      this.logger.error(`[CRITICAL] Supabase upload failed. Reason: ${error.message}`);
       throw new InternalServerErrorException(`Upload CV thất bại: ${error.message}`);
     }
 

@@ -1,12 +1,15 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
-import { PrismaClient, JobStatus, UserRole } from '@repo/db';
+import { PrismaService } from './modules/prisma/prisma.service';
+import { JobStatus, UserRole } from '@repo/db';
 import * as bcrypt from 'bcrypt';
-import { faker } from '@faker-js/faker';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(
+    private readonly appService: AppService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get()
   getHello(): string {
@@ -15,19 +18,23 @@ export class AppController {
 
   @Get('seed-data')
   async seedData() {
-    const prisma = new PrismaClient();
     try {
-      console.log('--- STARTING EMERGENCY WEB-SEED ---');
+      console.log('--- STARTING EMERGENCY WEB-SEED (REFACTORED) ---');
       const passwordHash = await bcrypt.hash('password123', 10);
       
       // Tạo Admin nếu chưa có
-      const admin = await prisma.user.upsert({
+      const admin = await (this.prisma as any).user.upsert({
         where: { email: 'admin@ats.com' },
         update: {},
-        create: { email: 'admin@ats.com', passwordHash, role: UserRole.ADMIN },
+        create: { 
+          email: 'admin@ats.com', 
+          passwordHash, 
+          role: UserRole.ADMIN,
+          fullName: 'Hệ Thống Admin'
+        },
       });
 
-      // Tạo 12+ Jobs
+      // Tạo 15+ Jobs đa dạng
       const jobTemplates = [
         { title: 'AI Engineering Specialist', dep: 'AI Hub' },
         { title: 'Senior Backend (NestJS)', dep: 'Engineering' },
@@ -41,30 +48,39 @@ export class AppController {
         { title: 'Data Scientist', dep: 'Data' },
         { title: 'Security Consultant', dep: 'Security' },
         { title: 'Frontend Lead', dep: 'Engineering' },
+        { title: 'Business Analyst', dep: 'Product' },
+        { title: 'Sales Executive', dep: 'Sales' },
+        { title: 'Content Specialist', dep: 'Marketing' },
       ];
 
       for (let i = 0; i < jobTemplates.length; i++) {
-        await prisma.jobPosting.upsert({
+        await (this.prisma as any).jobPosting.upsert({
           where: { id: `web-seed-job-${i}` },
-          update: {},
+          update: {
+             status: JobStatus.OPEN,
+          },
           create: {
             id: `web-seed-job-${i}`,
             title: jobTemplates[i].title,
-            description: `Mô tả cho vị trí **${jobTemplates[i].title}**.`,
+            description: `Chúng tôi đang tìm kiếm **${jobTemplates[i].title}** tài năng gia nhập đội ngũ. Yêu cầu 3+ năm kinh nghiệm, am hiểu quy trình agile.`,
             department: jobTemplates[i].dep,
-            salaryMin: 1500,
-            salaryMax: 3000,
+            salaryMin: 1500 + (i * 100),
+            salaryMax: 3000 + (i * 100),
             status: JobStatus.OPEN,
             createdById: admin.id,
           },
         });
       }
 
-      return { status: 'Success', message: 'Hệ thống đã nạp xong 12+ Jobs và dữ liệu Admin!' };
+      console.log('--- SEED COMPLETED SUCCESSFULLY ---');
+      return { 
+        status: 'Success', 
+        message: 'Hệ thống đã nạp xong 15+ Jobs và tài khoản Admin mặc định!',
+        hint: 'Sử dụng admin@ats.com / password123 để đăng nhập.'
+      };
     } catch (e) {
+      console.error('[SEED ERROR]', e);
       return { status: 'Error', message: e.message };
-    } finally {
-      await prisma.$disconnect();
     }
   }
 }

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Search, MapPin, Briefcase, Clock, ArrowRight, ChevronLeft } from 'lucide-react';
+import { Search, MapPin, Briefcase, Clock, ArrowRight, ChevronLeft, User } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Footer } from '@/components/layout/footer';
@@ -22,6 +22,9 @@ interface JobPostingDto {
   salaryMin: number | null;
   salaryMax: number | null;
   deadline: string | null;
+  _count?: {
+    applications: number;
+  };
 }
 
 export default function JobsPage() {
@@ -83,6 +86,9 @@ export default function JobsPage() {
                       <Badge className="bg-[#E3F5FF] text-[#1C1C1C] border-none font-bold text-[10px] px-2.5 py-1 uppercase rounded-md shadow-none hover:bg-[#E3F5FF]">
                         {job.department}
                       </Badge>
+                      <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#1C1C1C]/5 text-[#1C1C1C]/60 text-[10px] font-bold uppercase">
+                        <User className="w-3 h-3" /> {job._count?.applications || 0} ứng tuyển
+                      </div>
                       {new Date(job.deadline || '').getTime() - Date.now() < 7 * 86400000 && (
                         <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-red-50 text-red-500 text-[10px] font-bold uppercase">
                           <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Gấp

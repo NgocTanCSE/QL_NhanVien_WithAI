@@ -10,7 +10,7 @@ export class JobsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService
   ) {
-    this.frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:3000');
+    this.frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:3000')?.trim() || 'http://localhost:3000';
   }
 
   private getPublicJobCondition() {
@@ -58,6 +58,9 @@ export class JobsService {
           deadline: true,
           headcount: true,
           createdAt: true,
+          _count: {
+            select: { applications: true }
+          }
         },
       });
     } catch (error) {
@@ -80,6 +83,9 @@ export class JobsService {
           deadline: true,
           headcount: true,
           createdAt: true,
+          _count: {
+            select: { applications: true }
+          }
         },
       });
       if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại hoặc đã đóng');
