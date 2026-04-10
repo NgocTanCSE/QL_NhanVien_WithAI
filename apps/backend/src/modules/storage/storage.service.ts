@@ -15,7 +15,9 @@ export class StorageService {
   constructor(private readonly config: ConfigService) {
     let supabaseUrl = this.config.get<string>('SUPABASE_URL', '').trim();
     if (supabaseUrl && !supabaseUrl.startsWith('http')) {
-      supabaseUrl = `https://${supabaseUrl}`;
+      // Auto-append .supabase.co if it looks like just a project ID (no dot)
+      const hasDomain = supabaseUrl.includes('.');
+      supabaseUrl = `https://${supabaseUrl}${hasDomain ? '' : '.supabase.co'}`;
     }
     // Remove trailing slash
     supabaseUrl = supabaseUrl.replace(/\/$/, '');
@@ -28,10 +30,26 @@ export class StorageService {
       this.supabase = createClient(supabaseUrl, supabaseKey);
       this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
       this.logger.log(`✅ Storage: Supabase Cloud enabled [Bucket: ${this.bucketName}]`);
-      this.logger.debug(`[DIAGNOSTIC] Supabase URL starts with: ${supabaseUrl.substring(0, 12)}...`);
+      this.logger.debug(`[DIAGNOSTIC] Final Supabase URL: ${supabaseUrl.substring(0, 15)}...`);
     } else {
       this.logger.error('❌ Storage: Supabase credentials missing! Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
     }
+  }
+
+  /**
+   * Helper để thực hiện retry các thao tác mạng (upload)
+   */
+  private async withRetry<T>(fn: () => Promise<T>, attempts: number = 3): Promise<T> {
+    for (let i = 0; i < attempts; i++) {
+       try {
+         return await fn();
+       } catch (e) {
+         if (i === attempts - 1) throw e;
+         this.logger.warn(`Lỗi upload (lần ${i+1}/${attempts}), đang thử lại sau 500ms...`, e.message);
+         await new Promise(resolve => setTimeout(resolve, 500));
+       }
+    }
+    throw new Error('Đã hết lượt thử lại upload');
   }
 
   /**
@@ -50,19 +68,20 @@ export class StorageService {
     const ext = extname(originalName) || '.pdf';
     const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
 
-    const { error } = await this.supabase.storage
-      .from(this.bucketName)
-      .upload(filename, buffer, {
-        contentType: mimeType,
-        upsert: false,
-      });
+    return await this.withRetry(async () => {
+      const { error } = await (this.supabase as any).storage
+        .from(this.bucketName)
+        .upload(filename, buffer, {
+          contentType: mimeType,
+          upsert: false,
+        });
 
-    if (error) {
-      this.logger.error(`[CRITICAL] Supabase upload failed. Reason: ${error.message} (Type: ${error.name})`);
-      throw new InternalServerErrorException(`Upload CV thất bại: ${error.message}`);
-    }
+      if (error) {
+        throw new Error(error.message);
+      }
 
-    return `${this.publicUrl}/${filename}`;
+      return `${this.publicUrl}/${filename}`;
+    });
   }
 
   /** Lấy public URL từ filename */
@@ -93,28 +112,34 @@ export class StorageService {
     // Đọc file từ disk để giới hạn garbage collection footprint
     const fileBuffer = fs.readFileSync(filePath);
 
-    this.logger.debug(`[DIAGNOSTIC] Attempting upload to bucket: ${this.bucketName}, file: ${filename}`);
+    this.logger.debug(`[DIAGNOSTIC] Attempting upload (with retry) to bucket: ${this.bucketName}, file: ${filename}`);
 
-    const { error } = await this.supabase.storage
-      .from(this.bucketName)
-      .upload(filename, fileBuffer, {
-        contentType: mimeType,
-        upsert: false,
-      });
-
-    // Bắt buộc dọn dẹp ổ cứng sau khi đẩy lên Supabase (Tránh hết disk trên Render)
     try {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-    } catch(e) {
-       this.logger.warn(`Không thể xóa file rác: ${filePath}`, e);
-    }
+      const result = await this.withRetry(async () => {
+        const { error } = await (this.supabase as any).storage
+          .from(this.bucketName)
+          .upload(filename, fileBuffer, {
+            contentType: mimeType,
+            upsert: false,
+          });
 
-    if (error) {
-      this.logger.error(`[CRITICAL] Storage Upload Failure: ${error.message} | URL context: ${this.publicUrl.substring(0, 20)}...`);
-      throw new InternalServerErrorException(`Upload CV thất bại: ${error.message}`);
+        if (error) {
+          throw new Error(error.message);
+        }
+        return `${this.publicUrl}/${filename}`;
+      });
+      return result;
+    } catch (finalError) {
+      this.logger.error(`[CRITICAL] Storage Upload Failure after retries: ${finalError.message} | URL: ${this.publicUrl.substring(0, 20)}...`);
+      throw new InternalServerErrorException(`Upload CV thất bại sau nhiều lần thử: ${finalError.message}`);
+    } finally {
+      // Bắt buộc dọn dẹp ổ cứng sau khi đẩy lên Supabase (Tránh hết disk trên Render)
+      try {
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      } catch(e) {
+         this.logger.warn(`Không thể xóa file rác: ${filePath}`, e);
+      }
     }
-
-    return `${this.publicUrl}/${filename}`;
   }
 }
 
