@@ -190,7 +190,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center text-xs font-bold tracking-widest uppercase text-[#1C1C1C]/40 dark:text-white/40 ml-4 hidden md:flex">
-              Dashboard <ChevronRight className="w-3 h-3 mx-2" /> 
+                {pathname?.includes('admin') ? 'ADMIN' : 'DASHBOARD'} <ChevronRight className="w-3 h-3 mx-2" /> 
               {pathname?.split('/').pop()?.replace(/-/g, ' ')}
             </div>
           </div>
