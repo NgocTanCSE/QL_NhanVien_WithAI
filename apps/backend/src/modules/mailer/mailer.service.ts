@@ -8,6 +8,7 @@ export interface SendMailOptions {
   from?: string;
   subject: string;
   html: string;
+  replyTo?: string;
   attachments?: Array<{ filename: string; path: string }>;
 }
 
@@ -78,6 +79,7 @@ export class MailerService {
           to,
           subject: options.subject,
           html: options.html,
+          reply_to: options.replyTo || this.config.get<string>('SMTP_USER'),
         });
 
         // TỰ SỬA LỖI: Nếu lỗi là do chưa verify domain, thử gửi lại bằng onboarding@resend.dev
@@ -123,6 +125,7 @@ export class MailerService {
           to: to.join(','),
           subject: options.subject,
           html: options.html,
+          replyTo: options.replyTo || this.config.get<string>('SMTP_USER'),
         });
         this.logger.log(`✅ [SMTP] Gửi mail thành công qua máy chủ ${isGmail ? 'Gmail' : 'SMTP'}`);
         return;
