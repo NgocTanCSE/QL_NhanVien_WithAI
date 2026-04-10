@@ -2,7 +2,7 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { MailerService } from '../mailer/mailer.service';
 import { ConfigService } from '@nestjs/config';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class CandidatesService {
@@ -27,7 +27,7 @@ export class CandidatesService {
    * Tạo và gửi link xác thực email
    */
   async sendVerification(email: string, fullName?: string) {
-    const token = uuidv4();
+    const token = randomUUID();
     const expires = new Date(Date.now() + 30 * 60 * 1000); // 30 phút
 
     // Tìm hoặc tạo ứng viên
