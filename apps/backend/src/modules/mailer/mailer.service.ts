@@ -4,6 +4,7 @@ import * as nodemailer from 'nodemailer';
 
 export interface SendMailOptions {
   to: string | string[];
+  from?: string;
   subject: string;
   html: string;
   attachments?: Array<{ filename: string; path: string }>;
@@ -20,47 +21,62 @@ export class MailerService {
   constructor(private readonly config: ConfigService) {
     this.resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
     this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'Visionary ATS');
-    this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL', 'onboarding@resend.dev');
+    
+    // Ưu tiên SMTP_FROM_EMAIL, fallback về SMTP_USER
+    this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL') || this.config.get<string>('SMTP_USER') || 'onboarding@resend.dev';
 
-    // --- CẤU HÌNH GMAIL SMTP (ƯU TIÊN) ---
+    // --- CẤU HÌNH SMTP LINH HOẠT ---
     const smtpHost = this.config.get<string>('SMTP_HOST');
     const smtpUser = this.config.get<string>('SMTP_USER');
-    const smtpPass = this.config.get<string>('SMTP_PASS');
+    // Hỗ trợ cả 2 tên biến PASS hoặc PASSWORD cho linh hoạt
+    const smtpPass = this.config.get<string>('SMTP_PASS') || this.config.get<string>('SMTP_PASSWORD');
+    const smtpPort = Number(this.config.get<string>('SMTP_PORT')) || 465;
+    // Tự động xác định secure dựa trên cổng
+    const smtpSecure = this.config.get<string>('SMTP_SECURE') === 'false' ? false : (smtpPort === 465);
 
     if (smtpHost && smtpUser && smtpPass) {
-      this.logger.log(`[SMTP] Khởi tạo máy chủ gửi thư Gmail: ${smtpUser}`);
+      this.logger.log(`[SMTP] Khởi tạo máy chủ gửi thư (${smtpHost}:${smtpPort}) cho: ${smtpUser}`);
       this.transporter = nodemailer.createTransport({
         host: smtpHost,
-        port: 465,
-        secure: true, // true cho port 465
+        port: smtpPort,
+        secure: smtpSecure,
         auth: {
           user: smtpUser,
           pass: smtpPass,
         },
+        // Nếu dùng port 587, cần thêm TLS
+        tls: smtpPort === 587 ? {
+          rejectUnauthorized: false, // Thường cần cho mail trường học/workplace
+        } : undefined
       });
     } else if (!this.resendApiKey) {
-      this.logger.warn('[MAILER-WARNING] Không tìm thấy cấu hình Gmail SMTP hoặc Resend. Email sẽ không được gửi.');
+      this.logger.warn('[MAILER-WARNING] Thiếu cấu hình SMTP (Host/User/Pass). Email sẽ không được gửi.');
     }
   }
 
   async sendMail(options: SendMailOptions): Promise<void> {
     const to = Array.isArray(options.to) ? options.to : [options.to];
-    const from = `${this.fromName} <${this.fromEmail}>`;
+    const from = options.from || `"${this.fromName}" <${this.config.get('SMTP_USER') || this.fromEmail}>`;
 
-    // --- CASE 1: DÙNG GMAIL (ƯU TIÊN) ---
+    // --- CASE 1: DÙNG SMTP (ƯU TIÊN) ---
     if (this.transporter) {
       try {
-        this.logger.log(`[SMTP] Đang gửi mail cho ${to[0]} bằng Gmail...`);
+        this.logger.log(`[SMTP] Đang gửi mail cho ${to[0]}...`);
         await this.transporter.sendMail({
-          from: `"${this.fromName}" <${this.config.get('SMTP_USER')}>`,
+          from,
           to: to.join(','),
           subject: options.subject,
           html: options.html,
         });
-        this.logger.log('✅ [SMTP] Gửi mail thành công via Gmail');
+        this.logger.log('✅ [SMTP] Gửi mail thành công');
         return;
       } catch (smtpErr) {
-        this.logger.error('❌ [SMTP] Gmail failed, falling back to Resend...', smtpErr.message);
+        this.logger.error('❌ [SMTP] Lỗi gửi qua SMTP:', smtpErr.message);
+        // Nếu SMTP thất bại và không có Resend API Key, ném lỗi luôn không fallback nữa
+        if (!this.resendApiKey) {
+          throw new Error(`SMTP Error: ${smtpErr.message}`);
+        }
+        this.logger.warn('[SMTP] Đang thử dự phòng (fallback) qua Resend...');
       }
     }
 

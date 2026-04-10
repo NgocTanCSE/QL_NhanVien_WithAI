@@ -404,13 +404,15 @@ export function CandidateDetailContent({
         </div>
       </Tabs>
       
-      <div className="p-8 md:p-10 border-t border-[#1C1C1C]/5 dark:border-white/5 flex justify-end shrink-0 bg-[#F7F9FB]/50 dark:bg-white/2">
-        <DialogClose asChild>
-          <Button variant="ghost" className="h-12 px-10 rounded-2xl text-[11px] font-black uppercase tracking-[0.3em] opacity-30 hover:opacity-100 hover:bg-[#1C1C1C]/5 transition-all">
-            Đóng cửa sổ quản lý
-          </Button>
-        </DialogClose>
-      </div>
+      {!id && (
+        <div className="p-8 md:p-10 border-t border-[#1C1C1C]/5 dark:border-white/5 flex justify-end shrink-0 bg-[#F7F9FB]/50 dark:bg-white/2">
+          <DialogClose asChild>
+            <Button variant="ghost" className="h-12 px-10 rounded-2xl text-[11px] font-black uppercase tracking-[0.3em] opacity-30 hover:opacity-100 hover:bg-[#1C1C1C]/5 transition-all">
+              Đóng cửa sổ quản lý
+            </Button>
+          </DialogClose>
+        </div>
+      )}
     </div>
   );
 }

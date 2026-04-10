@@ -115,79 +115,28 @@ export function CandidateCard({
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-[10px] font-bold rounded-lg border-[#1C1C1C]/5 dark:border-white/5 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 dark:text-white/60 uppercase tracking-widest"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  Xem CV
-                </Button>
-              </DialogTrigger>
-              <DialogContent 
-                className="!sm:max-w-[95vw] !md:max-w-[95vw] !w-full h-[95vh] flex flex-col p-0 overflow-hidden border-none bg-white dark:bg-[#1C1C1C] rounded-[32px] md:rounded-[40px]"
-                style={{ maxWidth: '1400px', width: '95vw' }}
-              >
-                <DialogHeader className="p-6 md:px-10 border-b border-[#1C1C1C]/5 dark:border-white/5 flex-row items-center justify-between bg-white dark:bg-[#1C1C1C] sticky top-0 z-10 shrink-0">
-                  <div className="flex items-center gap-4 text-left">
-                    <div className="w-12 h-12 rounded-2xl bg-[#E3F5FF] dark:bg-white/5 flex items-center justify-center shadow-sm">
-                      <FileText className="w-6 h-6 text-[#1C1C1C] dark:text-white/60" />
-                    </div>
-                    <div>
-                      <DialogTitle className="text-base font-black text-[#1C1C1C] dark:text-white font-outfit leading-tight">{name} - CV Ứng viên</DialogTitle>
-                      <p className="text-[10px] font-black text-[#1C1C1C]/40 dark:text-white/40 uppercase tracking-[0.2em] mt-1 italic">{email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 pr-10">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-10 px-5 text-[10px] font-black uppercase tracking-widest rounded-xl gap-2 border-[#1C1C1C]/5 dark:border-white/5 dark:text-white/60 hover:bg-[#1C1C1C]/5"
-                      onClick={() => window.open(cvUrl, '_blank')}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> Mở tab mới
-                    </Button>
-                  </div>
-                </DialogHeader>
-                <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-6 flex items-center justify-center overflow-hidden">
-                  <iframe
-                    src={`${cvUrl}#view=FitH&toolbar=0`}
-                    className="w-full h-full rounded-[24px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl bg-white dark:bg-[#282828]"
-                    title={`CV Preview - ${name}`}
-                  />
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-[10px] font-bold rounded-lg border-[#1C1C1C]/5 dark:border-white/5 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 dark:text-white/60 uppercase tracking-widest"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(cvUrl, '_blank');
+              }}
+            >
+              Xem CV
+            </Button>
 
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  size="sm"
-                  className="h-8 w-full text-[10px] font-bold rounded-lg bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:opacity-90 shadow-sm uppercase tracking-widest"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  Chi tiết
-                </Button>
-              </DialogTrigger>
-              <DialogContent 
-                className="!sm:max-w-[95vw] !lg:max-w-[1400px] !w-full rounded-[40px] p-0 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden min-h-[500px] max-h-[90vh] flex flex-col"
-                style={{ maxWidth: '1400px', width: '95vw' }}
-              >
-                <CandidateDetailContent 
-                  id={id}
-                  name={name}
-                  email={email}
-                  score={score}
-                  cvUrl={cvUrl}
-                  initialNotes={initialNotes}
-                  initialStatus={initialStatus}
-                  initialEvaluationScore={initialEvaluationScore}
-                  aiAnalysis={aiAnalysis}
-                />
-              </DialogContent>
-            </Dialog>
+            <Button
+              size="sm"
+              className="h-8 w-full text-[10px] font-bold rounded-lg bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:opacity-90 shadow-sm uppercase tracking-widest"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(`/dashboard/pipeline/${id}`, '_blank');
+              }}
+            >
+              Chi tiết
+            </Button>
           </div>
         </CardContent>
       </Card>
