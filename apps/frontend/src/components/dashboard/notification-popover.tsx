@@ -11,9 +11,9 @@ interface Notification {
   id: string;
   title: string;
   message: string;
-  type: 'INFO' | 'ALERT' | 'SUCCESS';
-  time: string;
   isRead: boolean;
+  link?: string;
+  createdAt: string;
 }
 
 // Simple native fallback for relative time since date-fns is missing
@@ -34,50 +34,31 @@ function timeAgo(dateString: string, lang: 'vi' | 'en') {
 export function NotificationPopover() {
   const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [readIds, setReadIds] = useState<string[]>([]);
 
-  const { data: recentApps } = useQuery({
-    queryKey: ['recent-activities'],
+  const { data: notifications = [], refetch } = useQuery<Notification[]>({
+    queryKey: ['notifications'],
     queryFn: async () => {
-      const res = await api.get('/applications');
-      return res.data.slice(0, 5);
+      const res = await api.get('/notifications');
+      return res.data;
     },
-    enabled: typeof window !== 'undefined',
-    refetchInterval: typeof window !== 'undefined' ? 60000 : false,
+    refetchInterval: 60000,
   });
 
-  useEffect(() => {
-    const saved = localStorage.getItem('ats_notifications_read');
-    if (saved) setReadIds(JSON.parse(saved));
-  }, []);
-
-  useEffect(() => {
-    if (recentApps) {
-      const mapped: Notification[] = recentApps.map((app: any) => ({
-        id: app.id,
-        title: language === 'vi' ? 'Ứng tuyển mới' : 'New Application',
-        message: `${app.candidate.fullName} ${language === 'vi' ? 'vừa ứng tuyển' : 'just applied for'} ${app.job.title}`,
-        type: 'INFO',
-        time: app.appliedAt,
-        isRead: readIds.includes(app.id)
-      }));
-      setNotifications(mapped);
+  const markAllAsRead = async () => {
+    try {
+      await api.put('/notifications/mark-all-read');
+      refetch();
+    } catch (err) {
+      console.error('Failed to mark all as read');
     }
-  }, [recentApps, readIds, language]);
-
-  const markAllAsRead = () => {
-    const allIds = notifications.map(n => n.id);
-    const newReadIds = Array.from(new Set([...readIds, ...allIds]));
-    setReadIds(newReadIds);
-    localStorage.setItem('ats_notifications_read', JSON.stringify(newReadIds));
   };
 
-  const markAsRead = (id: string) => {
-    if (!readIds.includes(id)) {
-      const newReadIds = [...readIds, id];
-      setReadIds(newReadIds);
-      localStorage.setItem('ats_notifications_read', JSON.stringify(newReadIds));
+  const markAsRead = async (id: string) => {
+    try {
+      await api.put(`/notifications/${id}/read`);
+      refetch();
+    } catch (err) {
+      console.error('Failed to mark as read');
     }
   };
 
@@ -126,18 +107,16 @@ export function NotificationPopover() {
                     )}
                   >
                     <div className={cn(
-                      "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm",
-                      n.type === 'INFO' ? "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-500" :
-                      "bg-green-50 dark:bg-green-900/20 text-green-500"
+                      "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm bg-indigo-50 dark:bg-indigo-900/20 text-indigo-500"
                     )}>
-                      {n.type === 'INFO' ? <Info className="w-5 h-5" /> : <CheckCircle className="w-5 h-5" />}
+                      <Info className="w-5 h-5" />
                     </div>
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold dark:text-white uppercase tracking-wider">{n.title}</span>
                         <span className="text-[10px] text-[#1C1C1C]/30 dark:text-white/30 flex items-center gap-1 font-medium">
                           <Clock className="w-3 h-3" />
-                          {timeAgo(n.time, language)}
+                          {timeAgo(n.createdAt, language)}
                         </span>
                       </div>
                       <p className="text-xs text-[#1C1C1C]/60 dark:text-white/60 leading-relaxed line-clamp-2">

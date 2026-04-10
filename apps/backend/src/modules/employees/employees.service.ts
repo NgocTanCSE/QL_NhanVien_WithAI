@@ -10,13 +10,22 @@ export class EmployeesService {
       where: { id: userId },
       include: {
         employeeProfile: true,
-        onboardingTasks: {
-          orderBy: { createdAt: 'asc' }
-        }
       }
     });
+    
     if (!user) throw new NotFoundException('User not found');
-    return user;
+    
+    // Nếu chưa có profile (VD: Candidate mới đăng nhập), trả về object user kèm profile rỗng thay vì gây lỗi null ở frontend
+    return {
+      ...user,
+      employeeProfile: user.employeeProfile || {
+        department: 'N/A',
+        position: 'N/A',
+        baseSalary: 0,
+        address: '',
+        notes: ''
+      }
+    };
   }
 
   async updateProfile(userId: string, data: any) {
@@ -29,7 +38,8 @@ export class EmployeesService {
         baseSalary: data.baseSalary ? parseFloat(data.baseSalary) : undefined,
         bankAccount: data.bankAccount,
         taxCode: data.taxCode,
-        address: data.address
+        address: data.address,
+        notes: data.notes || data.intro
       },
       create: {
         userId,
@@ -40,7 +50,8 @@ export class EmployeesService {
         joinDate: data.joinDate ? new Date(data.joinDate) : new Date(),
         bankAccount: data.bankAccount,
         taxCode: data.taxCode,
-        address: data.address
+        address: data.address,
+        notes: data.notes || data.intro
       }
     });
 

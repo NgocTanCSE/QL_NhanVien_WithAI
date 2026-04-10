@@ -38,7 +38,7 @@ function AuthCallbackHandler() {
 
         // Default redirects
         if (isCandidate) {
-          router.push('/portal'); // Candidates go to portal home if no specific redirect
+          router.push('/'); // Candidates go to Home page (Job Board) instead of Portal
         } else {
           router.push('/dashboard'); // ATS Backend Dashboard
         }

@@ -39,7 +39,7 @@ function LoginForm() {
           description: `Chào mừng trở lại, ${res.data.user.email}` 
         });
         
-        window.location.href = redirectPath || '/dashboard';
+        window.location.href = redirectPath || '/';
       }
     } catch (err: any) {
       toast.error('Đăng nhập thất bại', { 

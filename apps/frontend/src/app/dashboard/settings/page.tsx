@@ -60,14 +60,15 @@ export default function SettingsPage() {
   // Initialize form data when profile is loaded
   useEffect(() => {
     if (profile && !formData) {
-      setFormData({
-        fullName: profile.fullName || '',
-        email: profile.email || '',
+      const data = {
+        fullName: profile.fullName || (authUser as any)?.fullName || '',
+        email: profile.email || authUser?.email || '',
         address: profile.employeeProfile?.address || '',
         intro: profile.employeeProfile?.notes || ''
-      });
+      };
+      setFormData(data);
     }
-  }, [profile, formData]);
+  }, [profile, formData, authUser]);
 
   const handleUpdateUser = async (userId: string, data: any) => {
     try {

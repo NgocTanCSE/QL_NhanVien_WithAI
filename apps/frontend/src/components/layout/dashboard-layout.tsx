@@ -89,8 +89,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       const res = await api.get('/applications');
       return res.data.slice(0, 10);
     },
-    enabled: typeof window !== 'undefined',
-    refetchInterval: typeof window !== 'undefined' ? 30000 : false, // Disable refetch during build
+    enabled: typeof window !== 'undefined' && user?.role !== 'CANDIDATE',
+    refetchInterval: typeof window !== 'undefined' && user?.role !== 'CANDIDATE' ? 30000 : false,
   });
 
   const navGroups = [

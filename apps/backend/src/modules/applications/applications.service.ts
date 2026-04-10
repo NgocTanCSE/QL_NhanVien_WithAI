@@ -11,6 +11,7 @@ import { StorageService } from '../storage/storage.service';
 import { MailerService } from '../mailer/mailer.service';
 import { AuditService } from '../audit/audit.service';
 import { JobsService } from '../jobs/jobs.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 
 @Injectable()
@@ -22,6 +23,7 @@ export class ApplicationsService {
     private readonly mailer: MailerService,
     private readonly audit: AuditService,
     private readonly jobs: JobsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // Lấy danh sách theo status + RBAC
@@ -61,10 +63,7 @@ export class ApplicationsService {
           },
         },
         job: { select: { id: true, title: true } },
-        interviews: { select: { id: true, scheduledAt: true, status: true } },
-        aiAnalysis: true,
-        evaluationScore: true,
-        notes: true,
+        interviews: { select: { id: true, scheduledAt: true, status: true } }
       },
       orderBy: [{ aiMatchingScore: 'desc' }, { appliedAt: 'desc' }],
     });
@@ -212,6 +211,17 @@ export class ApplicationsService {
       }
     } catch (mailError) {
       console.error('Lỗi gửi email xác nhận:', mailError);
+    }
+
+    // 5. Thông báo cho Admin/HR
+    try {
+      await this.notifications.notifyAdmins({
+        title: 'Hồ sơ ứng tuyển mới',
+        message: `${data.fullName} vừa ứng tuyển vị trí ${application.job.title}`,
+        link: `/dashboard/pipeline?jobId=${data.jobId}`
+      });
+    } catch (e) {
+      console.error('Lỗi gửi thông báo hệ thống:', e);
     }
 
     return {
