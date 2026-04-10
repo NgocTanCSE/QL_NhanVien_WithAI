@@ -57,7 +57,8 @@ export class MailerService {
 
       if (!response.ok) {
         // SPECIAL CASE: Application not found or Unverified Domain
-        if (response.status === 404 || result.message?.includes('unverified')) {
+        const isUnverified = result.message?.toLowerCase().includes('verified');
+        if (response.status === 404 || response.status === 403 || isUnverified) {
           console.warn('[MAILER-WARNING] Primary sending failed. Attempting fallback to onboarding@resend.dev...');
           
           const fallbackResponse = await fetch('https://api.resend.com/emails', {

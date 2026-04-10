@@ -28,8 +28,9 @@ export class StorageService {
       this.supabase = createClient(supabaseUrl, supabaseKey);
       this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
       this.logger.log(`✅ Storage: Supabase Cloud enabled [Bucket: ${this.bucketName}]`);
+      this.logger.debug(`[DIAGNOSTIC] Supabase URL starts with: ${supabaseUrl.substring(0, 12)}...`);
     } else {
-      this.logger.error('❌ Storage: Supabase credentials missing! File uploads will fail.');
+      this.logger.error('❌ Storage: Supabase credentials missing! Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
     }
   }
 
@@ -57,7 +58,7 @@ export class StorageService {
       });
 
     if (error) {
-      this.logger.error(`[CRITICAL] Supabase upload failed. Reason: ${error.message}`);
+      this.logger.error(`[CRITICAL] Supabase upload failed. Reason: ${error.message} (Type: ${error.name})`);
       throw new InternalServerErrorException(`Upload CV thất bại: ${error.message}`);
     }
 
@@ -92,6 +93,8 @@ export class StorageService {
     // Đọc file từ disk để giới hạn garbage collection footprint
     const fileBuffer = fs.readFileSync(filePath);
 
+    this.logger.debug(`[DIAGNOSTIC] Attempting upload to bucket: ${this.bucketName}, file: ${filename}`);
+
     const { error } = await this.supabase.storage
       .from(this.bucketName)
       .upload(filename, fileBuffer, {
@@ -99,7 +102,7 @@ export class StorageService {
         upsert: false,
       });
 
-    // Bắt buộc dọn dẹp ổ cứng sau khi đẩy lên Supabase (Tránh hết disk trên Render) // LINT ID: 6b2b4516-1458-4614-9ae2-44afee06c3af
+    // Bắt buộc dọn dẹp ổ cứng sau khi đẩy lên Supabase (Tránh hết disk trên Render)
     try {
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     } catch(e) {
@@ -107,7 +110,7 @@ export class StorageService {
     }
 
     if (error) {
-      this.logger.error('Supabase upload error:', error.message);
+      this.logger.error(`[CRITICAL] Storage Upload Failure: ${error.message} | URL context: ${this.publicUrl.substring(0, 20)}...`);
       throw new InternalServerErrorException(`Upload CV thất bại: ${error.message}`);
     }
 
