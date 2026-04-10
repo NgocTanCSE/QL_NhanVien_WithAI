@@ -26,6 +26,7 @@ model User {
   jobPostings              JobPosting[]
   interviewerAssignments   InterviewerAssignment[]
   evaluations              Evaluation[]
+  auditLogs                AuditLog[]
 
   @@map("users")
 }
@@ -66,6 +67,7 @@ model JobPosting {
   salaryMax   Decimal?  @map("salary_max") @db.Decimal(15, 2)
   department  String    @default("")
   status      JobStatus @default(DRAFT)
+  isFeatured  Boolean   @default(false) @map("is_featured")
   deadline    DateTime?
   createdById String    @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")
@@ -214,6 +216,24 @@ model Notification {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("notifications")
+}
+
+// ===========================================================
+// 11. AuditLog - Nhật ký hoạt động
+// ===========================================================
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  action    String   // e.g., "CREATE_JOB", "DELETE_USER"
+  entity    String   // e.g., "JobPosting", "Application"
+  entityId  String   @map("entity_id")
+  details   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
 }
 
 // ===========================================================

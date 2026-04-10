@@ -258,14 +258,17 @@ export class ApplicationsService {
     };
   }
 
-  async updateStatus(id: string, status: string) {
+  async update(id: string, data: { status?: string; notes?: string; isTalentPool?: boolean }) {
     const app = await (this.prisma as any).application.update({
       where: { id },
-      data: { status },
+      data: {
+        ...data,
+        lastActionAt: new Date(),
+      },
       include: { candidate: true, job: true },
     });
 
-    if (status === 'REJECTED') {
+    if (data.status === 'REJECTED') {
       try {
         await this.mailer.sendRejectionEmail(
           app.candidate.email,
@@ -273,20 +276,24 @@ export class ApplicationsService {
           app.job.title,
         );
       } catch (e) {
-        console.error('Lỗi gửi email từ từ chối:', e);
+        console.error('Lỗi gửi email từ chối:', e);
       }
     }
 
     // Log Action
     await this.audit.log({
-      userId: (global as any).currentUserId || 'system', // We need a way to pass current user, for now fallback
-      action: 'UPDATE_STATUS',
+      userId: (global as any).currentUserId || 'system',
+      action: data.status ? `UPDATE_STATUS_${data.status}` : 'UPDATE_NOTES',
       entity: 'Application',
       entityId: id,
-      details: { oldStatus: 'N/A', newStatus: status }
+      details: data
     });
 
     return app;
+  }
+
+  async updateStatus(id: string, status: string) {
+    return this.update(id, { status });
   }
 
   toggleTalentPool(id: string, isTalentPool: boolean) {

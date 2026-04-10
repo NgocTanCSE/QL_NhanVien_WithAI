@@ -56,11 +56,6 @@ export default function JobDetailPage() {
   }, []);
 
   const handleOpenDialog = (isOpen: boolean) => {
-    if (isOpen && !user) {
-      toast.info('Vui lòng đăng nhập để ứng tuyển');
-      router.push(`/login?redirect=${pathname}`);
-      return;
-    }
     setOpen(isOpen);
   };
 

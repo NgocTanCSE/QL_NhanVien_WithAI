@@ -93,6 +93,15 @@ export class ApplicationsController {
   }
 
   @UseGuards(AuthGuard('jwt'))
+  @Put(':id')
+  update(
+    @Param('id') id: string,
+    @Body() body: { status?: string; notes?: string; isTalentPool?: boolean },
+  ) {
+    return this.applicationsService.update(id, body);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
   @Put(':id/status')
   updateStatus(
     @Param('id') id: string,

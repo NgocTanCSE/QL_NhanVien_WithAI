@@ -79,6 +79,7 @@ model JobPosting {
   department  String    @default("")
   headcount   Int       @default(1) // Số lượng cần tuyển
   status      JobStatus @default(DRAFT)
+  isFeatured  Boolean   @default(false) @map("is_featured")
   deadline    DateTime?
   createdById String    @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")
@@ -102,7 +103,9 @@ model Application {
   aiMatchingScore Float?            @map("ai_matching_score")  // 0-100 từ Gemini
   aiAnalysis      Json?             @map("ai_analysis")        // JSON phân tích từ Gemini
   isTalentPool    Boolean           @default(false) @map("is_talent_pool")
+  notes           String?           @db.Text
   appliedAt       DateTime          @default(now()) @map("applied_at")
+  lastActionAt    DateTime          @default(now()) @map("last_action_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
 
   // Relations

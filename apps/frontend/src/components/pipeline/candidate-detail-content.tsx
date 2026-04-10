@@ -37,13 +37,34 @@ interface CandidateDetailContentProps {
   score: number;
   cvUrl?: string;
   initialNotes?: string;
+  initialStatus?: string;
 }
 
-export function CandidateDetailContent({ id, name, email, score, cvUrl, initialNotes = '' }: CandidateDetailContentProps) {
+export function CandidateDetailContent({ 
+  id, 
+  name, 
+  email, 
+  score, 
+  cvUrl, 
+  initialNotes = '', 
+  initialStatus = 'NEW' 
+}: CandidateDetailContentProps) {
   const queryClient = useQueryClient();
   const [interviewDate, setInterviewDate] = useState('');
   const [interviewFormat, setInterviewFormat] = useState<'ONLINE' | 'OFFLINE'>('ONLINE');
   const [notes, setNotes] = useState(initialNotes);
+  const [status, setStatus] = useState(initialStatus);
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async (newStatus: string) => {
+      return api.put(`/applications/${id}`, { status: newStatus });
+    },
+    onSuccess: (res) => {
+      setStatus(res.data.status);
+      toast.success(`Đã chuyển trạng thái sang: ${res.data.status}`);
+      queryClient.invalidateQueries({ queryKey: ['applications'] });
+    }
+  });
 
   const scheduleInterviewMutation = useMutation({
     mutationFn: async () => {
@@ -96,7 +117,34 @@ export function CandidateDetailContent({ id, name, email, score, cvUrl, initialN
   return (
     <div className="flex flex-col h-full overflow-hidden text-left">
       <DialogHeader>
-        <DialogTitle className="text-2xl font-black font-outfit text-[#1C1C1C] dark:text-white">Quản lý hồ sơ: {name}</DialogTitle>
+        <DialogTitle className="text-2xl font-black font-outfit text-[#1C1C1C] dark:text-white flex items-center justify-between">
+          <span>Quản lý hồ sơ: {name}</span>
+          <div className="flex items-center gap-2 pr-8">
+            {cvUrl && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                asChild
+                className="h-9 rounded-xl border-[#1C1C1C]/10 dark:border-white/10 text-[10px] font-bold uppercase tracking-widest gap-2"
+              >
+                <a href={cvUrl} target="_blank" rel="noopener noreferrer" download>
+                  <FileText className="w-3.5 h-3.5" /> Tải CV
+                </a>
+              </Button>
+            )}
+            <select 
+              value={status}
+              onChange={(e) => updateStatusMutation.mutate(e.target.value)}
+              className="h-9 px-3 rounded-xl border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] text-[10px] font-bold uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="NEW">Mới</option>
+              <option value="REVIEWING">Đang xem xét</option>
+              <option value="INTERVIEW">Phỏng vấn</option>
+              <option value="OFFER">Offer</option>
+              <option value="REJECTED">Từ chối</option>
+            </select>
+          </div>
+        </DialogTitle>
         <DialogDescription className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#1C1C1C]/40 dark:text-white/40">Tích hợp AI Analysis & Phỏng vấn trực tiếp</DialogDescription>
       </DialogHeader>
       
