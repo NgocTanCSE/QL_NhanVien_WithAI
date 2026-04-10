@@ -104,9 +104,7 @@ export function CandidateCard({
   };
 
   const cvUrl = getOptimizedCvUrl(propCvUrl);
-  const googleDocsViewerUrl = cvUrl 
-    ? `https://docs.google.com/viewer?url=${encodeURIComponent(cvUrl)}&embedded=true` 
-    : '';
+  const backendCvUrl = `${getApiUrl()}/candidates/${id}/view-cv`;
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
@@ -209,10 +207,10 @@ export function CandidateCard({
                   {cvUrl ? (
                     <div className="w-full h-full relative group">
                       <iframe 
-                        src={`${cvUrl}#toolbar=0&view=FitH`}
+                        src={backendCvUrl}
                         className="w-full h-full border-none z-10"
                         title="PDF Preview"
-                        key={cvUrl}
+                        key={backendCvUrl}
                       />
                       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
                          <a 

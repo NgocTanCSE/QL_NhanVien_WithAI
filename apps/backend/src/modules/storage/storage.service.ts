@@ -341,5 +341,29 @@ export class StorageService implements OnModuleInit {
       message: 'Tiến trình di chuyển & tối ưu hóa toàn bộ tệp tin hoàn tất.'
     };
   }
+
+  /**
+   * Stream file from a URL directly to an express response
+   */
+  async streamFileFromUrl(url: string, res: any): Promise<void> {
+    return new Promise((resolve, reject) => {
+      https.get(url, (remoteRes) => {
+        if (remoteRes.statusCode !== 200) {
+          reject(new Error(`Failed to fetch file from remote: ${remoteRes.statusCode}`));
+          return;
+        }
+
+        // Copy over relevant headers if needed, but primarily set content type
+        const contentType = remoteRes.headers['content-type'] || 'application/pdf';
+        res.set('Content-Type', contentType);
+        
+        // Pipe the remote response directly to our own response
+        remoteRes.pipe(res);
+
+        remoteRes.on('end', () => resolve());
+        remoteRes.on('error', (err) => reject(err));
+      }).on('error', (err) => reject(err));
+    });
+  }
 }
 

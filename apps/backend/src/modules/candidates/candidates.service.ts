@@ -124,4 +124,12 @@ export class CandidatesService {
       downloadUrl: this.storage.getDownloadUrl(candidate.cvUrl)
     };
   }
+
+  /**
+   * Truyền luồng dữ liệu CV trực tiếp về trình duyệt (Proxy)
+   */
+  async streamCv(filename: string, res: any) {
+    const publicUrl = this.storage.getPublicUrl(filename);
+    return this.storage.streamFileFromUrl(publicUrl, res);
+  }
 }
