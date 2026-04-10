@@ -89,8 +89,9 @@ export class CandidatesController {
       return res.status(404).send('Không tìm thấy ứng viên');
     }
 
-    // Thiết lập header để tải về
-    res.set('Content-Disposition', `attachment; filename="CV_${candidate.fullName.replace(/\s+/g, '_')}.pdf"`);
+    // Thiết lập header để tải về an toàn với ký tự tiếng Việt
+    const fileName = `CV_${candidate.fullName.replace(/\s+/g, '_')}.pdf`;
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName.replace(/[^\x00-\x7F]/g, '')}"; filename*=UTF-8''${encodeURIComponent(fileName)}`);
 
     // NẾU LƯU TRONG DATABASE (CÁCH 2)
     if (candidate.cvUrl?.startsWith('database://') || candidate.cvBinary) {
