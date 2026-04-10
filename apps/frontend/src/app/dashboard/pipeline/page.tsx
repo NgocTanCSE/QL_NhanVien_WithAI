@@ -126,9 +126,8 @@ export default function PipelinePage() {
               />
             </div>
             
-            <Button className="h-10 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-2xl text-[11px] font-bold uppercase tracking-wider gap-2 px-5 shadow-lg shadow-black/5 active:scale-95 transition-all">
-               <Plus className="w-4 h-4" /> Thêm Ứng Viên
-            </Button>
+            {/* Removed: Add Candidate Button */}
+
         </div>
       </div>
 
@@ -175,12 +174,8 @@ export default function PipelinePage() {
                       aiAnalysis={app.aiAnalysis}
                     />
                   ))}
-                  <button className="h-full min-h-[160px] border-2 border-dashed border-[#1C1C1C]/5 rounded-[24px] flex flex-col items-center justify-center gap-2 hover:border-[#1C1C1C]/10 hover:bg-[#1C1C1C]/5 group mt-1 transition-all">
-                    <div className="w-10 h-10 rounded-full bg-[#1C1C1C]/5 flex items-center justify-center group-hover:bg-[#1C1C1C]/10 transition-colors">
-                      <Plus className="w-5 h-5 text-[#1C1C1C]/30" />
-                    </div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/30">Thêm ứng viên</span>
-                  </button>
+                  {/* Removed: Add Candidate Placeholder Card */}
+
                 </div>
               ) : (
                 <div className="h-[40vh] border-2 border-dashed border-[#1C1C1C]/5 rounded-[32px] flex flex-col items-center justify-center text-center p-12">
