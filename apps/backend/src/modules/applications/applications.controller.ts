@@ -18,6 +18,9 @@ import { diskStorage } from 'multer';
 import * as os from 'os';
 import * as path from 'path';
 import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '@prisma/client';
 import { ApplicationsService } from './applications.service';
 
 @Controller('applications')
@@ -84,7 +87,8 @@ export class ApplicationsController {
     return this.applicationsService.findMyApplications(req.user.sub);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Get()
   findAll(
     @Request() req: any,
@@ -94,13 +98,15 @@ export class ApplicationsController {
     return this.applicationsService.findAll(jobId, status as any, req.user);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN, UserRole.INTERVIEWER)
   @Get(':id')
   findOne(@Param('id') id: string, @Request() req: any) {
     return this.applicationsService.findOne(id, req.user.role);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id')
   update(
     @Param('id') id: string,
@@ -109,7 +115,8 @@ export class ApplicationsController {
     return this.applicationsService.update(id, body);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/status')
   updateStatus(
     @Param('id') id: string,
@@ -118,7 +125,8 @@ export class ApplicationsController {
     return this.applicationsService.updateStatus(id, status as any);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/talent-pool')
   toggleTalentPool(
     @Param('id') id: string,
@@ -127,13 +135,15 @@ export class ApplicationsController {
     return this.applicationsService.toggleTalentPool(id, isTalentPool);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Post(':id/analyze')
   async analyze(@Param('id') id: string) {
     return this.applicationsService.analyzeWithAi(id);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/offer-status')
   async updateOfferStatus(
     @Param('id') id: string,

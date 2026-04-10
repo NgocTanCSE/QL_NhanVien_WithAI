@@ -9,6 +9,9 @@ import {
   Request 
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '@prisma/client';
 import { EmployeesService } from './employees.service';
 
 @UseGuards(AuthGuard('jwt'))
@@ -41,21 +44,29 @@ export class EmployeesController {
   }
 
   // --- Cho Admin / HR ---
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Get('all-onboarding')
   getAllOnboarding() {
     return this.employeesService.getAllOnboarding();
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Post(':id/setup-onboarding')
   setupOnboarding(@Param('id') id: string) {
     return this.employeesService.setupInitialOnboarding(id);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Get('admin/all')
   getAllEmployees() {
     return this.employeesService.getAllEmployees();
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put('admin/:id')
   adminUpdateProfile(@Param('id') id: string, @Body() body: any) {
     return this.employeesService.adminUpdateProfile(id, body);

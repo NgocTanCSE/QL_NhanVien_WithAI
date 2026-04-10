@@ -57,28 +57,30 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     if (!user) return;
 
     const isCandidate = user.role === 'CANDIDATE';
+    const isEmployee = user.role === 'EMPLOYEE';
     const isAdmin = user.role === 'ADMIN';
     const isHR = user.role === 'HR';
 
-    // Restricted paths for Candidates
+    // Restricted paths for Candidates & Employees
     const hrAdminPaths = [
       '/dashboard/pipeline',
       '/dashboard/users',
       '/dashboard/admin',
       '/dashboard/jobs',
       '/dashboard/payslips/admin',
-      '/dashboard/hr'
+      '/dashboard/hr',
+      '/dashboard/reports'
     ];
 
-    if (isCandidate) {
+    if (isCandidate || isEmployee) {
       if (hrAdminPaths.some(path => pathname?.startsWith(path))) {
-        toast.error('Unauthorized access. Redirecting...');
-        router.push('/dashboard/my-applications');
+        toast.error('Giao diện quản trị chỉ dành cho HR/Admin. Đang chuyển hướng...');
+        router.push(isCandidate ? '/dashboard/my-applications' : '/dashboard/employee/profile');
       }
       
       // Also prevent landing on the generic /dashboard overview meant for admins
       if (pathname === '/dashboard') {
-        router.push('/dashboard/my-applications');
+        router.push(isCandidate ? '/dashboard/my-applications' : '/dashboard/employee/profile');
       }
     }
   }, [user, pathname, router]);
@@ -127,15 +129,40 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   ];
 
   const filteredNavGroups = navGroups.filter(group => {
-    // Nếu là Admin hoặc HR, ẩn phần Cá nhân (theo yêu cầu)
-    if ((['ADMIN', 'HR'].includes(user?.role || '')) && group.title === t('sidebar.personal')) return false;
+    const userRole = user?.role || '';
     
-    // Nếu là người dùng mới (chưa phải EMPLOYEE/HR/ADMIN), ẩn phần Cá nhân
-    const isInternal = ['EMPLOYEE', 'HR', 'ADMIN'].includes(user?.role || '');
-    if (!isInternal && group.title === t('sidebar.personal')) return false;
+    // Nếu là Admin hoặc HR, ẩn phần Cá nhân (theo yêu cầu hiện tại của bạn)
+    if (['ADMIN', 'HR'].includes(userRole) && group.title === t('sidebar.personal')) {
+      return false;
+    }
+    
+    // Nếu là EMPLOYEE, CHỈ hiện phần Cá nhân
+    if (userRole === 'EMPLOYEE') {
+      return group.title === t('sidebar.personal');
+    }
+
+    // Nếu là CANDIDATE, chỉ hiện My Apps (đã lọc trong group.items ở bước sau nếu cần)
+    if (userRole === 'CANDIDATE') {
+      return group.title === t('sidebar.personal');
+    }
 
     if (!group.role) return true;
-    return group.role === user?.role;
+    return group.role === userRole || (group.role === 'HR' && userRole === 'ADMIN');
+  }).map(group => {
+    // Lọc nhỏ hơn trong từng group dựa trên role cụ thể nếu cần
+    if (user?.role === 'CANDIDATE') {
+      return {
+        ...group,
+        items: group.items.filter(item => item.href === '/dashboard/my-applications')
+      };
+    }
+    if (user?.role === 'EMPLOYEE') {
+      return {
+        ...group,
+        items: group.items.filter(item => item.href !== '/dashboard/my-applications')
+      };
+    }
+    return group;
   });
 
   return (

@@ -10,6 +10,9 @@ import {
   Request 
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '@prisma/client';
 import { LeavesService } from './leaves.service';
 
 @UseGuards(AuthGuard('jwt'))
@@ -33,12 +36,15 @@ export class LeavesController {
   }
 
   // HR / Admin endpoints
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Get('all')
   findAllForAdmin(@Query('status') status?: string) {
-    // Ideally should verify user.role == HR | ADMIN
     return this.leavesService.findAllForAdmin(status);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/status')
   updateStatus(@Param('id') id: string, @Body('status') status: string) {
     return this.leavesService.updateLeaveStatus(id, status);
