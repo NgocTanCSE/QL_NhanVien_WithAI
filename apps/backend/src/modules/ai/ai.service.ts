@@ -70,13 +70,14 @@ export class AiService {
 
   /**
    * Tóm tắt CV cho HR - trích xuất thông tin tuyển dụng quan trọng
-   * Phân tích từ URL CV hoặc text đầu vào
+   * Phân tích từ URL CV, text đầu vào hoặc tệp nhị phân (Cách 2)
    */
   async summarizeCvForHR(input: {
     cvUrl?: string;
     candidateName?: string;
     jobTitle?: string;
     rawText?: string;
+    cvBuffer?: Buffer;
   }): Promise<{
     summary: string;
     experience: string[];
@@ -90,16 +91,25 @@ export class AiService {
   }> {
     const genModel = this.gemini.getGenerativeModel({ model: this.model });
     
-    const contextInfo = input.rawText 
-      ? `Nội dung CV:\n${input.rawText}`
-      : `CV URL: ${input.cvUrl}\nTên ứng viên: ${input.candidateName || 'Không rõ'}\nVị trí ứng tuyển: ${input.jobTitle || 'Không rõ'}`;
+    // Xây dựng nội dung yêu cầu (Multimodal if buffer provided)
+    const promptParts: any[] = [];
+    
+    let contextDescription = `Tên ứng viên: ${input.candidateName || 'Không rõ'}\nVị trí ứng tuyển: ${input.jobTitle || 'Không rõ'}`;
+    
+    if (input.rawText) {
+      contextDescription += `\nNội dung CV (text):\n${input.rawText}`;
+    } else if (input.cvUrl && !input.cvUrl.startsWith('database://')) {
+      contextDescription += `\nCV URL: ${input.cvUrl}`;
+    }
 
-    const prompt = `
+    const instructions = `
       Bạn là chuyên gia HR với 10 năm kinh nghiệm tuyển dụng. 
-      Hãy phân tích và tóm tắt thông tin từ CV ứng viên dưới đây để giúp HR đưa ra quyết định nhanh chóng.
+      Hãy phân tích và tóm tắt thông tin từ tài liệu CV đính kèm hoặc thông tin dưới đây để giúp HR đưa ra quyết định nhanh chóng.
       
-      ${contextInfo}
+      THÔNG TIN CỐ ĐỊNH:
+      ${contextDescription}
       
+      YÊU CẦU TRẢ VỀ:
       Hãy trả về JSON thuần túy (không có markdown, không có backtick) theo đúng format sau:
       {
         "summary": "Tóm tắt tổng quan 2-3 câu về ứng viên",
@@ -113,16 +123,28 @@ export class AiService {
         "overallRating": 3
       }
       
-      Lưu ý: "overallRating" PHẢI là một số từ 1-5 (1 = Yếu, 5 = Xuất sắc). BẮT BUỘC trả về số, không được dùng chuỗi ký tự hay "N/A".
+      Lưu ý: "overallRating" PHẢI là một số từ 1-5 (1 = Yếu, 5 = Xuất sắc).
     `;
 
+    promptParts.push(instructions);
+
+    // Nếu có dữ liệu nhị phân (CÁCH 2), gửi kèm như Inline Data cho Gemini
+    if (input.cvBuffer) {
+      promptParts.push({
+        inlineData: {
+          data: input.cvBuffer.toString('base64'),
+          mimeType: 'application/pdf',
+        },
+      });
+    }
+
     try {
-      const result = await genModel.generateContent(prompt);
+      const result = await genModel.generateContent(promptParts);
       const text = result.response.text().trim();
       const clean = text.replace(/```json|```/g, '').trim();
       return JSON.parse(clean);
     } catch (error) {
-      // Trả về response mặc định nếu AI không hoạt động
+      console.error('Lỗi Gemini AI:', error);
       return {
         summary: 'Không thể phân tích CV tự động. Vui lòng xem CV trực tiếp.',
         experience: [],

@@ -54,8 +54,22 @@ export class CandidatesController {
   @Get(':id/view-cv')
   async viewCv(@Param('id') id: string, @Res() res: express.Response) {
     const candidate = await this.candidatesService.findOne(id);
-    if (!candidate || !candidate.cvUrl) {
-      return res.status(404).send('Không tìm thấy CV');
+    if (!candidate) {
+      return res.status(404).send('Không tìm thấy ứng viên');
+    }
+
+    // NẾU LƯU TRONG DATABASE (CÁCH 2)
+    if (candidate.cvUrl?.startsWith('database://') || candidate.cvBinary) {
+       if (!candidate.cvBinary) {
+         return res.status(404).send('Dữ liệu CV trong Database bị trống');
+       }
+       res.set('Content-Type', 'application/pdf');
+       return res.send(candidate.cvBinary);
+    }
+
+    // NẾU LƯU TRÊN MÂY (BACKWARD COMPATIBILITY)
+    if (!candidate.cvUrl) {
+      return res.status(404).send('Không tìm thấy link CV');
     }
 
     try {
@@ -68,12 +82,25 @@ export class CandidatesController {
   @Get(':id/download-cv')
   async getDownloadCvUrl(@Param('id') id: string, @Res() res: express.Response) {
     const candidate = await this.candidatesService.findOne(id);
-    if (!candidate || !candidate.cvUrl) {
-      return res.status(404).send('Không tìm thấy CV');
+    if (!candidate) {
+      return res.status(404).send('Không tìm thấy ứng viên');
     }
 
-    // Thiết lập header để ép tải về với tên file gốc
+    // Thiết lập header để tải về
     res.set('Content-Disposition', `attachment; filename="CV_${candidate.fullName.replace(/\s+/g, '_')}.pdf"`);
+
+    // NẾU LƯU TRONG DATABASE (CÁCH 2)
+    if (candidate.cvUrl?.startsWith('database://') || candidate.cvBinary) {
+       if (!candidate.cvBinary) {
+         return res.status(404).send('Dữ liệu CV trong Database bị trống');
+       }
+       res.set('Content-Type', 'application/pdf');
+       return res.send(candidate.cvBinary);
+    }
+
+    if (!candidate.cvUrl) {
+      return res.status(404).send('Không tìm thấy link CV');
+    }
     
     try {
       return this.candidatesService.streamCv(candidate.cvUrl, res);

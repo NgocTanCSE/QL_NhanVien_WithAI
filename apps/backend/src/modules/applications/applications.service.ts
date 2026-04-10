@@ -5,6 +5,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import * as fs from 'fs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
@@ -159,6 +160,20 @@ export class ApplicationsService {
        throw new BadRequestException('Email của bạn chưa được xác thực. Vui lòng xác thực email trước khi nộp đơn.');
     }
 
+    // Đọc dữ liệu nhị phân nếu cần lưu vào DB (CÁCH 2)
+    let cvBinary: Buffer | null = null;
+    if (cvUrl?.startsWith('database://')) {
+      try {
+        if (data.cvFile && data.cvFile.path) {
+          cvBinary = fs.readFileSync(data.cvFile.path);
+        } else if (data.cvFile && data.cvFile.buffer) {
+          cvBinary = data.cvFile.buffer;
+        }
+      } catch (err) {
+        console.error('Lỗi khi đọc file nhị phân để lưu DB:', err);
+      }
+    }
+
     if (candidate) {
       candidate = await (this.prisma as any).candidate.update({
         where: { id: candidate.id },
@@ -166,6 +181,7 @@ export class ApplicationsService {
           fullName: data.fullName,
           phone: data.phone,
           cvUrl: cvUrl ?? candidate.cvUrl,
+          cvBinary: cvBinary ?? undefined,
         },
       });
     } else {
@@ -175,6 +191,7 @@ export class ApplicationsService {
           email: data.email,
           phone: data.phone,
           cvUrl,
+          cvBinary,
           source: (data.source as any) ?? 'DIRECT',
         },
       });
@@ -362,15 +379,18 @@ export class ApplicationsService {
   /**
    * Kích hoạt AI để phân tích hồ sơ
    */
-  async analyzeWithAi(id: string) {
+   async analyzeWithAi(id: string) {
     const app = await this.findOne(id);
     
     // Gọi AI Service để tóm tắt và đánh giá
     const aiResult = await this.ai.summarizeCvForHR({
       cvUrl: app.candidate.cvUrl,
+      cvBuffer: (app.candidate.cvUrl?.startsWith('database://') || app.candidate.cvBinary) 
+        ? app.candidate.cvBinary 
+        : undefined,
       candidateName: app.candidate.fullName,
       jobTitle: app.job.title,
-      rawText: app.candidate.cvUrl ? undefined : 'No CV content, please analyze based on metadata only'
+      rawText: (app.candidate.cvUrl || app.candidate.cvBinary) ? undefined : 'No CV content, please analyze based on metadata only'
     });
 
     // Cập nhật kết quả vào DB

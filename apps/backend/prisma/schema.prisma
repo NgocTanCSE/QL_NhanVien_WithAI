@@ -42,6 +42,7 @@ model Candidate {
   googleId        String?         @unique @map("google_id")
   avatarUrl       String?         @map("avatar_url")
   cvUrl           String?         @map("cv_url")
+  cvBinary        Bytes?          @map("cv_binary")
   skills          Json            @default("[]") // ["JavaScript", "TypeScript"]
   expectedSalary  Decimal?        @map("expected_salary") @db.Decimal(15, 2)
   source          CandidateSource @default(DIRECT)

@@ -77,40 +77,17 @@ export class StorageService implements OnModuleInit {
     originalName: string,
     mimeType: string,
   ): Promise<string> {
-    if (!this.supabase) {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      throw new InternalServerErrorException('Supabase Storage chưa được cấu hình.');
-    }
-
-    try {
-      const ext = extname(originalName) || '.pdf';
-      const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
-      const fileBuffer = fs.readFileSync(filePath);
-
-      const result = await this.withRetry(async () => {
-        const { error } = await (this.supabase as any).storage
-          .from(this.bucketName)
-          .upload(filename, fileBuffer, { contentType: mimeType, upsert: false });
-
-        if (error) throw new Error(error.message);
-        return `${this.publicUrl}/${filename}`;
-      });
-      
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      this.logger.log(`✅ CV uploaded via Supabase: ${result}`);
-      return result;
-    } catch (err) {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      this.logger.error(`❌ Supabase upload failed: ${err.message}`);
-      throw new InternalServerErrorException(`Tải lên thất bại hoàn toàn: ${err.message}`);
-    }
+    // ƯU TIÊN 1: LƯU VÀO DATABASE (CÁCH 2)
+    this.logger.log(`💾 Đang chuẩn bị lưu CV vào Database: ${originalName}`);
+    return `database://${originalName}`;
   }
 
   /**
-   * Upload từ Buffer (Sử dụng stream cho Cloudinary)
+   * Upload từ Buffer
    */
   async uploadBuffer(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
-    return this.uploadBufferToSupabase(buffer, originalName, mimeType);
+    this.logger.log(`💾 Đang chuẩn bị lưu CV (Buffer) vào Database: ${originalName}`);
+    return `database://${originalName}`;
   }
 
   private async uploadBufferToSupabase(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
