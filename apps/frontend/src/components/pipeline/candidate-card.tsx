@@ -117,32 +117,32 @@ export function CandidateCard({
                   Xem CV
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 overflow-hidden border-none bg-white dark:bg-[#1C1C1C] rounded-3xl">
-                <DialogHeader className="p-4 border-b border-[#1C1C1C]/5 dark:border-white/5 flex-row items-center justify-between bg-white dark:bg-[#1C1C1C] sticky top-0 z-10">
-                  <div className="flex items-center gap-3 text-left">
-                    <div className="w-10 h-10 rounded-xl bg-[#E3F5FF] dark:bg-white/5 flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-[#1C1C1C] dark:text-white/60" />
+              <DialogContent className="max-w-[95vw] w-full h-[95vh] flex flex-col p-0 overflow-hidden border-none bg-white dark:bg-[#1C1C1C] rounded-[32px] md:rounded-[40px]">
+                <DialogHeader className="p-6 md:px-10 border-b border-[#1C1C1C]/5 dark:border-white/5 flex-row items-center justify-between bg-white dark:bg-[#1C1C1C] sticky top-0 z-10 shrink-0">
+                  <div className="flex items-center gap-4 text-left">
+                    <div className="w-12 h-12 rounded-2xl bg-[#E3F5FF] dark:bg-white/5 flex items-center justify-center shadow-sm">
+                      <FileText className="w-6 h-6 text-[#1C1C1C] dark:text-white/60" />
                     </div>
                     <div>
-                      <DialogTitle className="text-sm font-bold text-[#1C1C1C] dark:text-white">{name} - CV</DialogTitle>
-                      <p className="text-[10px] font-medium text-[#1C1C1C]/40 dark:text-white/40 uppercase tracking-widest">{email}</p>
+                      <DialogTitle className="text-base font-black text-[#1C1C1C] dark:text-white font-outfit leading-tight">{name} - CV Ứng viên</DialogTitle>
+                      <p className="text-[10px] font-black text-[#1C1C1C]/40 dark:text-white/40 uppercase tracking-[0.2em] mt-1 italic">{email}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 pr-8">
+                  <div className="flex items-center gap-3 pr-10">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-[10px] font-bold rounded-lg gap-2 border-[#1C1C1C]/5 dark:border-white/5 dark:text-white/60"
+                      className="h-10 px-5 text-[10px] font-black uppercase tracking-widest rounded-xl gap-2 border-[#1C1C1C]/5 dark:border-white/5 dark:text-white/60 hover:bg-[#1C1C1C]/5"
                       onClick={() => window.open(cvUrl, '_blank')}
                     >
-                      <ExternalLink className="w-3 h-3" /> Mở tab mới
+                      <ExternalLink className="w-3.5 h-3.5" /> Mở tab mới
                     </Button>
                   </div>
                 </DialogHeader>
-                <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-4 flex items-center justify-center">
+                <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-6 flex items-center justify-center overflow-hidden">
                   <iframe
-                    src={`${cvUrl}#toolbar=0`}
-                    className="w-full h-full rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl bg-white dark:bg-[#282828]"
+                    src={`${cvUrl}#view=FitH&toolbar=0`}
+                    className="w-full h-full rounded-[24px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl bg-white dark:bg-[#282828]"
                     title={`CV Preview - ${name}`}
                   />
                 </div>
@@ -159,7 +159,7 @@ export function CandidateCard({
                   Chi tiết
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl rounded-[40px] p-10 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden">
+              <DialogContent className="max-w-5xl w-[95vw] rounded-[40px] p-0 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden max-h-[95vh] flex flex-col">
                 <CandidateDetailContent 
                   id={id}
                   name={name}

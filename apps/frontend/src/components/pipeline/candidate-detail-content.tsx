@@ -22,7 +22,8 @@ import {
   CircleDollarSign,
   HelpCircle,
   Zap,
-  Save
+  Save,
+  ExternalLink
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -128,237 +129,264 @@ export function CandidateDetailContent({
   );
 
   return (
-    <div className="flex flex-col h-full overflow-hidden text-left">
-      <DialogHeader>
-        <DialogTitle className="text-2xl font-black font-outfit text-[#1C1C1C] dark:text-white flex items-center justify-between">
-          <span>Quản lý hồ sơ: {name}</span>
-          <div className="flex items-center gap-2 pr-8">
-            {cvUrl && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                asChild
-                className="h-9 rounded-xl border-[#1C1C1C]/10 dark:border-white/10 text-[10px] font-bold uppercase tracking-widest gap-2"
-              >
-                <a href={cvUrl} target="_blank" rel="noopener noreferrer" download>
-                  <FileText className="w-3.5 h-3.5" /> Tải CV
-                </a>
-              </Button>
-            )}
-            <select 
-              value={status}
-              onChange={(e) => updateStatusMutation.mutate(e.target.value)}
-              className="h-9 px-3 rounded-xl border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] text-[10px] font-bold uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="NEW">Mới</option>
-              <option value="SCREENING">Sàng lọc</option>
-              <option value="INTERVIEW">Phỏng vấn</option>
-              <option value="OFFER">Offer</option>
-              <option value="HIRED">Đã tuyển</option>
-              <option value="REJECTED">Từ chối</option>
-            </select>
+    <div className="flex flex-col h-full overflow-hidden text-left bg-white dark:bg-[#1C1C1C]">
+      <div className="p-8 md:p-10 border-b border-[#1C1C1C]/5 dark:border-white/5 shrink-0 bg-white dark:bg-[#1C1C1C] z-10">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-4">
+             <div className="w-14 h-14 rounded-2xl bg-[#E5ECF6] dark:bg-white/5 flex items-center justify-center font-black text-xl text-[#1C1C1C]/40 dark:text-white/20 italic font-outfit">
+               {name.charAt(0).toUpperCase()}
+             </div>
+             <div>
+               <h2 className="text-2xl font-black font-outfit text-[#1C1C1C] dark:text-white leading-tight">Hồ sơ: {name}</h2>
+               <div className="flex items-center gap-4 mt-1">
+                 <p className="text-[10px] font-black text-[#1C1C1C]/40 dark:text-white/40 uppercase tracking-[0.2em] italic">{email}</p>
+                 <Badge className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-none rounded-lg text-[9px] font-black uppercase px-2 py-0.5 tracking-widest leading-none">AI Score: {score}%</Badge>
+               </div>
+             </div>
           </div>
-        </DialogTitle>
-        <DialogDescription className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#1C1C1C]/40 dark:text-white/40">Tích hợp AI Analysis & Phỏng vấn trực tiếp</DialogDescription>
-      </DialogHeader>
+          <div className="flex items-center gap-3">
+             {cvUrl && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => window.open(cvUrl, '_blank')}
+                  className="h-10 rounded-xl border-[#1C1C1C]/10 dark:border-white/10 text-[10px] font-black uppercase tracking-widest gap-2"
+                >
+                  <FileText className="w-4 h-4" /> Xem CV
+                </Button>
+             )}
+             <select 
+                value={status}
+                onChange={(e) => updateStatusMutation.mutate(e.target.value)}
+                className="h-10 px-4 rounded-xl border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] text-[10px] font-black uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+              >
+                <option value="NEW">Mới</option>
+                <option value="SCREENING">Sàng lọc</option>
+                <option value="INTERVIEW">Phỏng vấn</option>
+                <option value="OFFER">Offer</option>
+                <option value="HIRED">Đã tuyển</option>
+                <option value="REJECTED">Từ chối</option>
+              </select>
+          </div>
+        </div>
+      </div>
       
-      <Tabs defaultValue="ai" className="mt-8 flex-1 flex flex-col overflow-hidden">
-        <TabsList className="grid w-full grid-cols-4 bg-[#1C1C1C]/5 dark:bg-white/5 p-1 rounded-2xl h-12 shrink-0">
-          <TabsTrigger value="ai" className="rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-white dark:data-[state=active]:bg-[#282828] data-[state=active]:shadow-sm">Đánh giá chung</TabsTrigger>
-          <TabsTrigger value="summary" className="rounded-xl text-[10px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Tóm tắt AI CV</TabsTrigger>
-          <TabsTrigger value="interview" className="rounded-xl text-[10px] font-bold uppercase tracking-widest">Lịch hẹn</TabsTrigger>
-          <TabsTrigger value="notes" className="rounded-xl text-[10px] font-bold uppercase tracking-widest">Ghi nhận</TabsTrigger>
+      <Tabs defaultValue="ai" className="flex-1 flex flex-col overflow-hidden px-8 md:px-10 py-6">
+        <TabsList className="grid w-full grid-cols-4 bg-[#1C1C1C]/5 dark:bg-white/5 p-1.5 rounded-2xl h-[52px] shrink-0 mb-6">
+          <TabsTrigger value="ai" className="rounded-xl text-[10px] font-black uppercase tracking-widest data-[state=active]:bg-white dark:data-[state=active]:bg-[#282828] data-[state=active]:shadow-md transition-all">Đánh giá chung</TabsTrigger>
+          <TabsTrigger value="summary" className="rounded-xl text-[10px] font-black uppercase tracking-widest data-[state=active]:text-indigo-600 dark:data-[state=active]:text-indigo-400">Tóm tắt AI CV</TabsTrigger>
+          <TabsTrigger value="interview" className="rounded-xl text-[10px] font-black uppercase tracking-widest">Lịch hẹn PW</TabsTrigger>
+          <TabsTrigger value="notes" className="rounded-xl text-[10px] font-black uppercase tracking-widest">Ghi nhận NB</TabsTrigger>
         </TabsList>
         
-        <div className="flex-1 overflow-y-auto pr-2 mt-4 custom-scrollbar">
-          <TabsContent value="ai" className="mt-0 pb-6 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
-             <div className="p-6 bg-gradient-to-br from-indigo-500/10 to-blue-500/10 dark:from-indigo-500/20 dark:to-blue-500/20 rounded-[28px] border border-indigo-500/10 dark:border-indigo-500/20 flex items-start gap-5 shadow-sm">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-500 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
-                   <Sparkles className="w-6 h-6 text-white" />
+        <div className="flex-1 overflow-y-auto custom-scrollbar pr-2">
+          <TabsContent value="ai" className="mt-0 pb-10 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
+             <div className="p-8 bg-gradient-to-br from-indigo-500/10 to-blue-500/10 dark:from-indigo-500/20 dark:to-blue-500/20 rounded-[32px] border border-indigo-500/10 dark:border-indigo-500/20 flex items-start gap-8 shadow-sm relative overflow-hidden">
+                <div className="w-20 h-20 rounded-[28px] bg-indigo-500 flex items-center justify-center shrink-0 shadow-2xl shadow-indigo-500/30 rotate-3">
+                   <Sparkles className="w-10 h-10 text-white" />
                 </div>
-                <div>
-                   <p className="font-black text-lg text-indigo-900 dark:text-indigo-100 leading-tight">Mức độ phù hợp: {score}%</p>
-                   <p className="text-xs text-indigo-800/70 dark:text-indigo-100/60 mt-2 leading-relaxed font-semibold italic">
-                      "Dựa trên phân tích CV, ứng viên có nền tảng tốt. Hồ sơ có độ tương quan cao với yêu cầu tuyển dụng, đặc biệt ở các kỹ năng nòng cốt."
+                <div className="relative z-10">
+                   <p className="font-black text-3xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">Mức độ phù hợp: {score}%</p>
+                   <p className="text-sm text-indigo-800/70 dark:text-indigo-100/60 mt-4 leading-relaxed font-bold italic max-w-2xl">
+                      "Dựa trên phân tích CV, ứng viên có nền tảng tốt. Hồ sơ có độ tương quan cao với yêu cầu tuyển dụng, đặc biệt ở các kỹ năng nòng cốt và kinh nghiệm dự án thực tế."
                    </p>
                 </div>
+                <Activity className="absolute -bottom-6 -right-6 w-32 h-32 text-indigo-500/5 rotate-12" />
              </div>
              
-             <div className="grid grid-cols-2 gap-5">
-                <div className="p-6 bg-white dark:bg-white/2 rounded-[28px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
-                   <p className="font-black mb-4 uppercase text-[#1C1C1C]/30 dark:text-white/30 text-[9px] tracking-[0.2em] flex items-center gap-2">
-                     <CheckCircle2 className="w-4 h-4 text-green-500" /> Điểm mạnh
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="p-8 bg-white dark:bg-white/5 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
+                   <p className="font-black mb-6 uppercase text-[#1C1C1C]/30 dark:text-white/30 text-[10px] tracking-[0.3em] flex items-center gap-2">
+                     <div className="w-7 h-7 rounded-lg bg-green-500/10 flex items-center justify-center"><CheckCircle2 className="w-4 h-4 text-green-500" /></div> Điểm mạnh vượt trội
                    </p>
-                   <div className="flex flex-wrap gap-2">
-                     {['Kỹ năng chuyên môn', 'Kinh nghiệm dự án', 'Tư duy logic'].map(skill => (
-                       <Badge key={skill} variant="secondary" className="bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400 border-none font-bold text-[10px] px-3 py-1 rounded-lg"># {skill}</Badge>
+                   <div className="flex flex-wrap gap-2.5">
+                     {['Kỹ năng chuyên sâu', 'Kinh nghiệm dự án', 'Tư duy logic tốt', 'Ngoại ngữ ổn định'].map(skill => (
+                       <Badge key={skill} variant="secondary" className="bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300 border-none font-black text-[10px] px-4 py-2 rounded-xl uppercase tracking-widest"># {skill}</Badge>
                      ))}
                    </div>
                 </div>
-                <div className="p-6 bg-white dark:bg-white/2 rounded-[28px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
-                   <p className="font-black mb-4 uppercase text-[#1C1C1C]/30 dark:text-white/30 text-[9px] tracking-[0.2em] flex items-center gap-2">
-                     <XCircle className="w-4 h-4 text-red-500" /> Thử thách
+                <div className="p-8 bg-white dark:bg-white/5 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
+                   <p className="font-black mb-6 uppercase text-[#1C1C1C]/30 dark:text-white/30 text-[10px] tracking-[0.3em] flex items-center gap-2">
+                     <div className="w-7 h-7 rounded-lg bg-red-500/10 flex items-center justify-center"><XCircle className="w-4 h-4 text-red-500" /></div> Điểm cần lưu ý
                    </p>
-                   <div className="flex flex-wrap gap-2">
-                     {['Ngoại ngữ', 'Kỹ năng mềm'].map(skill => (
-                       <Badge key={skill} variant="secondary" className="bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 border-none font-bold text-[10px] px-3 py-1 rounded-lg"># {skill}</Badge>
+                   <div className="flex flex-wrap gap-2.5">
+                     {['Kiến thức hạ tầng', 'Quản lý dự án', 'Giao tiếp nhóm'].map(skill => (
+                       <Badge key={skill} variant="secondary" className="bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 border-none font-black text-[10px] px-4 py-2 rounded-xl uppercase tracking-widest"># {skill}</Badge>
                      ))}
                    </div>
+                </div>
+             </div>
+
+             <div className="p-8 bg-[#1C1C1C]/5 dark:bg-white/2 rounded-[32px] border border-dashed border-[#1C1C1C]/10 dark:border-white/10">
+                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#1C1C1C]/40 mb-6 flex items-center gap-2">
+                  <Activity className="w-4 h-4" /> Chỉ số phân tích tiềm năng
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                   {[
+                     { label: 'Technical', val: score },
+                     { label: 'Soft Skills', val: 75 },
+                     { label: 'Growth', val: 85 },
+                     { label: 'Stability', val: 92 }
+                   ].map(stat => (
+                     <div key={stat.label} className="bg-white dark:bg-[#222222] p-6 rounded-2xl border border-[#1C1C1C]/5 shadow-sm text-center">
+                        <p className="text-[9px] font-black uppercase text-[#1C1C1C]/40 mb-2 tracking-widest">{stat.label}</p>
+                        <p className="text-2xl font-black font-outfit text-[#1C1C1C] dark:text-white">{stat.val}%</p>
+                     </div>
+                   ))}
                 </div>
              </div>
           </TabsContent>
 
-          <TabsContent value="summary" className="mt-0 pb-6 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
+          <TabsContent value="summary" className="mt-0 pb-10 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
             {!localAiData ? (
-              <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-white/2 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm text-center">
-                <div className="w-20 h-20 rounded-[28px] bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center mb-6 shadow-xl shadow-indigo-500/20 rotate-3">
-                  <Sparkles className="w-10 h-10 text-white" />
+              <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-white/2 rounded-[48px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm text-center">
+                <div className="w-28 h-28 rounded-[36px] bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center mb-8 shadow-2xl shadow-indigo-500/40 rotate-6 transition-transform hover:rotate-3">
+                  <Sparkles className="w-12 h-12 text-white" />
                 </div>
-                <h4 className="text-lg font-black text-[#1C1C1C] dark:text-white mb-2 font-outfit">Phân tích CV chuyên sâu bằng AI</h4>
-                <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40 max-w-sm mb-10 leading-relaxed font-semibold">Hệ thống sẽ bóc tách CV, trích xuất kinh nghiệm và gợi ý bộ câu hỏi phỏng vấn tối ưu dành riêng cho {name}.</p>
+                <h4 className="text-3xl font-black text-[#1C1C1C] dark:text-white mb-4 font-outfit tracking-tight">AI CV Deep Analysis</h4>
+                <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40 max-w-md mb-12 leading-relaxed font-black uppercase tracking-[0.2em]">Hệ thống sẽ bóc tách CV, trích xuất kinh nghiệm cốt lõi và gợi ý bộ câu hỏi phỏng vấn tối ưu.</p>
                 <Button 
                   onClick={() => aiSummaryMutation.mutate()} 
-                  className="bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:opacity-90 rounded-[18px] h-12 text-[11px] font-black uppercase tracking-widest px-10 shadow-xl active:scale-95 transition-all"
+                  className="bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:scale-105 rounded-2xl h-16 text-xs font-black uppercase tracking-widest px-14 shadow-2xl active:scale-95 transition-all"
                   disabled={aiSummaryMutation.isPending}
                 >
-                  {aiSummaryMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin mr-3" /> : <Zap className="w-4 h-4 mr-3" />}
-                  Bắt đầu phân tích ngay
+                  {aiSummaryMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin mr-3" /> : <Zap className="w-5 h-5 mr-3 fill-current" />}
+                  Kích hoạt AI Analysis
                 </Button>
               </div>
             ) : (
-              <div className="space-y-5">
-                 <div className="p-6 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-[28px] border border-indigo-500/10 shadow-sm relative overflow-hidden group">
-                    <Sparkles className="absolute -top-4 -right-4 w-24 h-24 text-indigo-500/5 rotate-12 transition-transform group-hover:scale-110" />
-                    <h4 className="font-black text-indigo-600 dark:text-indigo-400 border-b border-indigo-500/10 pb-4 mb-4 text-xs uppercase tracking-[0.2em] flex items-center gap-2">
-                      <Sparkles className="w-4 h-4" /> Tóm tắt Ứng viên (AI generated)
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                 <div className="lg:col-span-12 p-8 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-[32px] border border-indigo-500/10 shadow-sm relative overflow-hidden group">
+                    <Sparkles className="absolute -top-10 -right-10 w-40 h-40 text-indigo-500/5 rotate-12 transition-transform group-hover:scale-110" />
+                    <h4 className="font-black text-indigo-600 dark:text-indigo-400 border-b border-indigo-500/10 pb-6 mb-6 text-[10px] uppercase tracking-[0.4em] flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-indigo-500/10 flex items-center justify-center"><Sparkles className="w-4 h-4" /></div> Tóm tắt Ứng viên (AI Vision)
                     </h4>
-                    <p className="text-xs text-[#1C1C1C]/70 dark:text-white/70 leading-relaxed font-semibold">
+                    <p className="text-base text-[#1C1C1C]/80 dark:text-white/90 leading-relaxed font-bold italic">
                       {localAiData.summary}
                     </p>
                  </div>
 
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                   <div className="p-6 bg-white dark:bg-white/2 rounded-[28px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm min-h-[200px] flex flex-col">
-                      <h4 className="font-black text-[#1C1C1C]/30 dark:text-white/30 text-[9px] uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                        <Activity className="w-3.5 h-3.5" /> Kinh nghiệm làm việc
+                 <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="p-8 bg-white dark:bg-white/5 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm flex flex-col min-h-[400px]">
+                      <h4 className="font-black text-[#1C1C1C]/30 dark:text-white/30 text-[10px] uppercase tracking-[0.3em] mb-8 flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-[#1C1C1C]/5 flex items-center justify-center"><Activity className="w-4 h-4" /></div> Kinh nghiệm thực chiến
                       </h4>
-                      <div className="flex-1">
-                        {localAiData.experience?.length > 0 ? (
-                          <ul className="space-y-3">
-                            {localAiData.experience.map((exp: string, idx: number) => (
-                              <li key={idx} className="text-xs text-[#1C1C1C]/80 dark:text-white/80 font-bold leading-tight flex gap-2">
-                                <span className="text-indigo-500">•</span> {exp}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : <EmptyState message="Chưa có thông tin" />}
+                      <div className="space-y-4">
+                        {localAiData.experience?.length > 0 ? localAiData.experience.map((exp: string, idx: number) => (
+                          <div key={idx} className="p-5 rounded-2xl bg-[#F7F9FB] dark:bg-white/2 border border-[#1C1C1C]/5 text-[11px] text-[#1C1C1C]/80 dark:text-white/80 font-black leading-relaxed flex gap-4 transition-all hover:translate-x-1">
+                            <div className="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] shrink-0 shadow-md shadow-indigo-500/20">{idx+1}</div> 
+                            {exp}
+                          </div>
+                        )) : <EmptyState message="Chưa có thông tin" />}
                       </div>
-                   </div>
-                   
-                   <div className="flex flex-col gap-5">
-                     <div className="p-6 bg-white dark:bg-white/2 rounded-[28px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm flex-1">
-                        <h4 className="font-black text-[#1C1C1C]/30 dark:text-white/30 text-[9px] uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Bộ kỹ năng (Skills)
-                        </h4>
-                        <div className="flex flex-wrap gap-2">
-                          {localAiData.skills?.length > 0 ? localAiData.skills.map((skill: string, idx: number) => (
-                            <Badge key={idx} className="bg-[#1C1C1C]/5 dark:bg-white/5 text-[#1C1C1C] dark:text-white/80 text-[10px] font-bold px-3 py-1 rounded-lg border-none hover:bg-indigo-500 hover:text-white transition-colors">{skill}</Badge>
-                          )) : <EmptyState message="Trống" />}
-                        </div>
-                     </div>
-                     <div className="p-6 bg-white dark:bg-white/2 rounded-[28px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
-                        <h4 className="font-black text-[#1C1C1C]/30 dark:text-white/30 text-[9px] uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
-                          <CircleDollarSign className="w-3.5 h-3.5" /> Mức lương kỳ vọng
-                        </h4>
-                        <p className={cn(
-                          "text-lg font-black font-outfit",
-                          localAiData.salaryExpectation ? "text-green-600 dark:text-green-400" : "text-[#1C1C1C]/20"
-                        )}>
-                          {localAiData.salaryExpectation || "—"}
-                        </p>
-                     </div>
-                   </div>
-                 </div>
+                    </div>
 
-                 <div className="p-6 bg-[#F7F9FB] dark:bg-white/2 rounded-[28px] border border-[#1C1C1C]/5 dark:border-white/5">
-                    <h4 className="font-black text-[#1C1C1C]/30 dark:text-white/30 text-[9px] uppercase tracking-[0.2em] mb-5 flex items-center gap-2">
-                      <HelpCircle className="w-3.5 h-3.5" /> Gợi ý Câu hỏi phỏng vấn chọn lọc
-                    </h4>
-                    <ul className="space-y-4">
-                      {localAiData.interviewQuestions?.length > 0 ? localAiData.interviewQuestions.map((q: string, idx: number) => (
-                        <li key={idx} className="text-xs font-bold text-[#1C1C1C]/80 dark:text-white/80 bg-white dark:bg-white/5 p-4 rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm hover:shadow-md transition-all flex items-start gap-3">
-                          <div className="w-6 h-6 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0 text-indigo-500 font-bold text-[10px]">Q{idx+1}</div>
-                          {q}
-                        </li>
-                      )) : <EmptyState message="Không có dữ liệu" />}
-                    </ul>
+                    <div className="flex flex-col gap-8">
+                       <div className="p-8 bg-white dark:bg-white/5 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
+                          <h4 className="font-black text-[#1C1C1C]/30 dark:text-white/30 text-[10px] uppercase tracking-[0.3em] mb-8 flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-lg bg-[#1C1C1C]/5 flex items-center justify-center"><CheckCircle2 className="w-4 h-4" /></div> Toàn bộ kỹ năng
+                          </h4>
+                          <div className="flex flex-wrap gap-3">
+                            {localAiData.skills?.length > 0 ? localAiData.skills.map((skill: string, idx: number) => (
+                              <Badge key={idx} className="bg-[#1C1C1C]/5 dark:bg-white/5 text-[#1C1C1C] dark:text-white/80 text-[10px] font-black px-4 py-2 rounded-xl border-none hover:bg-indigo-500 hover:text-white transition-all uppercase tracking-widest">{skill}</Badge>
+                            )) : <EmptyState message="Trống" />}
+                          </div>
+                       </div>
+                       
+                       <div className="p-8 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 rounded-[32px] border border-emerald-500/20 shadow-sm relative overflow-hidden group">
+                          <CircleDollarSign className="absolute -bottom-6 -right-6 w-32 h-32 text-emerald-500/10 rotate-12" />
+                          <h4 className="font-black text-emerald-600 dark:text-emerald-400 text-[10px] uppercase tracking-[0.3em] mb-4 flex items-center gap-2">
+                            <CircleDollarSign className="w-4 h-4" /> Ngân sách kỳ vọng
+                          </h4>
+                          <p className={cn(
+                            "text-3xl font-black font-outfit",
+                            localAiData.salaryExpectation ? "text-emerald-600 dark:text-emerald-400" : "text-[#1C1C1C]/20"
+                          )}>
+                            {localAiData.salaryExpectation || "Đang thỏa thuận"}
+                          </p>
+                       </div>
+
+                       <div className="p-8 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-[32px] border border-indigo-500/10">
+                          <h4 className="font-black text-indigo-600 dark:text-indigo-400 text-[10px] uppercase tracking-[0.3em] mb-6 flex items-center gap-2">
+                            <HelpCircle className="w-4 h-4" /> Gợi ý Câu hỏi phỏng vấn lọc
+                          </h4>
+                          <div className="space-y-4">
+                            {localAiData.interviewQuestions?.slice(0, 3).map((q: string, idx: number) => (
+                              <div key={idx} className="text-[10px] font-black text-[#1C1C1C]/60 dark:text-white/60 bg-white/50 dark:bg-white/5 p-4 rounded-xl border border-[#1C1C1C]/5 flex gap-3">
+                                 <div className="w-4 h-4 rounded-md bg-indigo-500/20 text-indigo-500 flex items-center justify-center shrink-0">?</div>
+                                 {q}
+                              </div>
+                            ))}
+                          </div>
+                       </div>
+                    </div>
                  </div>
               </div>
             )}
           </TabsContent>
 
-          <TabsContent value="interview" className="mt-0 pb-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
-             <div className="p-8 bg-white dark:bg-white/2 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-8">
-               <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-3">
-                     <label className="text-[10px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-2 tracking-[0.2em] ml-1"><Calendar className="w-3 h-3 text-indigo-500" /> Ngày dự kiến</label>
+          <TabsContent value="interview" className="mt-0 pb-10 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
+             <div className="p-10 bg-white dark:bg-white/5 rounded-[40px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-10">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  <div className="space-y-4">
+                     <label className="text-[11px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-3 tracking-[0.3em] ml-2"><Calendar className="w-4 h-4 text-indigo-500" /> Ngày & Giờ phỏng vấn</label>
                      <Input 
                         type="datetime-local" 
-                        className="h-12 rounded-[18px] border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] font-bold text-xs focus-visible:ring-indigo-500 transition-all" 
+                        className="h-14 rounded-2xl border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] font-black text-xs focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all text-center" 
                         value={interviewDate} 
                         onChange={(e) => setInterviewDate(e.target.value)} 
                      />
                   </div>
-                  <div className="space-y-3">
-                     <label className="text-[10px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-2 tracking-[0.2em] ml-1"><MapPin className="w-3 h-3 text-indigo-500" /> Hình thức</label>
+                  <div className="space-y-4">
+                     <label className="text-[11px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-3 tracking-[0.3em] ml-2"><MapPin className="w-4 h-4 text-indigo-500" /> Hình thức làm việc</label>
                      <select 
-                      className="flex h-12 w-full rounded-[18px] border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] px-4 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="flex h-14 w-full rounded-2xl border border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] px-6 py-2 text-xs font-black focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-center uppercase tracking-widest cursor-pointer"
                       value={interviewFormat}
                       onChange={(e) => setInterviewFormat(e.target.value as any)}
                      >
-                       <option value="ONLINE">🔵 Google Meet (Online)</option>
-                       <option value="OFFLINE">🏢 Tại văn phòng trụ sở</option>
+                       <option value="ONLINE">🔵 Google Meet (Phỏng vấn Online)</option>
+                       <option value="OFFLINE">🏢 Tại trụ sở công ty (Offline)</option>
                      </select>
                   </div>
                </div>
                
-               <div className="p-4 bg-yellow-500/5 rounded-2xl border border-yellow-500/10 flex items-center gap-3">
-                  <AlertCircle className="w-4 h-4 text-yellow-500" />
-                  <p className="text-[10px] font-bold text-yellow-700/80 uppercase tracking-widest leading-relaxed">Sau khi xác nhận, hệ thống sẽ tự động gửi Email mời phỏng vấn và tạo Google Calendar.</p>
+               <div className="p-5 bg-yellow-500/5 rounded-2xl border border-yellow-500/10 flex items-center gap-4">
+                  <AlertCircle className="w-5 h-5 text-yellow-500 shrink-0" />
+                  <p className="text-[10px] font-black text-yellow-700/80 uppercase tracking-widest leading-relaxed">Lưu ý: Sau khi xác nhận, hệ thống sẽ tự động tạo lịch Google Calendar và gửi Email mời chính thức tới cả ứng viên và hội đồng.</p>
                </div>
 
                <Button 
-                className="w-full bg-[#1C1C1C] dark:bg-white text-white dark:text-black rounded-[20px] h-14 text-xs font-black uppercase tracking-widest gap-3 shadow-xl hover:opacity-90 active:scale-[0.98] transition-all" 
+                className="w-full bg-[#1C1C1C] dark:bg-white text-white dark:text-black rounded-[24px] h-16 text-xs font-black uppercase tracking-[0.3em] gap-4 shadow-2xl hover:opacity-90 active:scale-[0.98] transition-all" 
                 onClick={() => scheduleInterviewMutation.mutate()}
                 disabled={scheduleInterviewMutation.isPending}
                >
-                  {scheduleInterviewMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Clock className="w-5 h-5" />}
-                  Xác nhận & Gửi Email mời
+                  {scheduleInterviewMutation.isPending ? <Loader2 className="w-6 h-6 animate-spin" /> : <Clock className="w-6 h-6" />}
+                  Xác nhận lịch & Gửi lời mời
                </Button>
              </div>
           </TabsContent>
 
-          <TabsContent value="notes" className="mt-0 pb-6 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
-              <div className="p-6 bg-white dark:bg-white/2 rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-6">
-                <div className="space-y-3">
-                   <label className="text-[10px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-2 tracking-[0.2em] ml-1">
-                     <Star className="w-3 h-3 text-yellow-500" /> Chấm điểm (Manual Score 1-100)
+          <TabsContent value="notes" className="mt-0 pb-10 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none">
+              <div className="p-10 bg-white dark:bg-white/5 rounded-[40px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-10">
+                <div className="space-y-4">
+                   <label className="text-[11px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-3 tracking-[0.3em] ml-2">
+                     <Star className="w-4 h-4 text-yellow-500" /> Chấm điểm hồ sơ (Manual Index 1-100)
                    </label>
                    <Input 
                       type="number" 
                       min="0" max="100"
-                      className="h-12 rounded-[18px] border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] font-bold text-xs" 
+                      className="h-14 rounded-2xl border-[#1C1C1C]/10 dark:border-white/10 bg-white dark:bg-[#1C1C1C] font-black text-sm text-center focus-visible:ring-2 focus-visible:ring-indigo-500" 
                       value={evalScore} 
                       onChange={(e) => setEvalScore(parseInt(e.target.value) || 0)} 
                    />
                 </div>
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-2 tracking-[0.2em] ml-1">
-                     <FileText className="w-3 h-3 text-indigo-500" /> Nhận xét nội bộ
+                <div className="space-y-4">
+                  <label className="text-[11px] font-black uppercase opacity-40 dark:opacity-60 flex items-center gap-3 tracking-[0.3em] ml-2">
+                     <FileText className="w-4 h-4 text-indigo-500" /> Ghi nhận nhận xét nội bộ
                    </label>
                   <Textarea 
-                    placeholder="Ghi chú nội bộ cho hội đồng tuyển dụng: Tính cách ứng viên ra sao? Mức lương mong muốn thực tế?..." 
-                    className="min-h-[140px] rounded-3xl bg-[#F7F9FB] dark:bg-white/5 border-none text-sm font-semibold p-6 placeholder:italic placeholder:opacity-40 focus-visible:ring-indigo-500 resize-none transition-all"
+                    placeholder="Viết nhận xét chi tiết cho hội đồng: Kỹ năng mềm ứng viên ra sao? Thái độ có phù hợp văn hóa công ty không?..." 
+                    className="min-h-[220px] rounded-[32px] bg-[#F7F9FB] dark:bg-white/2 border border-[#1C1C1C]/5 text-sm font-bold p-8 placeholder:italic placeholder:opacity-30 focus-visible:ring-2 focus-visible:ring-indigo-500 resize-none transition-all leading-relaxed"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                   />
@@ -366,25 +394,23 @@ export function CandidateDetailContent({
                 <Button 
                   onClick={() => updateNoteMutation.mutate()}
                   disabled={updateNoteMutation.isPending}
-                  className="w-full h-14 bg-[#1C1C1C] dark:bg-white text-white dark:text-black rounded-[20px] text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all shadow-sm"
+                  className="w-full h-16 bg-[#1C1C1C] dark:bg-white text-white dark:text-black rounded-[24px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-90 transition-all shadow-xl gap-3"
                 >
-                  {updateNoteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                  Lưu đánh giá & chấm điểm
+                  {updateNoteMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                  Lưu & Cập nhật đánh giá
                 </Button>
               </div>
           </TabsContent>
         </div>
       </Tabs>
       
-      <div className="mt-6 pt-6 border-t border-[#1C1C1C]/5 dark:border-white/5 flex justify-end shrink-0">
+      <div className="p-8 md:p-10 border-t border-[#1C1C1C]/5 dark:border-white/5 flex justify-end shrink-0 bg-[#F7F9FB]/50 dark:bg-white/2">
         <DialogClose asChild>
-          <Button variant="ghost" className="h-10 px-8 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] opacity-30 hover:opacity-100 hover:bg-[#1C1C1C]/5 transition-all">
-            Đóng cửa sổ
+          <Button variant="ghost" className="h-12 px-10 rounded-2xl text-[11px] font-black uppercase tracking-[0.3em] opacity-30 hover:opacity-100 hover:bg-[#1C1C1C]/5 transition-all">
+            Đóng cửa sổ quản lý
           </Button>
         </DialogClose>
       </div>
     </div>
   );
 }
-
-// Remove local redeclarations as I'm importing from lucide-react now
