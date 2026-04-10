@@ -122,6 +122,12 @@ function LoginForm() {
             className="w-full h-12 bg-white hover:bg-gray-50 text-[#1C1C1C] border border-[#1C1C1C]/10 rounded-xl shadow-sm transition-all font-bold text-sm"
             onClick={() => {
               const googleUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/auth/google`;
+              
+              // Save redirect path if it exists
+              if (redirectPath) {
+                sessionStorage.setItem('auth_redirect', redirectPath);
+              }
+              
               window.location.href = googleUrl;
             }}
           >

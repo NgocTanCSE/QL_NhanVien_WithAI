@@ -28,8 +28,17 @@ function AuthCallbackHandler() {
 
         toast.success(`Đăng nhập thành công với Google!`);
         
+        // Check for stored redirect path
+        const storedRedirect = sessionStorage.getItem('auth_redirect');
+        if (storedRedirect) {
+          sessionStorage.removeItem('auth_redirect');
+          router.push(storedRedirect);
+          return;
+        }
+
+        // Default redirects
         if (isCandidate) {
-          router.push('/portal/dashboard'); // Candidate dashboard
+          router.push('/portal'); // Candidates go to portal home if no specific redirect
         } else {
           router.push('/dashboard'); // ATS Backend Dashboard
         }
