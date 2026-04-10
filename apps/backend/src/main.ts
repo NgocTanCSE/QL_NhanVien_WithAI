@@ -8,6 +8,9 @@ import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Trust proxy (Required for Hugging Face / Render to get correct protocol in OAuth)
+  app.set('trust proxy', 1);
+
   // Serve static files (uploaded CV, Offer PDF)
   const storagePath = process.env.STORAGE_LOCAL_PATH || join(process.cwd(), 'storage', 'uploads');
   app.useStaticAssets(storagePath, {
