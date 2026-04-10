@@ -207,12 +207,24 @@ export function CandidateCard({
               <div className="w-full h-full p-8 pt-20">
                 <div className="w-full h-full bg-white dark:bg-[#1A1A1A] rounded-[40px] overflow-hidden shadow-2xl border border-[#1C1C1C]/5 relative flex items-center justify-center">
                   {cvUrl ? (
-                    <iframe 
-                      src={googleDocsViewerUrl}
-                      className="w-full h-full border-none z-10"
-                      title="PDF Preview"
-                      key={cvUrl} // Force re-render on URL change
-                    />
+                    <div className="w-full h-full relative group">
+                      <iframe 
+                        src={`${cvUrl}#toolbar=0&view=FitH`}
+                        className="w-full h-full border-none z-10"
+                        title="PDF Preview"
+                        key={cvUrl}
+                      />
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
+                         <a 
+                           href={cvUrl} 
+                           target="_blank" 
+                           rel="noreferrer"
+                           className="px-4 py-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-widest rounded-full hover:bg-black transition-colors"
+                         >
+                           Tải file / Xem link gốc
+                         </a>
+                      </div>
+                    </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center h-full p-12 text-center opacity-30">
                       <FileText className="w-16 h-16 mb-4" />
