@@ -125,6 +125,16 @@ export function CandidateDetailContent({
     }
   });
 
+  const SkeletonLoader = () => (
+    <div className="space-y-6 animate-pulse">
+      <div className="h-40 bg-indigo-500/5 rounded-[32px] border border-indigo-500/10" />
+      <div className="grid grid-cols-1 gap-4">
+        <div className="h-32 bg-[#F2FBF6] dark:bg-[#062413]/40 rounded-[24px]" />
+        <div className="h-32 bg-[#FEF2F2] dark:bg-[#2D0F10]/40 rounded-[24px]" />
+      </div>
+    </div>
+  );
+
   const EmptyState = ({ message }: { message: string }) => (
     <div className="flex flex-col items-center justify-center p-6 text-center opacity-20 py-10">
       <Inbox className="w-8 h-8 mb-2" />
@@ -191,46 +201,98 @@ export function CandidateDetailContent({
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8">
           {/* AI Assessment Tab */}
           <TabsContent value="ai" className="space-y-8 m-0 outline-none animate-in fade-in duration-500">
-            {/* AI Highlight Banner */}
-            <div className="p-8 bg-gradient-to-br from-indigo-500/10 to-blue-500/10 dark:from-indigo-500/20 dark:to-blue-500/20 rounded-[32px] border border-indigo-500/10 relative overflow-hidden group">
-              <div className="flex flex-col gap-6 relative z-10">
-                <div className="w-14 h-14 rounded-[20px] bg-indigo-500 flex items-center justify-center shrink-0 shadow-xl shadow-indigo-500/30">
-                  <Sparkles className="w-7 h-7 text-white" />
-                </div>
-                <div>
-                  <h3 className="font-black text-2xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">Match: {score}%</h3>
-                  <p className="text-sm text-indigo-800/70 dark:text-indigo-100/60 mt-3 leading-relaxed font-bold italic">
-                    Ứng viên có năng lực tương thích cao với yêu cầu kỹ thuật của vị trí.
-                  </p>
-                </div>
+            {aiSummaryMutation.isPending ? (
+              <SkeletonLoader />
+            ) : !localAiData ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed border-[#1C1C1C]/5 rounded-[32px]">
+                <HelpCircle className="w-12 h-12 mb-4 opacity-10" />
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-30 mb-6">Chưa có kết quả phân tích AI</p>
+                <Button 
+                  onClick={() => aiSummaryMutation.mutate()}
+                  className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl px-6 h-10 text-[9px] font-black uppercase tracking-widest gap-2"
+                >
+                  <Zap className="w-3 h-3 fill-current" /> Phân tích ngay
+                </Button>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* AI Highlight Banner */}
+                <div className="p-8 bg-gradient-to-br from-indigo-500/10 to-blue-500/10 dark:from-indigo-500/20 dark:to-blue-500/20 rounded-[32px] border border-indigo-500/10 relative overflow-hidden group">
+                  <div className="flex flex-col gap-6 relative z-10">
+                    <div className="w-14 h-14 rounded-[20px] bg-indigo-500 flex items-center justify-center shrink-0 shadow-xl shadow-indigo-500/30">
+                      <Sparkles className="w-7 h-7 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-2xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">Match: {score}%</h3>
+                      <p className="text-sm text-indigo-800/70 dark:text-indigo-100/60 mt-3 leading-relaxed font-bold italic">
+                        {localAiData.summary || "Ứng viên có năng lực tương thích cao với yêu cầu kỹ thuật của vị trí."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-1 gap-4">
-              <div className="bg-[#F2FBF6] dark:bg-[#062413] p-6 rounded-[24px] border border-[#10B981]/10 flex flex-col gap-6">
-                <div className="flex items-center gap-4">
-                  <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
-                  <h3 className="text-[10px] font-black text-[#065F46] dark:text-[#10B981] uppercase tracking-[0.2em]">Điểm mạnh</h3>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {['Kỹ năng chuyên sâu', 'Kinh nghiệm dự án', 'Tư duy logic'].map(skill => (
-                    <span key={skill} className="px-3 py-1.5 bg-white dark:bg-white/10 rounded-lg text-[9px] font-black text-[#10B981] uppercase tracking-widest border border-[#10B981]/10"># {skill}</span>
-                  ))}
-                </div>
-              </div>
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="bg-[#F2FBF6] dark:bg-[#062413] p-6 rounded-[24px] border border-[#10B981]/10 flex flex-col gap-6">
+                    <div className="flex items-center gap-4">
+                      <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
+                      <h3 className="text-[10px] font-black text-[#065F46] dark:text-[#10B981] uppercase tracking-[0.2em]">Điểm mạnh</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {localAiData.strengths && localAiData.strengths.length > 0 ? (
+                        localAiData.strengths.map((skill: string) => (
+                          <span key={skill} className="px-3 py-1.5 bg-white dark:bg-white/10 rounded-lg text-[9px] font-black text-[#10B981] uppercase tracking-widest border border-[#10B981]/10"># {skill}</span>
+                        ))
+                      ) : (
+                        <span className="text-[9px] font-bold opacity-40 italic">Không tìm thấy điểm mạnh nổi bật</span>
+                      )}
+                    </div>
+                  </div>
 
-              <div className="bg-[#FEF2F2] dark:bg-[#2D0F10] p-6 rounded-[24px] border border-[#EF4444]/10 flex flex-col gap-6">
-                <div className="flex items-center gap-4">
-                  <XCircle className="w-5 h-5 text-[#EF4444]" />
-                  <h3 className="text-[10px] font-black text-[#991B1B] dark:text-[#F87171] uppercase tracking-[0.2em]">Cần lưu ý</h3>
+                  <div className="bg-[#FEF2F2] dark:bg-[#2D0F10] p-6 rounded-[24px] border border-[#EF4444]/10 flex flex-col gap-6">
+                    <div className="flex items-center gap-4">
+                      <XCircle className="w-5 h-5 text-[#EF4444]" />
+                      <h3 className="text-[10px] font-black text-[#991B1B] dark:text-[#F87171] uppercase tracking-[0.2em]">Cần lưu ý</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {localAiData.weaknesses && localAiData.weaknesses.length > 0 ? (
+                        localAiData.weaknesses.map((skill: string) => (
+                          <span key={skill} className="px-3 py-1.5 bg-white dark:bg-white/10 rounded-lg text-[9px] font-black text-[#EF4444] uppercase tracking-widest border border-[#EF4444]/10"># {skill}</span>
+                        ))
+                      ) : (
+                        <span className="text-[9px] font-bold opacity-40 italic">Chưa phát hiện điểm yếu rõ rệt</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* AI Interview Questions Suggestion */}
+                  {localAiData.interviewQuestions && (
+                    <div className="bg-[#F7F9FB] dark:bg-white/5 p-6 rounded-[24px] border border-[#1C1C1C]/5 flex flex-col gap-4">
+                      <div className="flex items-center gap-4 text-indigo-500">
+                        <Zap className="w-4 h-4 fill-current" />
+                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">Gợi ý câu hỏi phỏng vấn</h3>
+                      </div>
+                      <div className="space-y-2">
+                        {localAiData.interviewQuestions.map((q: string, idx: number) => (
+                          <div key={idx} className="p-3 bg-white dark:bg-black/20 rounded-xl text-xs font-bold border border-[#1C1C1C]/5">
+                            {q}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {localAiData.salaryExpectation && (
+                    <div className="p-6 rounded-[24px] border border-amber-500/10 bg-amber-500/5 flex items-center justify-between">
+                       <div className="flex items-center gap-3">
+                        <CircleDollarSign className="w-5 h-5 text-amber-500" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-amber-600/70">Mức lương kỳ vọng:</span>
+                       </div>
+                       <span className="text-xs font-black text-amber-600">{localAiData.salaryExpectation}</span>
+                    </div>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {['Quản lý dự án', 'Giao tiếp nhóm'].map(skill => (
-                    <span key={skill} className="px-3 py-1.5 bg-white dark:bg-white/10 rounded-lg text-[9px] font-black text-[#EF4444] uppercase tracking-widest border border-[#EF4444]/10"># {skill}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
+              </>
+            )}
           </TabsContent>
 
           {/* AI Summary Tab */}

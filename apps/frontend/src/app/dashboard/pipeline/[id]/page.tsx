@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { CandidateDetailContent } from '@/components/pipeline/candidate-detail-content';
+import { PremiumPdfViewer } from '@/components/pipeline/premium-pdf-viewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
@@ -79,6 +80,7 @@ export default function CandidateDetailPage() {
         <div className="lg:col-span-6 xl:col-span-5 bg-white dark:bg-[#1C1C1C] rounded-[48px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl overflow-hidden flex flex-col">
           <CandidateDetailContent 
             id={application.id}
+            candidateId={application.candidateId}
             name={application.candidate?.fullName || 'Không rõ tên'}
             email={application.candidate?.email || 'N/A'}
             score={application.aiMatchingScore || 0}
@@ -97,10 +99,9 @@ export default function CandidateDetailPage() {
            </div>
            <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-4 pt-16">
               {application.candidate?.cvUrl ? (
-                <iframe
-                  src={`https://docs.google.com/viewer?url=${encodeURIComponent(application.candidate.cvUrl)}&embedded=true`}
-                  className="w-full h-full rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl bg-white dark:bg-[#282828]"
-                  title="CV Preview"
+                <PremiumPdfViewer 
+                  url={application.candidate.cvUrl} 
+                  title={`CV - ${application.candidate.fullName}`}
                 />
               ) : (
                 <div className="w-full h-full rounded-[32px] border-2 border-dashed border-[#1C1C1C]/10 dark:border-white/10 flex flex-col items-center justify-center text-center p-10">
