@@ -9,8 +9,19 @@ const getCookie = (name: string) => {
   return null;
 };
 
+// Dynamic API URL Resolution
+const getBaseURL = () => {
+  if (typeof window !== 'undefined') {
+    // If running on Hugging Face, use current origin as default or the set env var
+    if (window.location.hostname.endsWith('.hf.space')) {
+      return process.env.NEXT_PUBLIC_API_URL || window.location.origin;
+    }
+  }
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+};
+
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://ats-backend-i65j.onrender.com',
+  baseURL: getBaseURL(),
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

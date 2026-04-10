@@ -32,6 +32,14 @@ export class MailerService {
     }
 
     try {
+      const from = `${this.fromName} <${this.fromEmail}>`;
+      const to = Array.isArray(options.to) ? options.to : [options.to];
+      
+      console.log(`[MAILER-DEBUG] Preparing to send via Resend...`);
+      console.log(`[MAILER-DEBUG] From: ${from}`);
+      console.log(`[MAILER-DEBUG] To: ${to.join(', ')}`);
+      console.log(`[MAILER-DEBUG] Subject: ${options.subject}`);
+
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -39,8 +47,8 @@ export class MailerService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: `${this.fromName} <${this.fromEmail}>`,
-          to: Array.isArray(options.to) ? options.to : [options.to],
+          from,
+          to,
           subject: options.subject,
           html: options.html,
         }),
@@ -49,12 +57,13 @@ export class MailerService {
       const result = await response.json();
 
       if (!response.ok) {
+        console.error('[MAILER-ERROR] Resend API rejection:', JSON.stringify(result, null, 2));
         throw new Error(JSON.stringify(result));
       }
 
-      console.log('[MAILER-DEBUG] Email sent successfully via Resend:', result.id);
+      console.log('[MAILER-DEBUG] Resend accepted the request. Message ID:', result.id);
     } catch (error) {
-      console.error('[MAILER-ERROR] Failed to send email via Resend:', error);
+      console.error('[MAILER-ERROR] Critical failure in sendMail:', error);
       throw error;
     }
   }

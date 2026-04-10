@@ -63,7 +63,16 @@ export function CandidateCard({
     opacity: isDragging ? 0.3 : 1,
   };
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ats-backend-i65j.onrender.com';
+  // Dynamic detection for CV URL on HF/Render/Local
+  const getApiUrl = () => {
+    if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('.hf.space')) {
+      return window.location.origin;
+    }
+    return 'http://localhost:4000';
+  };
+  
+  const API_URL = getApiUrl();
   const cvUrl = propCvUrl 
     ? (propCvUrl.startsWith('http') ? propCvUrl : `${API_URL}/uploads/${propCvUrl}`)
     : 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
