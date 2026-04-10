@@ -84,8 +84,8 @@ export class StorageService {
         this.logger.debug(`[Cloudinary] Đang tải lên file: ${originalName}...`);
         const result = await this.cloudinary.uploader.upload(filePath, {
           folder: 'visionary_cvs',
-          resource_type: 'auto',
-          access_mode: 'public', // Ép định dạng công khai để iframe có thể đọc được
+          resource_type: 'raw', // Dùng 'raw' để vượt rào bảo mật PDF của Cloudinary
+          access_mode: 'public',
           public_id: `cv_${Date.now()}_${randomUUID().slice(0, 4)}`,
         });
         if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
@@ -133,8 +133,8 @@ export class StorageService {
         const uploadStream = this.cloudinary.uploader.upload_stream(
           {
             folder: 'visionary_cvs',
-            resource_type: 'auto',
-            access_mode: 'public', // Thêm quyền truy cập công khai cho buffer
+            resource_type: 'raw', // Dùng 'raw' cho buffer để đồng nhất
+            access_mode: 'public',
             public_id: `buf_${Date.now()}_${randomUUID().slice(0, 4)}`,
           },
           (error, result) => {
