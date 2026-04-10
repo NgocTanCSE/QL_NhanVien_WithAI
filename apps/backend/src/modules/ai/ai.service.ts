@@ -113,7 +113,7 @@ export class AiService {
         "overallRating": 3
       }
       
-      Lưu ý: overallRating từ 1-5 (1 = Yếu, 5 = Xuất sắc). Nếu không có đủ thông tin để phân tích, hãy điền N/A.
+      Lưu ý: "overallRating" PHẢI là một số từ 1-5 (1 = Yếu, 5 = Xuất sắc). BẮT BUỘC trả về số, không được dùng chuỗi ký tự hay "N/A".
     `;
 
     try {

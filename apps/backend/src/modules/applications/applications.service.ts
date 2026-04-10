@@ -368,7 +368,7 @@ export class ApplicationsService {
     return (this.prisma as any).application.update({
       where: { id },
       data: {
-        aiMatchingScore: aiResult.overallRating * 20, // Chuyển từ thang 5 sang thang 100
+        aiMatchingScore: (Number(aiResult.overallRating) || 3) * 20, // Chuyển từ thang 5 sang thang 100, fallback về 60%
         aiAnalysis: aiResult as any
       }
     });

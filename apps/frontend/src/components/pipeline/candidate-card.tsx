@@ -126,7 +126,7 @@ export function CandidateCard({
                   Xem CV
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[95vw] w-full h-[95vh] flex flex-col p-0 overflow-hidden border-none bg-white dark:bg-[#1C1C1C] rounded-[32px] md:rounded-[40px]">
+              <DialogContent className="sm:max-w-[95vw] md:max-w-[95vw] w-full h-[95vh] flex flex-col p-0 overflow-hidden border-none bg-white dark:bg-[#1C1C1C] rounded-[32px] md:rounded-[40px]">
                 <DialogHeader className="p-6 md:px-10 border-b border-[#1C1C1C]/5 dark:border-white/5 flex-row items-center justify-between bg-white dark:bg-[#1C1C1C] sticky top-0 z-10 shrink-0">
                   <div className="flex items-center gap-4 text-left">
                     <div className="w-12 h-12 rounded-2xl bg-[#E3F5FF] dark:bg-white/5 flex items-center justify-center shadow-sm">
@@ -168,7 +168,7 @@ export function CandidateCard({
                   Chi tiết
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[1400px] w-[95vw] rounded-[40px] p-0 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden min-h-[500px] max-h-[90vh] flex flex-col">
+              <DialogContent className="sm:max-w-[95vw] lg:max-w-[1400px] w-full rounded-[40px] p-0 border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C] overflow-hidden min-h-[500px] max-h-[90vh] flex flex-col">
                 <CandidateDetailContent 
                   id={id}
                   name={name}
