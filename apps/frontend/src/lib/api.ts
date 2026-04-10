@@ -20,7 +20,7 @@ const api = axios.create({
 // Request interceptor: Attach token to headers
 api.interceptors.request.use((config) => {
   // Try localStorage first (most reliable on SPAs), then Cookie
-  const token = localStorage.getItem('ats_access_token') || getCookie('ats_access_token');
+  const token = (typeof window !== 'undefined' ? (localStorage.getItem('ats_access_token') || getCookie('ats_access_token')) : null);
   
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

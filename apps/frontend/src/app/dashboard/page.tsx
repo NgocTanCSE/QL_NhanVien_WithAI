@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = 'force-dynamic';
+
 import { useAuth } from '@/hooks/use-auth';
 import { 
   Briefcase, 
@@ -37,7 +39,7 @@ export default function DashboardRootPage() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E3F5FF] dark:bg-indigo-950 text-[#1C1C1C] dark:text-indigo-300 text-[10px] font-bold uppercase tracking-widest mb-4">
              {t('dashboard.welcome')}
           </div>
-          <h1 className="text-4xl font-black text-[#1C1C1C] dark:text-white mb-2">{t('dashboard.hello')}, {user?.email.split('@')[0]}</h1>
+          <h1 className="text-4xl font-black text-[#1C1C1C] dark:text-white mb-2">{t('dashboard.hello')}, {(user?.email || '').split('@')[0] || 'User'}</h1>
           <p className="text-[#1C1C1C]/40 dark:text-white/40 text-sm font-medium">{t('dashboard.summary')}</p>
           
           <div className="flex gap-4 mt-8">

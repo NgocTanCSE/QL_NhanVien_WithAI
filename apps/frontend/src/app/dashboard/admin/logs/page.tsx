@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = 'force-dynamic';
+
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { History, User, Activity, Clock, Search } from 'lucide-react';
