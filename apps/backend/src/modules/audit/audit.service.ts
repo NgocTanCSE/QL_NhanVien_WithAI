@@ -9,7 +9,7 @@ export class AuditService {
    * Log an action to the audit_logs table
    */
   async log(data: {
-    userId: string;
+    userId?: string | null;
     action: string;
     entity: string;
     entityId: string;
@@ -18,7 +18,7 @@ export class AuditService {
     try {
       return await (this.prisma as any).auditLog.create({
         data: {
-          userId: data.userId,
+          userId: data.userId || null,
           action: data.action,
           entity: data.entity,
           entityId: data.entityId,

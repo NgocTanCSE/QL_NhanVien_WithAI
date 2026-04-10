@@ -22,6 +22,16 @@ export class MailerService {
         user: this.config.get<string>('SMTP_USER'),
         pass: this.config.get<string>('SMTP_PASSWORD'),
       },
+      connectionTimeout: 10000, // 10s
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+    });
+    
+    // Kiểm tra kết nối và cảnh báo nếu chạy trên môi trường hạn chế như HF
+    this.transporter.verify((error) => {
+      if (error) {
+        console.warn('[MAILER-WARNING] Không thể kết nối tới SMTP server. Nếu bạn đang chạy trên Hugging Face, cổng 587 có thể bị chặn. Hãy cân nhắc sử dụng API-based mailer (Resend, SendGrid) thay vì SMTP.');
+      }
     });
   }
 

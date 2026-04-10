@@ -314,7 +314,7 @@ model Payslip {
 // ===========================================================
 model AuditLog {
   id        String   @id @default(uuid())
-  userId    String   @map("user_id")
+  userId    String?  @map("user_id")
   action    String   // e.g., "UPDATE_STATUS", "PROCESS_PAYROLL"
   entity    String   // e.g., "Application", "Employee"
   entityId  String   @map("entity_id")
@@ -322,7 +322,7 @@ model AuditLog {
   createdAt DateTime @default(now()) @map("created_at")
 
   // Relations
-  user User @relation(fields: [userId], references: [id])
+  user User? @relation(fields: [userId], references: [id])
 
   @@map("audit_logs")
 }

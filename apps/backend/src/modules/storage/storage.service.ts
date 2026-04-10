@@ -13,9 +13,15 @@ export class StorageService {
   private readonly publicUrl: string;
 
   constructor(private readonly config: ConfigService) {
-    const supabaseUrl = this.config.get<string>('SUPABASE_URL')?.trim();
-    const supabaseKey = (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY')
-      || this.config.get<string>('SUPABASE_ANON_KEY'))?.trim();
+    let supabaseUrl = this.config.get<string>('SUPABASE_URL', '').trim();
+    if (supabaseUrl && !supabaseUrl.startsWith('http')) {
+      supabaseUrl = `https://${supabaseUrl}`;
+    }
+    // Remove trailing slash
+    supabaseUrl = supabaseUrl.replace(/\/$/, '');
+
+    const supabaseKey = (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY', '').trim()
+      || this.config.get<string>('SUPABASE_ANON_KEY', '').trim());
     this.bucketName = this.config.get<string>('SUPABASE_BUCKET') ?? 'cvs';
 
     if (supabaseUrl && supabaseKey) {

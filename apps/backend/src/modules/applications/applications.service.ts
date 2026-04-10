@@ -308,7 +308,7 @@ export class ApplicationsService {
 
     // Log Action
     await this.audit.log({
-      userId: (global as any).currentUserId || 'system',
+      userId: (global as any).currentUserId || null,
       action: data.status ? `UPDATE_STATUS_${data.status}` : 'UPDATE_NOTES',
       entity: 'Application',
       entityId: id,
