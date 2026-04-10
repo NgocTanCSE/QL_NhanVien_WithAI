@@ -93,4 +93,18 @@ export class AuthService implements OnModuleInit {
       where: { id },
     });
   }
+
+  async findAllCandidates() {
+    return (this.prisma as any).candidate.findMany({
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        avatarUrl: true,
+        googleId: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }

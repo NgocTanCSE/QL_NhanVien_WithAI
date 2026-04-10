@@ -17,7 +17,19 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { UserRole } from '@repo/shared-types';
 import { useAuth } from '@/hooks/use-auth';
-import { Plus, MoreHorizontal, UserPlus, Shield, UserCog, Mail, Loader2, UserCheck } from 'lucide-react';
+import { useLanguage } from '@/providers/language-provider';
+import { 
+  Plus, 
+  MoreHorizontal, 
+  UserPlus, 
+  UserCog, 
+  Mail, 
+  Loader2, 
+  UserCheck,
+  ShieldAlert,
+  Users as UsersIcon,
+  Globe
+} from 'lucide-react';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -33,24 +45,40 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from 'sonner';
 
 export default function UsersPage() {
-  const { isAdmin } = useAuth();
+  const { user: currentUser, isAdmin } = useAuth();
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState(UserRole.HR);
 
-  const { data: users, isLoading } = useQuery<any[]>({
+  // Fetch staff (users model)
+  const { data: users, isLoading: isLoadingUsers } = useQuery<any[]>({
     queryKey: ['users'],
     queryFn: async () => {
       const res = await api.get('/auth/users');
       return res.data;
     },
-    enabled: isAdmin
+  });
+
+  // Fetch external candidates (social logins)
+  const { data: candidates, isLoading: isLoadingCandidates } = useQuery<any[]>({
+    queryKey: ['candidates'],
+    queryFn: async () => {
+      const res = await api.get('/auth/candidates');
+      return res.data;
+    },
   });
 
   const addUserMutation = useMutation({
@@ -64,7 +92,7 @@ export default function UsersPage() {
       setNewEmail('');
     },
     onError: () => {
-      toast.error('Có lỗi xảy ra khi thêm thành viên');
+      toast.error('Có lỗi xảy ra');
     }
   });
 
@@ -74,27 +102,27 @@ export default function UsersPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Đã cập nhật quyền hạn người dùng');
+      toast.success('Đã cập nhật quyền');
     },
-    onError: () => {
-      toast.error('Có lỗi xảy ra khi cập nhật quyền');
-    }
   });
 
   const hireEmployeeMutation = useMutation({
-    mutationFn: async (id: string) => {
-      // 1. Update role to EMPLOYEE
-      await api.post(`/auth/users/${id}/role`, { role: UserRole.EMPLOYEE });
-      // 2. Setup onboarding tasks
-      await api.post(`/employees/${id}/setup-onboarding`);
+    mutationFn: async (email: string) => {
+      // Logic: Biến tài khoản social thành User nội bộ (EMPLOYEE)
+      await api.post('/auth/register', { email, role: UserRole.EMPLOYEE });
       return { success: true };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Đã duyệt nhân viên vào làm và khởi tạo quy trình Onboarding');
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      toast.success(t('users.approve') + ' thành công');
     },
-    onError: () => {
-      toast.error('Có lỗi xảy ra khi duyệt nhân viên');
+    onError: (error: any) => {
+       if (error.response?.status === 409) {
+          toast.error('Tài khoản này đã tồn tại trong danh sách nhân sự');
+       } else {
+          toast.error('Có lỗi xảy ra khi duyệt');
+       }
     }
   });
 
@@ -104,191 +132,211 @@ export default function UsersPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Đã xóa người dùng khỏi hệ thống');
+      toast.success('Đã vô hiệu hóa');
     },
-    onError: () => {
-      toast.error('Có lỗi xảy ra khi xóa người dùng');
-    }
   });
 
-  const handleAddUser = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newEmail) return;
-    addUserMutation.mutate({ email: newEmail, role: newRole });
-  };
-
   const handleUpdateRole = (id: string, currentRole: string) => {
+    if (!isAdmin) return;
     const roles = [UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER];
     const currentIndex = roles.indexOf(currentRole as UserRole);
     const nextRole = roles[(currentIndex + 1) % roles.length];
     
-    if (window.confirm(`Bạn có muốn thay đổi vai trò của người dùng này sang ${nextRole}?`)) {
+    if (window.confirm(`${t('users.edit_role')} -> ${nextRole}?`)) {
       updateRoleMutation.mutate({ id, role: nextRole });
     }
   };
 
   const handleDeleteUser = (id: string, email: string) => {
-    if (window.confirm(`BẠN CÓ CHẮC CHẮN muốn xóa người dùng ${email}? Hành động này không thể hoàn tác.`)) {
+    if (!isAdmin) return;
+    if (window.confirm(`${t('users.disable')} ${email}?`)) {
       deleteUserMutation.mutate(id);
     }
   };
-
-  if (!isAdmin) return <div className="p-8 text-center">Bạn không có quyền truy cập trang này.</div>;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C]">Quản Lý Người Dùng</h2>
-          <p className="text-sm text-[#1C1C1C]/40 mt-1">Phân quyền và quản lý tài khoản HR, Interviewer trong hệ thống.</p>
+          <h2 className="text-2xl font-bold tracking-tight text-[#1C1C1C] dark:text-white">{t('users.title')}</h2>
+          <p className="text-sm text-[#1C1C1C]/40 dark:text-white/40 mt-1">Quản lý nhân sự nội bộ và tài khoản xã hội của ứng viên.</p>
         </div>
         
-        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-xl gap-2 font-bold text-xs uppercase tracking-widest">
-              <UserPlus className="w-4 h-4" /> Thêm Thành Viên
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px] rounded-[24px] border-[#1C1C1C]/5">
-            <form onSubmit={handleAddUser}>
-              <DialogHeader>
-                <DialogTitle>Thêm Thành Viên Mới</DialogTitle>
-                <DialogDescription>
-                  Nhập email và chọn vai trò cho thành viên mới. Mật khẩu mặc định sẽ là Welcome@123.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="email" className="text-xs font-bold uppercase tracking-widest opacity-40">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="name@example.com"
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    required
-                    className="rounded-xl border-[#1C1C1C]/10"
-                  />
+        {isAdmin && (
+          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-[#1C1C1C] dark:bg-white dark:text-black hover:opacity-90 rounded-xl gap-2 font-bold text-xs uppercase tracking-widest transition-all">
+                <UserPlus className="w-4 h-4" /> Thêm thành viên
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="rounded-[24px] border-[#1C1C1C]/5 dark:border-white/5 dark:bg-[#1C1C1C]">
+              <form onSubmit={(e) => { e.preventDefault(); addUserMutation.mutate({ email: newEmail, role: newRole }); }}>
+                <DialogHeader>
+                  <DialogTitle>Thêm thành viên</DialogTitle>
+                  <DialogDescription>Mật khẩu mặc định: Welcome@123</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid gap-2">
+                    <Label className="text-xs font-bold uppercase tracking-widest opacity-40">Email</Label>
+                    <Input value={newEmail} onChange={(e) => setNewEmail(e.target.value)} required className="rounded-xl border-[#1C1C1C]/10 dark:border-white/10" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label className="text-xs font-bold uppercase tracking-widest opacity-40">Vai Trò</Label>
+                    <select value={newRole} onChange={(e) => setNewRole(e.target.value as UserRole)} className="flex h-10 w-full rounded-xl border border-[#1C1C1C]/10 bg-background px-3 py-2 text-sm focus:outline-none">
+                      <option value={UserRole.HR}>HR Manager</option>
+                      <option value={UserRole.INTERVIEWER}>Interviewer</option>
+                      <option value={UserRole.ADMIN}>Administrator</option>
+                    </select>
+                  </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="role" className="text-xs font-bold uppercase tracking-widest opacity-40">Vai Trò</Label>
-                  <select
-                    id="role"
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as UserRole)}
-                    className="flex h-10 w-full rounded-xl border border-[#1C1C1C]/10 bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <option value={UserRole.HR}>HR Manager</option>
-                    <option value={UserRole.INTERVIEWER}>Interviewer</option>
-                    <option value={UserRole.ADMIN}>Administrator</option>
-                  </select>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button 
-                  type="submit" 
-                  className="w-full bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 rounded-xl font-bold uppercase tracking-widest text-xs"
-                  disabled={addUserMutation.isPending}
-                >
-                  {addUserMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Xác Nhận'}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <DialogFooter>
+                  <Button type="submit" className="w-full bg-[#1C1C1C] dark:bg-white dark:text-black rounded-xl" disabled={addUserMutation.isPending}>
+                    {addUserMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Xác Nhận'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
-      <div className="bg-white rounded-[24px] border border-[#1C1C1C]/5 shadow-sm overflow-hidden">
-        <Table>
-          <TableHeader className="bg-[#F7F9FB]">
-            <TableRow className="border-none hover:bg-transparent">
-              <TableHead className="text-[10px] font-bold uppercase tracking-widest py-4 px-6">Người dùng</TableHead>
-              <TableHead className="text-[10px] font-bold uppercase tracking-widest py-4">Vai trò</TableHead>
-              <TableHead className="text-[10px] font-bold uppercase tracking-widest py-4">Ngày tạo</TableHead>
-              <TableHead className="text-[10px] font-bold uppercase tracking-widest py-4 text-right pr-6">Thao tác</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={4} className="text-center py-12 opacity-40">Đang tải dữ liệu...</TableCell></TableRow>
-            ) : (
-              users?.map((user) => (
-                <TableRow key={user.id} className="border-b border-[#1C1C1C]/5 hover:bg-[#F7F9FB]/50 transition-colors">
-                  <TableCell className="py-4 px-6">
-                    <div className="flex items-center gap-3">
-                       <div className="w-9 h-9 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-[#1C1C1C]/60">
-                         {user.email.charAt(0).toUpperCase()}
-                       </div>
-                       <div>
-                          <p className="text-sm font-bold text-[#1C1C1C]">{user.email}</p>
-                          <div className="flex items-center gap-1 mt-0.5 opacity-40">
-                             <Mail className="w-3 h-3" />
-                             <span className="text-[10px]">{user.id.substring(0, 8)}...</span>
-                          </div>
-                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <RoleBadge role={user.role} />
-                  </TableCell>
-                  <TableCell className="text-xs text-[#1C1C1C]/60">
-                    {new Date(user.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="text-right pr-6">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1C1C1C]/40">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="rounded-xl border-[#1C1C1C]/5">
-                        {user.role !== UserRole.EMPLOYEE && user.role !== UserRole.ADMIN && (
-                          <DropdownMenuItem 
-                            onClick={() => {
-                              if (window.confirm('Xác nhận duyệt người dùng này vào làm chính thức?')) {
-                                hireEmployeeMutation.mutate(user.id);
-                              }
-                            }}
-                            className="text-xs font-bold gap-2 text-indigo-600 focus:text-indigo-600 focus:bg-indigo-50"
-                          >
-                            <UserCheck className="w-3.5 h-3.5" /> Duyệt vào làm
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem 
-                          onClick={() => handleUpdateRole(user.id, user.role)}
-                          className="text-xs font-semibold gap-2"
-                        >
-                          <UserCog className="w-3.5 h-3.5" /> Sửa quyền
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => handleDeleteUser(user.id, user.email)}
-                          className="text-xs font-semibold gap-2 text-red-500"
-                        >
-                          <Plus className="w-3.5 h-3.5 rotate-45" /> Vô hiệu hóa
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+      <Tabs defaultValue="staff" className="w-full">
+        <TabsList className="bg-[#1C1C1C]/5 dark:bg-white/5 p-1 rounded-2xl mb-8">
+          <TabsTrigger value="staff" className="rounded-xl px-6 py-2 text-xs font-bold gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-[#282828] data-[state=active]:shadow-sm transition-all">
+            <UsersIcon className="w-3.5 h-3.5" /> {t('users.staff')}
+          </TabsTrigger>
+          <TabsTrigger value="external" className="rounded-xl px-6 py-2 text-xs font-bold gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-[#282828] data-[state=active]:shadow-sm transition-all">
+            <Globe className="w-3.5 h-3.5" /> {t('users.external')}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="staff">
+          <div className="bg-white dark:bg-[#282828] rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm overflow-hidden animate-in slide-in-from-bottom-4 duration-500">
+            <Table>
+              <TableHeader className="bg-[#1C1C1C]/2 dark:bg-white/2">
+                <TableRow className="border-none">
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5 px-8">Nhân sự</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5">Vai trò</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5">Ngày tạo</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5 text-right pr-8">Thao tác</TableHead>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              </TableHeader>
+              <TableBody>
+                {isLoadingUsers ? (
+                  <TableRow><TableCell colSpan={4} className="text-center py-20 opacity-40">Đang tải...</TableCell></TableRow>
+                ) : (
+                  users?.map((u) => (
+                    <TableRow key={u.id} className="border-b border-[#1C1C1C]/5 dark:border-white/5 hover:bg-[#1C1C1C]/2 dark:hover:bg-white/2 transition-colors">
+                      <TableCell className="py-5 px-8">
+                        <div className="flex items-center gap-4">
+                           <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center font-bold text-indigo-500 shadow-sm border border-indigo-100/50 dark:border-indigo-500/20">
+                             {u.email.charAt(0).toUpperCase()}
+                           </div>
+                           <div className="flex flex-col">
+                              <span className="text-sm font-bold dark:text-white">{u.email}</span>
+                              <span className="text-[10px] text-[#1C1C1C]/40 dark:text-white/40 font-medium">{u.id.substring(0, 8)}</span>
+                           </div>
+                        </div>
+                      </TableCell>
+                      <TableCell><RoleBadge role={u.role} /></TableCell>
+                      <TableCell className="text-xs text-[#1C1C1C]/40 dark:text-white/40 font-medium">{new Date(u.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-right pr-8">
+                        {isAdmin ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-9 w-9 text-[#1C1C1C]/40 hover:bg-[#1C1C1C]/5 rounded-xl">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="rounded-2xl border-[#1C1C1C]/5 p-1.5 min-w-[160px] dark:bg-[#1C1C1C] dark:border-white/10">
+                              <DropdownMenuItem onClick={() => handleUpdateRole(u.id, u.role)} className="text-xs font-bold gap-2.5 p-2.5 rounded-xl">
+                                <UserCog className="w-4 h-4 text-indigo-500" /> {t('users.edit_role')}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDeleteUser(u.id, u.email)} className="text-xs font-bold gap-2.5 p-2.5 rounded-xl text-red-500 focus:text-red-600 focus:bg-red-50">
+                                <ShieldAlert className="w-4 h-4" /> {t('users.disable')}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : (
+                           <span className="text-[9px] font-bold uppercase text-[#1C1C1C]/30 dark:text-white/30 italic">Admin Only</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="external">
+          <div className="bg-white dark:bg-[#282828] rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm overflow-hidden animate-in slide-in-from-bottom-4 duration-500">
+            <Table>
+              <TableHeader className="bg-[#1C1C1C]/2 dark:bg-white/2">
+                <TableRow className="border-none">
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5 px-8">Tài khoản Google</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5">Email</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5">Ngày tham gia</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest py-5 text-right pr-8">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoadingCandidates ? (
+                  <TableRow><TableCell colSpan={4} className="text-center py-20 opacity-40">Đang tải...</TableCell></TableRow>
+                ) : (
+                  candidates?.map((c) => (
+                    <TableRow key={c.id} className="border-b border-[#1C1C1C]/5 dark:border-white/5 hover:bg-[#1C1C1C]/2 dark:hover:bg-white/2 transition-colors">
+                      <TableCell className="py-5 px-8">
+                        <div className="flex items-center gap-4">
+                           {c.avatarUrl ? (
+                             <img src={c.avatarUrl} alt="" className="w-10 h-10 rounded-2xl object-cover shadow-sm" />
+                           ) : (
+                             <div className="w-10 h-10 rounded-2xl bg-[#F7F9FB] dark:bg-white/5 flex items-center justify-center font-bold text-[#1C1C1C]/40">
+                               {c.fullName.charAt(0).toUpperCase()}
+                             </div>
+                           )}
+                           <div className="flex flex-col">
+                              <span className="text-sm font-bold dark:text-white">{c.fullName}</span>
+                              <Badge variant="outline" className="w-fit mt-1 text-[8px] bg-green-50 dark:bg-green-900/20 text-green-600 border-none font-bold">SOCIAL ACCOUNT</Badge>
+                           </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium dark:text-white/60">{c.email}</TableCell>
+                      <TableCell className="text-xs text-[#1C1C1C]/40 dark:text-white/40 font-medium">{new Date(c.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-right pr-8">
+                         <Button 
+                           variant="outline"
+                           size="sm"
+                           onClick={() => hireEmployeeMutation.mutate(c.email)}
+                           disabled={hireEmployeeMutation.isPending}
+                           className="rounded-xl font-bold text-[10px] uppercase gap-2 hover:bg-indigo-500 hover:text-white hover:border-indigo-500 transition-all border-[#1C1C1C]/10 dark:border-white/10 dark:text-white"
+                         >
+                            {hireEmployeeMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
+                            {t('users.approve')}
+                         </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
 
 function RoleBadge({ role }: { role: string }) {
   const styles: any = {
-    [UserRole.ADMIN]: "bg-purple-100 text-purple-700 border-purple-200",
-    [UserRole.HR]: "bg-blue-100 text-blue-700 border-blue-200",
-    [UserRole.INTERVIEWER]: "bg-orange-100 text-orange-700 border-orange-200",
-    [UserRole.EMPLOYEE]: "bg-green-100 text-green-700 border-green-200",
+    [UserRole.ADMIN]: "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-800",
+    [UserRole.HR]: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800",
+    [UserRole.INTERVIEWER]: "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800",
+    [UserRole.EMPLOYEE]: "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800",
   };
 
   return (
-    <Badge variant="outline" className={cn("rounded-md font-bold text-[10px] uppercase px-2 py-0.5 border shadow-none", styles[role] || "bg-gray-100 text-gray-700")}>
+    <Badge variant="outline" className={cn("rounded-lg font-bold text-[9px] uppercase px-2 py-0.5 border shadow-none", styles[role] || "bg-gray-100 text-gray-700")}>
       {role}
     </Badge>
   );

@@ -48,6 +48,11 @@ export class AuthController {
     return this.authService.findAll();
   }
 
+  @Get('candidates')
+  findAllCandidates() {
+    return this.authService.findAllCandidates();
+  }
+
   @Post('users/:id/role')
   updateUser(@Param('id') id: string, @Body('role') role: string) {
     return this.authService.updateUser(id, role);

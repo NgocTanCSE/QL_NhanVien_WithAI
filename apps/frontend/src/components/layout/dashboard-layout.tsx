@@ -37,6 +37,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { toast } from 'sonner';
 import { NotificationPopover } from '@/components/dashboard/notification-popover';
+import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import { 
   Dialog,
   DialogContent,
@@ -191,7 +192,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center text-xs font-bold tracking-widest uppercase text-[#1C1C1C]/40 dark:text-white/40 ml-4 hidden md:flex">
-                {pathname?.includes('admin') ? 'ADMIN' : 'DASHBOARD'} <ChevronRight className="w-3 h-3 mx-2" /> 
+                {pathname?.includes('admin') ? t('sidebar.system') : 'DASHBOARD'} <ChevronRight className="w-3 h-3 mx-2" /> 
               {pathname?.split('/').pop()?.replace(/-/g, ' ')}
             </div>
           </div>
@@ -212,6 +213,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
              
              <NotificationPopover />
              
+             <ThemeToggle />
+             
              <Link href="/dashboard/settings">
                <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
                  <Settings className="w-5 h-5" />
@@ -227,7 +230,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Persistent Activity Right Sidebar (Optional/Collapsible) */}
-      <aside className="hidden 2xl:flex w-[320px] bg-white dark:bg-[#1C1C1C] border-l border-[#1C1C1C]/5 dark:border-white/5 flex flex-col">
+      {user?.role !== 'CANDIDATE' && (
+        <aside className="hidden 2xl:flex w-[320px] bg-white dark:bg-[#1C1C1C] border-l border-[#1C1C1C]/5 dark:border-white/5 flex flex-col">
          <div className="h-16 flex items-center px-6 border-b border-[#1C1C1C]/5 dark:border-white/5">
            <h3 className="font-bold flex items-center gap-2 dark:text-white">
              <Activity className="w-4 h-4 text-indigo-500" /> {language === 'vi' ? 'Hoạt động mới nhất' : 'Latest Activity'}
@@ -256,7 +260,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
             )}
          </div>
-      </aside>
+       </aside>
+      )}
     </div>
   );
 }

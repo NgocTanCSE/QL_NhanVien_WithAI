@@ -46,6 +46,12 @@ const translations = {
     'settings.form.intro': 'Giới thiệu ngắn',
     'settings.form.darkmode': 'Chế độ tối',
     'settings.form.save': 'Lưu Thay Đổi',
+    'users.title': 'Quản lý tài khoản',
+    'users.staff': 'Nhân sự & Nội bộ',
+    'users.external': 'Tài khoản ngoài (Google)',
+    'users.approve': 'Duyệt vào làm',
+    'users.edit_role': 'Sửa quyền',
+    'users.disable': 'Vô hiệu hóa',
   },
   en: {
     'sidebar.system': 'System',
@@ -82,6 +88,12 @@ const translations = {
     'settings.form.intro': 'Short Intro',
     'settings.form.darkmode': 'Dark Mode',
     'settings.form.save': 'Save Changes',
+    'users.title': 'User Management',
+    'users.staff': 'Internal Staff',
+    'users.external': 'External Accounts (Social)',
+    'users.approve': 'Approve Selection',
+    'users.edit_role': 'Edit Role',
+    'users.disable': 'Disable Account',
   }
 };
 

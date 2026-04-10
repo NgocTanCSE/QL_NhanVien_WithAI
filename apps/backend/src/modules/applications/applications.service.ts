@@ -39,6 +39,11 @@ export class ApplicationsService {
       };
     }
 
+    // RBAC: Candidate chỉ thấy hồ sơ của chính mình
+    if (user?.role === 'CANDIDATE') {
+      where.candidateId = user.id;
+    }
+
     return (this.prisma as any).application.findMany({
       where,
       include: {
