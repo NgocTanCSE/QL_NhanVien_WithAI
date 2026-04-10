@@ -39,26 +39,21 @@ WORKDIR /app
 # Set environment variables for Hugging Face compatibility
 ENV PORT=7860
 ENV NODE_OPTIONS="--max-old-space-size=400"
+ENV HOME=/home/node
 EXPOSE 7860
 
-# Non-root user (Hugging Face uses UID 1000)
-RUN groupadd -g 1000 nestjs && \
-    useradd -u 1000 -g nestjs -m -s /bin/bash nestjs
-
-# Set home directory for the user
-ENV HOME=/home/nestjs
-
+# Use the existing 'node' user which has UID 1000 (Required by Hugging Face)
 # Copy with correct ownership
-COPY --from=installer --chown=nestjs:nestjs /app .
+COPY --from=installer --chown=node:node /app .
 
 # Pre-create storage directory and ensure permissions
-RUN mkdir -p /app/storage/uploads && chown -R nestjs:nestjs /app/storage
+RUN mkdir -p /app/storage/uploads && chown -R node:node /app/storage
 
 # Switch to backend directory for startup
 WORKDIR /app/apps/backend
 
-# Switch to non-root user
-USER nestjs
+# Switch to node user
+USER node
 
 # Start the application server with automatic database sync on Port 7860
 CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && node dist/main.js
