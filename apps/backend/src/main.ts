@@ -36,7 +36,7 @@ async function bootstrap() {
     credentials: true,
   });
 
-  const port = process.env.PORT ?? 4000;
+  const port = process.env.PORT || 7860;
   await app.listen(port, '0.0.0.0');
   console.log(`🚀 ATS Backend is running with production CORS policy on port ${port}`);
 }
