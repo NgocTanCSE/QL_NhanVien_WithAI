@@ -5,6 +5,7 @@ import { extname } from 'path';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as https from 'https';
+import * as http from 'http';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -346,18 +347,30 @@ export class StorageService implements OnModuleInit {
    * Stream file from a URL directly to an express response
    */
   async streamFileFromUrl(url: string, res: any): Promise<void> {
+    const protocol = url.startsWith('https') ? https : http;
+
     return new Promise((resolve, reject) => {
-      https.get(url, (remoteRes) => {
+      this.logger.debug(`[Proxy] Streaming file from: ${url}`);
+      
+      protocol.get(url, (remoteRes) => {
+        if (remoteRes.statusCode === 301 || remoteRes.statusCode === 302) {
+          // Xử lý chuyển hướng cơ bản (Redirect)
+          const redirectUrl = remoteRes.headers.location;
+          if (redirectUrl) {
+            this.logger.debug(`[Proxy] Following redirect to: ${redirectUrl}`);
+            return this.streamFileFromUrl(redirectUrl, res).then(resolve).catch(reject);
+          }
+        }
+
         if (remoteRes.statusCode !== 200) {
-          reject(new Error(`Failed to fetch file from remote: ${remoteRes.statusCode}`));
+          const errorMsg = `Remote storage returned ${remoteRes.statusCode} for ${url}`;
+          this.logger.error(errorMsg);
+          reject(new Error(errorMsg));
           return;
         }
 
-        // Copy over relevant headers if needed, but primarily set content type
         const contentType = remoteRes.headers['content-type'] || 'application/pdf';
         res.set('Content-Type', contentType);
-        
-        // Pipe the remote response directly to our own response
         remoteRes.pipe(res);
 
         remoteRes.on('end', () => resolve());
