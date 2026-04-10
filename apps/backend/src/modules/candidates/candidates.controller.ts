@@ -53,9 +53,12 @@ export class CandidatesController {
 
   @Get(':id/view-cv')
   async viewCv(@Param('id') id: string, @Res() res: express.Response) {
+    console.log(`[CandidatesController] 🧐 Đang xem CV cho Candidate ID: "${id}"`);
+    
     const candidate = await this.candidatesService.findOne(id);
     if (!candidate) {
-      return res.status(404).send('Không tìm thấy ứng viên');
+      console.error(`[CandidatesController] ❌ Không tìm thấy Candidate với ID: "${id}"`);
+      return res.status(404).send('Không tìm thấy ứng viên trong hệ thống');
     }
 
     // NẾU LƯU TRONG DATABASE (CÁCH 2)

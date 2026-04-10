@@ -21,8 +21,11 @@ export class CandidatesService {
     });
   }
 
-  findOne(id: string) {
-    return (this.prisma as any).candidate.findUniqueOrThrow({ where: { id } });
+  async findOne(id: string) {
+    if (!id || id === 'undefined' || id === 'null') {
+      return null;
+    }
+    return (this.prisma as any).candidate.findUnique({ where: { id } });
   }
 
   /**

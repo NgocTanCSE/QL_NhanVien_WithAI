@@ -35,7 +35,8 @@ import { toast } from "sonner";
 import { DialogHeader, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 
 interface CandidateDetailContentProps {
-  id: string;
+  id: string; // Application ID
+  candidateId: string; // Candidate ID
   name: string;
   email: string;
   score: number;
@@ -48,6 +49,7 @@ interface CandidateDetailContentProps {
 
 export function CandidateDetailContent({ 
   id, 
+  candidateId,
   name, 
   email, 
   score, 
@@ -154,7 +156,7 @@ export function CandidateDetailContent({
                 variant="outline"
                 className="h-10 px-6 rounded-xl border-[#1C1C1C]/10 bg-white text-[9px] font-black uppercase tracking-widest gap-2 hover:bg-gray-50 transition-all"
               >
-                <a href={`${getBaseURL()}/candidates/${id}/download-cv`} target="_blank" rel="noreferrer">
+                <a href={`${getBaseURL()}/candidates/${candidateId}/download-cv`} target="_blank" rel="noreferrer">
                   <FileText className="w-3.5 h-3.5" /> Tải CV
                 </a>
               </Button>

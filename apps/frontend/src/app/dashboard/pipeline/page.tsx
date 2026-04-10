@@ -163,6 +163,7 @@ export default function PipelinePage() {
                     <CandidateCard 
                       key={app.id}
                       id={app.id}
+                      candidateId={app.candidate.id}
                       name={app.candidate.fullName}
                       email={app.candidate.email}
                       score={app.aiMatchingScore || 0}

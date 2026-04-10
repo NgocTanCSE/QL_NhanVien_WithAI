@@ -3,6 +3,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
+import api, { getBaseURL } from '@/lib/api';
 import { 
   Mail, 
   Calendar, 
@@ -25,7 +26,8 @@ import {
 } from "@/components/ui/dialog";
 
 interface CandidateCardProps {
-  id: string;
+  id: string; // Application ID
+  candidateId: string; // Candidate ID
   name: string;
   email: string;
   score: number;
@@ -40,6 +42,7 @@ interface CandidateCardProps {
 
 export function CandidateCard({ 
   id, 
+  candidateId,
   name, 
   email, 
   score, 
@@ -65,25 +68,6 @@ export function CandidateCard({
     opacity: isDragging ? 0.3 : 1,
   };
 
-  const getApiUrl = () => {
-    if (process.env.NEXT_PUBLIC_API_URL) {
-      return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
-    }
-    
-    // Logic dự phòng thông minh hơn
-    if (typeof window !== 'undefined') {
-       const hostname = window.location.hostname;
-       if (hostname === 'localhost' || hostname === '127.0.0.1') {
-         return 'http://localhost:4000';
-       }
-       
-       // Thử đoán domain backend dựa trên pattern thông thường nếu đang chạy trên hf.space hoặc render
-       // (Thay thế 'visionary-nst4' bằng domain backend nếu bạn biết chắc chắn)
-       // Tuy nhiên tốt nhất vẫn là dùng v-env.
-       return window.location.origin; 
-    }
-    return 'http://localhost:4000';
-  };
   
   const getOptimizedCvUrl = (url?: string) => {
     if (!url) return '';
@@ -93,18 +77,18 @@ export function CandidateCard({
       // Đảm bảo dùng https cho Cloudinary
       if (url.includes('cloudinary.com')) {
          return url.replace('http://', 'https://');
-      }
+       }
       return url;
     }
 
     // Nếu là URL tương đối (LocalStorage/Backend uploads)
-    const API_URL = getApiUrl();
+    const API_URL = getBaseURL();
     // Đảm bảo không bị lặp lại origin nếu API_URL đã là origin của frontend
     return `${API_URL}/uploads/${url}`;
   };
 
   const cvUrl = getOptimizedCvUrl(propCvUrl);
-  const backendCvUrl = `${getApiUrl()}/candidates/${id}/view-cv`;
+  const backendCvUrl = `${getBaseURL()}/candidates/${candidateId}/view-cv`;
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
@@ -168,6 +152,7 @@ export function CandidateCard({
             <div className="w-[45%] h-full overflow-hidden border-r border-[#1C1C1C]/5 dark:border-white/5">
               <CandidateDetailContent 
                 id={id}
+                candidateId={candidateId}
                 name={name}
                 email={email}
                 score={score}
@@ -214,7 +199,7 @@ export function CandidateCard({
                       />
                       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
                          <a 
-                           href={`${getApiUrl()}/candidates/${id}/download-cv`} 
+                           href={`${getBaseURL()}/candidates/${candidateId}/download-cv`} 
                            target="_blank" 
                            rel="noreferrer"
                            className="px-5 py-2.5 bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-indigo-600 transition-all shadow-lg flex items-center gap-2"
