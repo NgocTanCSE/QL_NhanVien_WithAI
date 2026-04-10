@@ -8,9 +8,12 @@ import { JwtStrategy } from './jwt.strategy';
 
 import { GoogleStrategy } from './strategies/google.strategy';
 
+import { AuditModule } from '../audit/audit.module';
+
 @Module({
   imports: [
     PassportModule,
+    AuditModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({

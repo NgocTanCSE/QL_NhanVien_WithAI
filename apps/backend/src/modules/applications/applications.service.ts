@@ -210,6 +210,15 @@ export class ApplicationsService {
       include: { job: true },
     });
 
+    // Log Action
+    await this.audit.log({
+      userId: null,
+      action: 'APPLICATION_APPLIED',
+      entity: 'Application',
+      entityId: application.id,
+      details: { candidateEmail: data.email, jobTitle: application.job?.title }
+    });
+
     // 4. Gửi email xác nhận
     try {
       if (application.job) {
@@ -286,6 +295,15 @@ export class ApplicationsService {
         status: 'NEW',
       },
       include: { job: true },
+    });
+
+    // Log Action
+    await this.audit.log({
+      userId: candidateId,
+      action: 'APPLICATION_PROFILE_APPLIED',
+      entity: 'Application',
+      entityId: application.id,
+      details: { jobTitle: job.title }
     });
 
     try {
@@ -365,13 +383,24 @@ export class ApplicationsService {
     });
 
     // Cập nhật kết quả vào DB
-    return (this.prisma as any).application.update({
+    const updatedApp = await (this.prisma as any).application.update({
       where: { id },
       data: {
         aiMatchingScore: (Number(aiResult.overallRating) || 3) * 20, // Chuyển từ thang 5 sang thang 100, fallback về 60%
         aiAnalysis: aiResult as any
       }
     });
+
+    // Log Action
+    await this.audit.log({
+      userId: (global as any).currentUserId || null,
+      action: 'AI_ANALYSIS_COMPLETED',
+      entity: 'Application',
+      entityId: id,
+      details: { score: (Number(aiResult.overallRating) || 3) * 20 }
+    });
+
+    return updatedApp;
   }
 
   /**

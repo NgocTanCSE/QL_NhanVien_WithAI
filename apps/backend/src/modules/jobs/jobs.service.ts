@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class JobsService {
@@ -8,7 +9,8 @@ export class JobsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly audit: AuditService,
   ) {
     this.frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:3000')?.trim() || 'http://localhost:3000';
   }
@@ -121,10 +123,21 @@ export class JobsService {
 
       // Sinh public link ngay sau khi tạo
       const publicLink = `${this.frontendUrl}/jobs/${job.id}`;
-      return await (this.prisma as any).jobPosting.update({
+      const updatedJob = await (this.prisma as any).jobPosting.update({
         where: { id: job.id },
         data: { publicLink },
       });
+
+      // Log Action
+      await this.audit.log({
+        userId: data.createdById || null,
+        action: 'JOB_CREATED',
+        entity: 'JobPosting',
+        entityId: job.id,
+        details: { title: job.title, department: job.department }
+      });
+
+      return updatedJob;
     } catch (error) {
       console.error('Error creating job:', error);
       throw new InternalServerErrorException(`Không thể tạo tin tuyển dụng: ${(error as any)?.message}`);
@@ -134,7 +147,7 @@ export class JobsService {
   async update(id: string, data: any) {
     await this.findOne(id);
     try {
-      return await (this.prisma as any).jobPosting.update({
+      const updatedJob = await (this.prisma as any).jobPosting.update({
         where: { id },
         data: {
           ...data,
@@ -144,6 +157,17 @@ export class JobsService {
           deadline: data.deadline !== undefined ? (data.deadline ? new Date(data.deadline) : null) : undefined,
         },
       });
+
+      // Log Action
+      await this.audit.log({
+        userId: (global as any).currentUserId || null,
+        action: 'JOB_UPDATED',
+        entity: 'JobPosting',
+        entityId: id,
+        details: data
+      });
+
+      return updatedJob;
     } catch (error) {
       console.error('Error updating job:', error);
       throw new InternalServerErrorException(`Không thể cập nhật tin tuyển dụng: ${(error as any)?.message}`);

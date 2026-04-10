@@ -2,12 +2,14 @@ import { Injectable, UnauthorizedException, OnModuleInit } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly audit: AuditService,
   ) { }
   
   async onModuleInit() {
@@ -20,6 +22,15 @@ export class AuthService implements OnModuleInit {
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+
+    // Log Action
+    await this.audit.log({
+      userId: user.id,
+      action: 'LOGIN_SUCCESS',
+      entity: 'User',
+      entityId: user.id,
+      details: { email: user.email, role: user.role }
+    });
 
     const payload = { sub: user.id, email: user.email, role: user.role };
     return {
@@ -50,6 +61,15 @@ export class AuthService implements OnModuleInit {
       }
     });
 
+    // Log Action for Candidate
+    await this.audit.log({
+      userId: candidate.id,
+      action: 'SOCIAL_LOGIN_SUCCESS',
+      entity: 'Candidate',
+      entityId: candidate.id,
+      details: { email: candidate.email, provider: 'google' }
+    });
+
     const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };
     return {
       token: this.jwt.sign(payload)
@@ -58,7 +78,7 @@ export class AuthService implements OnModuleInit {
 
   async register(email: string, password: string, role: any) {
     const hashedPassword = await bcrypt.hash(password, 10);
-    return (this.prisma as any).user.create({
+    const user = await (this.prisma as any).user.create({
       data: {
         email,
         passwordHash: hashedPassword,
@@ -66,6 +86,17 @@ export class AuthService implements OnModuleInit {
       },
       select: { id: true, email: true, role: true, createdAt: true },
     });
+
+    // Log Action
+    await this.audit.log({
+      userId: user.id,
+      action: 'USER_REGISTERED',
+      entity: 'User',
+      entityId: user.id,
+      details: { email: user.email, role: role }
+    });
+
+    return user;
   }
 
   async findAll() {
