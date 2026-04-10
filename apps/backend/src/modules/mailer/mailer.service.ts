@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
 
 export interface SendMailOptions {
   to: string | string[];
@@ -11,45 +10,57 @@ export interface SendMailOptions {
 
 @Injectable()
 export class MailerService {
-  private transporter: nodemailer.Transporter;
+  private readonly resendApiKey: string;
+  private readonly fromName: string;
+  private readonly fromEmail: string;
 
   constructor(private readonly config: ConfigService) {
-    this.transporter = nodemailer.createTransport({
-      host: this.config.get<string>('SMTP_HOST', 'smtp.gmail.com'),
-      port: this.config.get<number>('SMTP_PORT', 587),
-      secure: this.config.get<boolean>('SMTP_SECURE', false),
-      auth: {
-        user: this.config.get<string>('SMTP_USER'),
-        pass: this.config.get<string>('SMTP_PASSWORD'),
-      },
-      connectionTimeout: 10000, // 10s
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
-    
-    // Kiểm tra kết nối và cảnh báo nếu chạy trên môi trường hạn chế như HF
-    this.transporter.verify((error) => {
-      if (error) {
-        console.warn('[MAILER-WARNING] Không thể kết nối tới SMTP server. Nếu bạn đang chạy trên Hugging Face, cổng 587 có thể bị chặn. Hãy cân nhắc sử dụng API-based mailer (Resend, SendGrid) thay vì SMTP.');
-      }
-    });
+    this.resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
+    this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'ATS Recruitment');
+    // Default to onboarding@resend.dev if not specified, required for Resend trial accounts
+    this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL', 'onboarding@resend.dev');
+
+    if (!this.resendApiKey) {
+      console.warn('[MAILER-WARNING] RESEND_API_KEY is missing. Emails will not be sent.');
+    }
   }
 
   async sendMail(options: SendMailOptions): Promise<void> {
-    const fromName = this.config.get<string>('SMTP_FROM_NAME', 'ATS TuyenDung');
-    const fromEmail = this.config.get<string>('SMTP_FROM_EMAIL');
+    if (!this.resendApiKey) {
+      console.error('[MAILER-ERROR] Cannot send email: RESEND_API_KEY is not configured.');
+      return;
+    }
 
-    await this.transporter.sendMail({
-      from: `"${fromName}" <${fromEmail}>`,
-      to: Array.isArray(options.to) ? options.to.join(',') : options.to,
-      subject: options.subject,
-      html: options.html,
-      attachments: options.attachments,
-    });
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: `${this.fromName} <${this.fromEmail}>`,
+          to: Array.isArray(options.to) ? options.to : [options.to],
+          subject: options.subject,
+          html: options.html,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(JSON.stringify(result));
+      }
+
+      console.log('[MAILER-DEBUG] Email sent successfully via Resend:', result.id);
+    } catch (error) {
+      console.error('[MAILER-ERROR] Failed to send email via Resend:', error);
+      throw error;
+    }
   }
 
   // -------------------------------------------------------
-  // Email Templates
+  // Email Templates (Kept for compatibility)
   // -------------------------------------------------------
 
   /** Email xác nhận đã nhận được CV */
