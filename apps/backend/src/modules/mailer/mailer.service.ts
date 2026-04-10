@@ -23,8 +23,8 @@ export class MailerService {
     const resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
     this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'Visionary ATS');
     
-    // Ưu tiên SMTP_FROM_EMAIL, fallback về SMTP_USER
-    this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL') || this.config.get<string>('SMTP_USER') || 'onboarding@resend.dev';
+    // SMTP_FROM_EMAIL là địa chỉ ưu tiên hiển thị cho người nhận
+    this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL') || 'onboarding@resend.dev';
 
     // 1. Khởi tạo Resend SDK (Ưu tiên hàng đầu)
     if (resendApiKey) {
@@ -32,12 +32,14 @@ export class MailerService {
       this.resend = new Resend(resendApiKey);
     }
 
-    // 2. Khởi tạo SMTP (Dự phòng hoặc nếu người dùng cấu hình riêng)
+    // 2. Khởi tạo SMTP (Dự phòng)
     const smtpHost = this.config.get<string>('SMTP_HOST');
     const smtpUser = this.config.get<string>('SMTP_USER');
     const smtpPass = this.config.get<string>('SMTP_PASS') || this.config.get<string>('SMTP_PASSWORD');
-    const smtpPort = Number(this.config.get<string>('SMTP_PORT')) || 465;
-    const smtpSecure = this.config.get<string>('SMTP_SECURE') === 'false' ? false : (smtpPort === 465);
+    
+    // Mặc định dùng cổng 587 (STARTTLS) vì ổn định hơn trên Cloud (Render/HF)
+    const smtpPort = Number(this.config.get<string>('SMTP_PORT')) || 587;
+    const smtpSecure = this.config.get<string>('SMTP_SECURE') === 'true' ? true : (smtpPort === 465);
 
     if (smtpHost && smtpUser && smtpPass) {
       this.logger.log(`[SMTP] Khởi tạo máy chủ gửi thư dự phòng (${smtpHost}:${smtpPort})`);
@@ -49,6 +51,11 @@ export class MailerService {
           user: smtpUser,
           pass: smtpPass,
         },
+        connectionTimeout: 30000, // Tăng lên 30s để tránh Timeout
+        greetingTimeout: 30000,
+        tls: {
+          rejectUnauthorized: false, // Cho phép các server tự ký hoặc bảo mật lớp thấp
+        }
       });
     }
 
@@ -59,14 +66,20 @@ export class MailerService {
 
   async sendMail(options: SendMailOptions): Promise<void> {
     const to = Array.isArray(options.to) ? options.to : [options.to];
-    const from = options.from || `"${this.fromName}" <${this.fromEmail}>`;
-
+    
     // --- CASE 1: DÙNG RESEND SDK (ƯU TIÊN TUYỆT ĐỐI) ---
     if (this.resend) {
       try {
         this.logger.log(`[Resend SDK] Đang gửi mail cho ${to[0]}...`);
+        
+        // ĐỊA CHỈ NGƯỜI GỬI CHO RESEND: 
+        // Nếu không có SMTP_FROM_EMAIL đã xác thực, bắt buộc dùng onboarding@resend.dev
+        const resendFrom = this.config.get<string>('SMTP_FROM_EMAIL') 
+          ? `"${this.fromName}" <${this.config.get('SMTP_FROM_EMAIL')}>`
+          : `"${this.fromName}" <onboarding@resend.dev>`;
+
         const { data, error } = await this.resend.emails.send({
-          from,
+          from: resendFrom,
           to,
           subject: options.subject,
           html: options.html,
@@ -89,8 +102,12 @@ export class MailerService {
     if (this.transporter) {
       try {
         this.logger.log(`[SMTP] Đang gửi mail dự phòng cho ${to[0]}...`);
+        
+        // SMTP thường cho phép dùng SMTP_USER làm địa chỉ gửi (From)
+        const smtpFrom = `"${this.fromName}" <${this.config.get('SMTP_FROM_EMAIL') || this.config.get('SMTP_USER') || this.fromEmail}>`;
+
         await this.transporter.sendMail({
-          from,
+          from: smtpFrom,
           to: to.join(','),
           subject: options.subject,
           html: options.html,
@@ -98,7 +115,7 @@ export class MailerService {
         this.logger.log('✅ [SMTP] Gửi mail thành công qua máy chủ dự phòng');
         return;
       } catch (smtpErr) {
-        this.logger.error('❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:', smtpErr.message);
+        this.logger.error('❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:', smtpErr.message || smtpErr);
         throw smtpErr;
       }
     }
