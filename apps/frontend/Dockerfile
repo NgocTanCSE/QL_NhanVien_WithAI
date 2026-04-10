@@ -17,7 +17,7 @@ COPY .gitignore .gitignore
 COPY --from=builder /app/out/json/ .
 
 # Set reasonable memory limit for Node.js build (2GB)
-ENV NODE_OPTIONS="--max-old-space-size=2048"
+ENV NODE_OPTIONS="--max-old-space-size=450"
 
 # Install dependencies WITHOUT lockfile to save RAM (Nuclear option for 512MB RAM)
 RUN npm install --no-package-lock --no-audit --no-fund --loglevel=error
