@@ -63,11 +63,11 @@ export class AuthService implements OnModuleInit {
 
     // Log Action for Candidate
     await this.audit.log({
-      userId: candidate.id,
+      userId: null, // Bảng AuditLog bắt buộc userId phải thuộc bảng Users. Candidate có bảng riêng nên để null ở đây.
       action: 'SOCIAL_LOGIN_SUCCESS',
       entity: 'Candidate',
       entityId: candidate.id,
-      details: { email: candidate.email, provider: 'google' }
+      details: { email: candidate.email, provider: 'google', candidateId: candidate.id }
     });
 
     const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };

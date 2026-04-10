@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class EmployeesService {
+  private readonly logger = new Logger(EmployeesService.name);
   constructor(private readonly prisma: PrismaService) {}
 
   async getProfile(userId: string) {
@@ -15,21 +16,31 @@ export class EmployeesService {
     });
     
     if (!user) {
-      console.error(`[ERROR] User with ID ${userId} not found in database!`);
-      // Trả về dữ liệu giả thay vì ném lỗi 404 để tránh làm hỏng UI
-      return {
-        id: userId,
-        email: 'unknown@ats.system',
-        fullName: 'Người dùng mới',
-        role: 'CANDIDATE',
-        employeeProfile: {
-          department: 'N/A',
-          position: 'Candidate',
-          baseSalary: 0,
-          address: '',
-          notes: ''
-        }
-      };
+      // Chỉ in lỗi ra console nếu không phải là CANDIDATE (vì Candidate không nằm trong bảng User)
+      // fetch profile cho Candidate là bình thường khi họ đăng nhập portal.
+      this.logger.debug(`[Info] No User record found for ID ${userId}. Checking if it is a Candidate...`);
+      
+      const candidate = await (this.prisma as any).candidate.findUnique({ where: { id: userId } });
+      
+      if (candidate) {
+        return {
+          id: candidate.id,
+          email: candidate.email,
+          fullName: candidate.fullName,
+          avatarUrl: candidate.avatarUrl,
+          role: 'CANDIDATE',
+          employeeProfile: {
+            department: 'Candidate Portal',
+            position: 'Ứng viên',
+            baseSalary: 0,
+            address: '',
+            notes: 'Hồ sơ ứng viên tự phục vụ'
+          }
+        };
+      }
+      
+      this.logger.error(`[ERROR] User/Candidate with ID ${userId} not found in database!`);
+      return null;
     }
     
     // Nếu chưa có profile (VD: Candidate mới đăng nhập), trả về object user kèm profile rỗng thay vì gây lỗi null ở frontend

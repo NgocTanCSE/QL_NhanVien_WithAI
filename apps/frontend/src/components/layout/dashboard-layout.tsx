@@ -288,8 +288,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Persistent Activity Right Sidebar (Optional/Collapsible) */}
-      {user?.role !== 'CANDIDATE' && (
+      {/* Persistent Activity Right Sidebar (Admin/HR Only) */}
+      {(user?.role === 'ADMIN' || user?.role === 'HR') && (
         <aside className="hidden 2xl:flex w-[320px] bg-white dark:bg-[#1C1C1C] border-l border-[#1C1C1C]/5 dark:border-white/5 flex flex-col">
          <div className="h-16 flex items-center px-6 border-b border-[#1C1C1C]/5 dark:border-white/5">
            <h3 className="font-bold flex items-center gap-2 dark:text-white">
