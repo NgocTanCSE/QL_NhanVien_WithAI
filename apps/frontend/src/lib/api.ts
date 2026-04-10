@@ -11,20 +11,21 @@ const getCookie = (name: string) => {
 
 const getBaseURL = () => {
   if (typeof window !== 'undefined') {
-    // If we have an explicit API URL set in environment, use it
+    // 1. Ưu tiên biến môi trường chính thức
     if (process.env.NEXT_PUBLIC_API_URL) {
-      return process.env.NEXT_PUBLIC_API_URL;
+      return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
     }
     
-    // Default to current origin for production environments (Render, etc.)
-    // but keep localhost:4000 for local development if not specified
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    // 2. Local development
+    const hostname = window.location.hostname;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
       return 'http://localhost:4000';
     }
     
+    // 3. Dự phòng cho production (Dùng cùng domain với frontend)
     return window.location.origin;
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
 };
 
 const api = axios.create({

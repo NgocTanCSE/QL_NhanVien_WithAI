@@ -66,10 +66,21 @@ export function CandidateCard({
   };
 
   const getApiUrl = () => {
-    if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+    if (process.env.NEXT_PUBLIC_API_URL) {
+      return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
+    }
+    
+    // Logic dự phòng thông minh hơn
     if (typeof window !== 'undefined') {
-       if (window.location.hostname === 'localhost') return 'http://localhost:4000';
-       return window.location.origin;
+       const hostname = window.location.hostname;
+       if (hostname === 'localhost' || hostname === '127.0.0.1') {
+         return 'http://localhost:4000';
+       }
+       
+       // Thử đoán domain backend dựa trên pattern thông thường nếu đang chạy trên hf.space hoặc render
+       // (Thay thế 'visionary-nst4' bằng domain backend nếu bạn biết chắc chắn)
+       // Tuy nhiên tốt nhất vẫn là dùng v-env.
+       return window.location.origin; 
     }
     return 'http://localhost:4000';
   };
