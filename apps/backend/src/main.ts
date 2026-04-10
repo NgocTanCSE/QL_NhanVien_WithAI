@@ -36,6 +36,13 @@ async function bootstrap() {
     credentials: true,
   });
 
+  // Security Headers for framing (Fix CV Preview)
+  app.use((req, res, next) => {
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://visionary-nst4.onrender.com");
+    res.setHeader('X-Frame-Options', 'ALLOW-FROM https://visionary-nst4.onrender.com');
+    next();
+  });
+
   const port = process.env.PORT || 7860;
   await app.listen(port, '0.0.0.0');
   console.log(`🚀 ATS Backend is running with production CORS policy on port ${port}`);
