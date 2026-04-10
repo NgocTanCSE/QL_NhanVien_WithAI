@@ -39,10 +39,13 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Security Headers for framing (Fix CV Preview)
+  // Security Headers for framing (Fix CV Preview & Hugging Face embedding)
   app.use((req, res, next) => {
-    res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://visionary-nst4.onrender.com");
-    res.setHeader('X-Frame-Options', 'ALLOW-FROM https://visionary-nst4.onrender.com');
+    // Allow 'self', Render frontend, and all Hugging Face domains (space and hub)
+    const csp = "frame-ancestors 'self' https://visionary-nst4.onrender.com https://*.hf.space https://huggingface.co";
+    res.setHeader('Content-Security-Policy', csp);
+    // Remove X-Frame-Options as it conflicts with frame-ancestors and is less robust
+    res.removeHeader('X-Frame-Options');
     next();
   });
 
