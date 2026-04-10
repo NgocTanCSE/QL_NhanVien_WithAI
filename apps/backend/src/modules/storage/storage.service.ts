@@ -44,13 +44,14 @@ export class StorageService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    // Tự động quét và đồng bộ CV khi khởi động (Background task)
-    // Dùng setTimeout để không chặn quá trình khởi động của App
+    // CHẠY NGẦM ĐỒNG BỘ: Đợi 15s sau khi server đã sẵn sàng hoàn toàn
+    // Việc này đảm bảo server khởi động nhanh nhưng dữ liệu vẫn được đồng bộ
     setTimeout(() => {
+      this.logger.log('📡 [Background Sync] Đang bắt đầu kiểm tra đồng bộ dữ liệu Cloud -> Database...');
       this.syncAllFiles().catch(err => {
-        this.logger.error('❌ Lỗi trong quá trình tự động đồng bộ CV tại Startup:', err.message);
+        this.logger.error('❌ Lỗi trong quá trình đồng bộ ngầm:', err.message);
       });
-    }, 5000); // Đợi 5s sau khi module init thành công
+    }, 15000); 
   }
 
   /**
