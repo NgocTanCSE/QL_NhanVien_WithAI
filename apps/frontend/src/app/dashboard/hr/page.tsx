@@ -12,7 +12,9 @@ import {
   Plus, 
   ArrowUpRight, 
   ArrowDownRight,
-  Sparkles
+  Sparkles,
+  Users,
+  Receipt
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -223,6 +225,31 @@ export default function HRDashboardPage() {
              </div>
           </div>
         ))}
+      </div>
+
+      {/* HRIS Navigation Shortcuts */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+         <Link href="/dashboard/hr/employees" className="group p-8 bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 transition-all flex flex-col items-center text-center">
+            <div className="w-14 h-14 rounded-[20px] bg-indigo-50 flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
+               <Users className="w-7 h-7" />
+            </div>
+            <h4 className="font-black text-sm uppercase tracking-widest mb-2">QUẢN LÝ NHÂN SỰ</h4>
+            <p className="text-[10px] font-bold text-[#1C1C1C]/40">Danh sách nhân viên, hồ sơ & lương</p>
+         </Link>
+         <Link href="/dashboard/hr/leaves" className="group p-8 bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm hover:shadow-xl hover:shadow-emerald-500/5 transition-all flex flex-col items-center text-center">
+            <div className="w-14 h-14 rounded-[20px] bg-emerald-50 flex items-center justify-center text-emerald-600 mb-6 group-hover:scale-110 transition-transform">
+               <CalendarCheck className="w-7 h-7" />
+            </div>
+            <h4 className="font-black text-sm uppercase tracking-widest mb-2">DUYỆT NGHỈ PHÉP</h4>
+            <p className="text-[10px] font-bold text-[#1C1C1C]/40">Xem và phê duyệt đơn từ nhân viên</p>
+         </Link>
+         <Link href="/dashboard/hr/payslips" className="group p-8 bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm hover:shadow-xl hover:shadow-amber-500/5 transition-all flex flex-col items-center text-center">
+            <div className="w-14 h-14 rounded-[20px] bg-amber-50 flex items-center justify-center text-amber-600 mb-6 group-hover:scale-110 transition-transform">
+               <Receipt className="w-7 h-7" />
+            </div>
+            <h4 className="font-black text-sm uppercase tracking-widest mb-2">QUẢN LÝ LƯƠNG</h4>
+            <p className="text-[10px] font-bold text-[#1C1C1C]/40">Chốt lương và theo dõi chi phí</p>
+         </Link>
       </div>
 
       {/* Pipeline Analytics Area */}
