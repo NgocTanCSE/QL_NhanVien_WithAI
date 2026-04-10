@@ -32,13 +32,12 @@ export class MailerService {
     }
 
     try {
+      // Logic: If using typical Resend onboarding, the 'from' must be correct
       const from = `${this.fromName} <${this.fromEmail}>`;
       const to = Array.isArray(options.to) ? options.to : [options.to];
       
-      console.log(`[MAILER-DEBUG] Preparing to send via Resend...`);
-      console.log(`[MAILER-DEBUG] From: ${from}`);
-      console.log(`[MAILER-DEBUG] To: ${to.join(', ')}`);
-      console.log(`[MAILER-DEBUG] Subject: ${options.subject}`);
+      console.log(`[MAILER-DEBUG] Sending attempt 1...`);
+      console.log(`[MAILER-DEBUG] From: ${from} | To: ${to[0]}`);
 
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -57,11 +56,37 @@ export class MailerService {
       const result = await response.json();
 
       if (!response.ok) {
-        console.error('[MAILER-ERROR] Resend API rejection:', JSON.stringify(result, null, 2));
+        // SPECIAL CASE: Application not found or Unverified Domain
+        if (response.status === 404 || result.message?.includes('unverified')) {
+          console.warn('[MAILER-WARNING] Primary sending failed. Attempting fallback to onboarding@resend.dev...');
+          
+          const fallbackResponse = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${this.resendApiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: `${this.fromName} <onboarding@resend.dev>`,
+              to,
+              subject: `${options.subject} (via Resend Onboarding)`,
+              html: options.html,
+            }),
+          });
+          
+          const fallbackResult = await fallbackResponse.json();
+          if (fallbackResponse.ok) {
+            console.log('[MAILER-SUCCESS] Fallback sent successfully. ID:', fallbackResult.id);
+            return;
+          }
+          
+          console.error('[MAILER-ERROR] Fallback also failed:', JSON.stringify(fallbackResult));
+        }
+        
         throw new Error(JSON.stringify(result));
       }
 
-      console.log('[MAILER-DEBUG] Resend accepted the request. Message ID:', result.id);
+      console.log('[MAILER-DEBUG] Primary attempt success. ID:', result.id);
     } catch (error) {
       console.error('[MAILER-ERROR] Critical failure in sendMail:', error);
       throw error;
