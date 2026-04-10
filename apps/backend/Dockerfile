@@ -36,9 +36,17 @@ FROM base AS runner
 RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# Non-root user
-RUN addgroup --system --gid 1001 nestjs
-RUN adduser --system --uid 1001 nestjs
+# Set environment variables for Hugging Face compatibility
+ENV PORT=7860
+ENV NODE_OPTIONS="--max-old-space-size=400"
+EXPOSE 7860
+
+# Non-root user (Hugging Face uses UID 1000)
+RUN groupadd -g 1000 nestjs && \
+    useradd -u 1000 -g nestjs -m -s /bin/bash nestjs
+
+# Set home directory for the user
+ENV HOME=/home/nestjs
 
 # Copy with correct ownership
 COPY --from=installer --chown=nestjs:nestjs /app .
@@ -52,5 +60,5 @@ WORKDIR /app/apps/backend
 # Switch to non-root user
 USER nestjs
 
-# Start the application server with automatic database sync
-CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && node dist/src/main.js
+# Start the application server with automatic database sync on Port 7860
+CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && node dist/src/main.ts

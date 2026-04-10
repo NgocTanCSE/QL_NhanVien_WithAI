@@ -30,7 +30,8 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       process.env.FRONTEND_URL ?? 'http://localhost:3000',
-      'https://visionary-nst4.onrender.com'
+      'https://visionary-nst4.onrender.com',
+      /\.hf\.space$/, // Match any Hugging Face Space subdomain
     ],
     credentials: true,
   });

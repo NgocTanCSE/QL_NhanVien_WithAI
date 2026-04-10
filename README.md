@@ -1,3 +1,13 @@
+---
+title: ATS Backend
+emoji: 🚀
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+dockerfile: apps/backend/Dockerfile
+---
+
 # ATS Recruitment Premium - AI-Powered Platform 🚀
 
 ![ATS Platform](https://visionary-nst4.onrender.com/dashboard/hr)
