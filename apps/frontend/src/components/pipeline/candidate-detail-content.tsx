@@ -129,7 +129,7 @@ export function CandidateDetailContent({
   );
 
   return (
-    <div className="flex flex-col h-full overflow-hidden text-left bg-white dark:bg-[#1C1C1C]">
+    <div className="flex flex-col h-full !w-full overflow-hidden text-left bg-white dark:bg-[#1C1C1C]">
       <div className="p-8 md:p-10 border-b border-[#1C1C1C]/5 dark:border-white/5 shrink-0 bg-white dark:bg-[#1C1C1C] z-10">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-4">
@@ -244,7 +244,7 @@ export function CandidateDetailContent({
                   <Sparkles className="w-12 h-12 text-white" />
                 </div>
                 <h4 className="text-3xl font-black text-[#1C1C1C] dark:text-white mb-4 font-outfit tracking-tight">AI CV Deep Analysis</h4>
-                <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40 mb-12 leading-relaxed font-black uppercase tracking-[0.2em] w-full max-w-3xl mx-auto">Hệ thống sẽ bóc tách CV, trích xuất kinh nghiệm cốt lõi và gợi ý bộ câu hỏi phỏng vấn tối ưu.</p>
+                <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40 mb-12 leading-relaxed font-black uppercase tracking-[0.2em] w-full mt-4">Hệ thống sẽ bóc tách CV, trích xuất kinh nghiệm cốt lõi và gợi ý bộ câu hỏi phỏng vấn tối ưu.</p>
                 <Button 
                   onClick={() => aiSummaryMutation.mutate()} 
                   className="bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:scale-105 rounded-2xl h-16 text-xs font-black uppercase tracking-widest px-14 shadow-2xl active:scale-95 transition-all"
