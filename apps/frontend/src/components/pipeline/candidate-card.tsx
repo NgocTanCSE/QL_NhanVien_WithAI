@@ -9,7 +9,8 @@ import {
   Star, 
   FileText, 
   Sparkles,
-  ExternalLink
+  ExternalLink,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -71,11 +72,23 @@ export function CandidateCard({
     }
     return 'http://localhost:4000';
   };
-   
+  
+  const getOptimizedCvUrl = (url?: string) => {
+    if (!url) return '';
+    const API_URL = getApiUrl();
+    let finalUrl = url.startsWith('http') ? url : `${API_URL}/uploads/${url}`;
+    
+    if (finalUrl.includes('cloudinary.com')) {
+      // Remove attachment flag if present to allow inline preview
+      finalUrl = finalUrl.replace('/fl_attachment', '');
+      // Ensure https
+      finalUrl = finalUrl.replace('http://', 'https://');
+    }
+    return finalUrl;
+  };
+
   const API_URL = getApiUrl();
-  const cvUrl = propCvUrl 
-    ? (propCvUrl.startsWith('http') ? propCvUrl : `${API_URL}/uploads/${propCvUrl}`)
-    : ''; // Placeholder instead of external dummy to avoid CSP issues
+  const cvUrl = getOptimizedCvUrl(propCvUrl);
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
@@ -149,38 +162,49 @@ export function CandidateCard({
               />
             </div>
 
-            {/* Split View Right: CV Preview */}
-            <div className="flex-1 h-full bg-[#F7F9FB] dark:bg-black/20 p-6 flex flex-col relative">
-              <div className="flex items-center justify-between mb-4">
-                <div className="px-4 py-2 bg-white dark:bg-[#1C1C1C] rounded-xl border border-[#1C1C1C]/5 font-black text-[10px] uppercase tracking-[0.2em] shadow-sm">
-                  Trình xem hồ sơ CV (Live Preview)
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={() => window.open(cvUrl, '_blank')}
-                  className="rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 bg-white/50 dark:bg-white/5"
-                >
-                  <ExternalLink className="w-3 h-3" /> Mở tab mới
-                </Button>
+            {/* Split View Right: PDF Preview */}
+            <div className="w-[55%] h-full bg-[#F7F9FB] dark:bg-black/40 relative group/cv">
+              {/* Toolbar */}
+              <div className="absolute top-6 left-8 right-8 z-30 flex items-center justify-between pointer-events-none">
+                 <div className="px-5 py-2.5 bg-white/90 dark:bg-[#1C1C1C]/90 backdrop-blur-xl rounded-2xl border border-[#1C1C1C]/5 shadow-sm flex items-center gap-3 pointer-events-auto">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] italic">Live Preview</span>
+                 </div>
+                 
+                 {cvUrl && (
+                   <div className="flex items-center gap-2 pointer-events-auto">
+                     <Button 
+                       variant="outline" 
+                       size="sm"
+                       onClick={() => window.open(cvUrl, '_blank')}
+                       className="h-10 px-5 bg-white/90 dark:bg-white/10 backdrop-blur-md rounded-xl border border-[#1C1C1C]/10 text-[9px] font-black uppercase tracking-widest gap-2 hover:bg-white transition-all shadow-sm"
+                     >
+                       <ExternalLink className="w-3.5 h-3.5" /> Mở tab mới
+                     </Button>
+                   </div>
+                 )}
               </div>
-              
-              <div className="flex-1 w-full rounded-[32px] overflow-hidden bg-white dark:bg-[#282828] shadow-2xl border border-[#1C1C1C]/5 relative group">
-                {cvUrl ? (
-                  <iframe 
-                    src={cvUrl.includes('cloudinary') 
-                      ? `https://docs.google.com/viewer?url=${encodeURIComponent(cvUrl)}&embedded=true` 
-                      : `${cvUrl}#view=FitH`
-                    }
-                    className="w-full h-full border-none"
-                    title="CV Document"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-center p-12 opacity-30">
-                    <FileText className="w-16 h-16 mb-4" />
-                    <p className="font-black uppercase tracking-widest text-xs">Không có tệp CV được đính kèm</p>
+
+              <div className="w-full h-full p-8 pt-20">
+                <div className="w-full h-full bg-white dark:bg-[#1A1A1A] rounded-[40px] overflow-hidden shadow-2xl border border-[#1C1C1C]/5 relative flex items-center justify-center">
+                  {cvUrl ? (
+                    <iframe 
+                      src={`${cvUrl}#toolbar=0&navpanes=0&scrollbar=1`}
+                      className="w-full h-full border-none z-10"
+                      title="PDF Preview"
+                      key={cvUrl} // Force re-render on URL change
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-full p-12 text-center opacity-30">
+                      <FileText className="w-16 h-16 mb-4" />
+                      <p className="font-black uppercase tracking-widest text-xs">Không có dữ liệu CV</p>
+                    </div>
+                  )}
+                  {/* Subtle Spinner in background while loading */}
+                  <div className="absolute inset-0 flex items-center justify-center -z-0 opacity-10">
+                    <Loader2 className="w-12 h-12 animate-spin" />
                   </div>
-                )}
+                </div>
               </div>
             </div>
           </div>
