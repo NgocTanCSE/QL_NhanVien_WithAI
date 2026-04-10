@@ -6,9 +6,17 @@ import { StorageModule } from '../storage/storage.module';
 import { MailerModule } from '../mailer/mailer.module';
 import { AuditModule } from '../audit/audit.module';
 import { JobsModule } from '../jobs/jobs.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [AiModule, StorageModule, MailerModule, AuditModule, JobsModule],
+  imports: [
+    AiModule,
+    StorageModule,
+    MailerModule,
+    AuditModule,
+    JobsModule,
+    NotificationsModule,
+  ],
   controllers: [ApplicationsController],
   providers: [ApplicationsService],
 })
