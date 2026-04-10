@@ -114,10 +114,26 @@ export default function JobsManagementPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate salary limits
+    const maxVal = 999999999999;
+    const sMin = formData.salaryMin ? parseFloat(formData.salaryMin) : null;
+    const sMax = formData.salaryMax ? parseFloat(formData.salaryMax) : null;
+
+    if ((sMin && sMin > maxVal) || (sMax && sMax > maxVal)) {
+      toast.error('Số tiền lương quá lớn. Vui lòng kiểm tra lại (tối đa 999 tỷ)');
+      return;
+    }
+
+    if (sMin && sMax && sMin > sMax) {
+      toast.error('Lương tối thiểu không thể lớn hơn lương tối đa');
+      return;
+    }
+
     const payload = {
       ...formData,
-      salaryMin: formData.salaryMin ? parseFloat(formData.salaryMin) : null,
-      salaryMax: formData.salaryMax ? parseFloat(formData.salaryMax) : null,
+      salaryMin: sMin,
+      salaryMax: sMax,
       headcount: parseInt(formData.headcount) || 1,
     };
 
@@ -367,6 +383,7 @@ export default function JobsManagementPage() {
                   <Input 
                     id="salaryMin" 
                     type="number" 
+                    max="999999999999"
                     className="rounded-xl"
                     value={formData.salaryMin}
                     onChange={(e) => setFormData({ ...formData, salaryMin: e.target.value })}
@@ -377,6 +394,7 @@ export default function JobsManagementPage() {
                   <Input 
                     id="salaryMax" 
                     type="number" 
+                    max="999999999999"
                     className="rounded-xl"
                     value={formData.salaryMax}
                     onChange={(e) => setFormData({ ...formData, salaryMax: e.target.value })}

@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, NotFoundException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+
+const MAX_SALARY_VALUE = 999999999999.99; // Giới hạn 12 chữ số phần nguyên để an toàn cho Decimal(15, 2)
 
 @Injectable()
 export class JobsService {
@@ -13,6 +15,18 @@ export class JobsService {
     private readonly audit: AuditService,
   ) {
     this.frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:3000')?.trim() || 'http://localhost:3000';
+  }
+
+  private validateSalaries(salaryMin?: number, salaryMax?: number) {
+    if (salaryMin !== undefined && salaryMin !== null && salaryMin > MAX_SALARY_VALUE) {
+      throw new BadRequestException(`Lương tối thiểu không được vượt quá ${MAX_SALARY_VALUE.toLocaleString('vi-VN')} VNĐ`);
+    }
+    if (salaryMax !== undefined && salaryMax !== null && salaryMax > MAX_SALARY_VALUE) {
+      throw new BadRequestException(`Lương tối đa không được vượt quá ${MAX_SALARY_VALUE.toLocaleString('vi-VN')} VNĐ`);
+    }
+    if (salaryMin && salaryMax && salaryMin > salaryMax) {
+      throw new BadRequestException('Lương tối thiểu không được lớn hơn lương tối đa');
+    }
   }
 
   private getPublicJobCondition() {
@@ -108,12 +122,17 @@ export class JobsService {
   }
 
   async create(data: any) {
+    const salaryMin = data.salaryMin ? Number(data.salaryMin) : null;
+    const salaryMax = data.salaryMax ? Number(data.salaryMax) : null;
+    
+    this.validateSalaries(salaryMin, salaryMax);
+
     try {
       const job = await (this.prisma as any).jobPosting.create({
         data: {
           ...data,
-          salaryMin: data.salaryMin ? Number(data.salaryMin) : null,
-          salaryMax: data.salaryMax ? Number(data.salaryMax) : null,
+          salaryMin,
+          salaryMax,
           headcount: data.headcount ? Number(data.headcount) : 1,
           deadline: data.deadline ? new Date(data.deadline) : null,
           status: data.status ?? 'OPEN',
@@ -139,6 +158,7 @@ export class JobsService {
 
       return updatedJob;
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       console.error('Error creating job:', error);
       throw new InternalServerErrorException(`Không thể tạo tin tuyển dụng: ${(error as any)?.message}`);
     }
@@ -146,13 +166,21 @@ export class JobsService {
 
   async update(id: string, data: any) {
     await this.findOne(id);
+    
+    const salaryMin = data.salaryMin !== undefined ? (data.salaryMin ? Number(data.salaryMin) : null) : undefined;
+    const salaryMax = data.salaryMax !== undefined ? (data.salaryMax ? Number(data.salaryMax) : null) : undefined;
+
+    if (salaryMin !== undefined || salaryMax !== undefined) {
+      this.validateSalaries(salaryMin as any, salaryMax as any);
+    }
+
     try {
       const updatedJob = await (this.prisma as any).jobPosting.update({
         where: { id },
         data: {
           ...data,
-          salaryMin: data.salaryMin !== undefined ? (data.salaryMin ? Number(data.salaryMin) : null) : undefined,
-          salaryMax: data.salaryMax !== undefined ? (data.salaryMax ? Number(data.salaryMax) : null) : undefined,
+          salaryMin,
+          salaryMax,
           headcount: data.headcount !== undefined ? (data.headcount ? Number(data.headcount) : 1) : undefined,
           deadline: data.deadline !== undefined ? (data.deadline ? new Date(data.deadline) : null) : undefined,
         },
@@ -169,6 +197,7 @@ export class JobsService {
 
       return updatedJob;
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       console.error('Error updating job:', error);
       throw new InternalServerErrorException(`Không thể cập nhật tin tuyển dụng: ${(error as any)?.message}`);
     }
