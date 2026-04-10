@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 
 export interface SendMailOptions {
   to: string | string[];
@@ -13,29 +14,33 @@ export interface SendMailOptions {
 @Injectable()
 export class MailerService {
   private readonly logger = new Logger(MailerService.name);
-  private readonly resendApiKey: string;
+  private readonly resend: Resend | null = null;
   private readonly fromName: string;
   private readonly fromEmail: string;
   private transporter: nodemailer.Transporter | null = null;
 
   constructor(private readonly config: ConfigService) {
-    this.resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
+    const resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
     this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'Visionary ATS');
     
     // Ưu tiên SMTP_FROM_EMAIL, fallback về SMTP_USER
     this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL') || this.config.get<string>('SMTP_USER') || 'onboarding@resend.dev';
 
-    // --- CẤU HÌNH SMTP LINH HOẠT ---
+    // 1. Khởi tạo Resend SDK (Ưu tiên hàng đầu)
+    if (resendApiKey) {
+      this.logger.log('🚀 [Resend SDK] Khởi tạo thư viện gửi mail chuyên nghiệp.');
+      this.resend = new Resend(resendApiKey);
+    }
+
+    // 2. Khởi tạo SMTP (Dự phòng hoặc nếu người dùng cấu hình riêng)
     const smtpHost = this.config.get<string>('SMTP_HOST');
     const smtpUser = this.config.get<string>('SMTP_USER');
-    // Hỗ trợ cả 2 tên biến PASS hoặc PASSWORD cho linh hoạt
     const smtpPass = this.config.get<string>('SMTP_PASS') || this.config.get<string>('SMTP_PASSWORD');
     const smtpPort = Number(this.config.get<string>('SMTP_PORT')) || 465;
-    // Tự động xác định secure dựa trên cổng
     const smtpSecure = this.config.get<string>('SMTP_SECURE') === 'false' ? false : (smtpPort === 465);
 
     if (smtpHost && smtpUser && smtpPass) {
-      this.logger.log(`[SMTP] Khởi tạo máy chủ gửi thư (${smtpHost}:${smtpPort}) cho: ${smtpUser}`);
+      this.logger.log(`[SMTP] Khởi tạo máy chủ gửi thư dự phòng (${smtpHost}:${smtpPort})`);
       this.transporter = nodemailer.createTransport({
         host: smtpHost,
         port: smtpPort,
@@ -44,75 +49,61 @@ export class MailerService {
           user: smtpUser,
           pass: smtpPass,
         },
-        // Nếu dùng port 587, cần thêm TLS
-        tls: smtpPort === 587 ? {
-          rejectUnauthorized: false, // Thường cần cho mail trường học/workplace
-        } : undefined
       });
-    } else if (!this.resendApiKey) {
-      this.logger.warn('[MAILER-WARNING] Thiếu cấu hình SMTP (Host/User/Pass). Email sẽ không được gửi.');
+    }
+
+    if (!this.resend && !this.transporter) {
+      this.logger.warn('[MAILER-WARNING] Thiếu cấu hình gửi mail (Cần Resend API Key hoặc SMTP).');
     }
   }
 
   async sendMail(options: SendMailOptions): Promise<void> {
     const to = Array.isArray(options.to) ? options.to : [options.to];
-    const from = options.from || `"${this.fromName}" <${this.config.get('SMTP_USER') || this.fromEmail}>`;
+    const from = options.from || `"${this.fromName}" <${this.fromEmail}>`;
 
-    // --- CASE 1: DÙNG SMTP (ƯU TIÊN) ---
+    // --- CASE 1: DÙNG RESEND SDK (ƯU TIÊN TUYỆT ĐỐI) ---
+    if (this.resend) {
+      try {
+        this.logger.log(`[Resend SDK] Đang gửi mail cho ${to[0]}...`);
+        const { data, error } = await this.resend.emails.send({
+          from,
+          to,
+          subject: options.subject,
+          html: options.html,
+        });
+
+        if (error) {
+          this.logger.error('❌ [Resend SDK] Lỗi từ máy chủ Resend:', error.message);
+          throw new Error(error.message);
+        }
+
+        this.logger.log('✅ [Resend SDK] Gửi mail thành công. ID: ' + data?.id);
+        return;
+      } catch (err) {
+        this.logger.warn('[Resend SDK] Không gửi được mail, đang kiểm tra phương án dự phòng...');
+        if (!this.transporter) throw err;
+      }
+    }
+
+    // --- CASE 2: DÙNG SMTP (DỰ PHÒNG) ---
     if (this.transporter) {
       try {
-        this.logger.log(`[SMTP] Đang gửi mail cho ${to[0]}...`);
+        this.logger.log(`[SMTP] Đang gửi mail dự phòng cho ${to[0]}...`);
         await this.transporter.sendMail({
           from,
           to: to.join(','),
           subject: options.subject,
           html: options.html,
         });
-        this.logger.log('✅ [SMTP] Gửi mail thành công');
+        this.logger.log('✅ [SMTP] Gửi mail thành công qua máy chủ dự phòng');
         return;
       } catch (smtpErr) {
-        this.logger.error('❌ [SMTP] Lỗi gửi qua SMTP:', smtpErr.message);
-        // Nếu SMTP thất bại và không có Resend API Key, ném lỗi luôn không fallback nữa
-        if (!this.resendApiKey) {
-          throw new Error(`SMTP Error: ${smtpErr.message}`);
-        }
-        this.logger.warn('[SMTP] Đang thử dự phòng (fallback) qua Resend...');
+        this.logger.error('❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:', smtpErr.message);
+        throw smtpErr;
       }
     }
 
-    // --- CASE 2: DÙNG RESEND (DỰ PHÒNG) ---
-    if (!this.resendApiKey) {
-      throw new Error('Dịch vụ Mail chưa được cấu hình (Thiếu SMTP hoặc Resend Key)');
-    }
-
-    try {
-      this.logger.log(`[Resend] Đang gửi mail cho ${to[0]}...`);
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from,
-          to,
-          subject: options.subject,
-          html: options.html,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        this.logger.error('❌ [Resend] Failed to send email:', JSON.stringify(result));
-        throw new Error(`Resend error: ${JSON.stringify(result)}`);
-      }
-
-      this.logger.log('✅ [Resend] Gửi mail thành công. ID: ' + result.id);
-    } catch (error) {
-      this.logger.error('❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:', error);
-      throw error;
-    }
+    throw new Error('Hệ thống Mail chưa được cấu hình đúng.');
   }
 
   // -------------------------------------------------------
