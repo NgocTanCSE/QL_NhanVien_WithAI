@@ -31,13 +31,10 @@ services:
       dockerfile: apps/backend/Dockerfile.dev
     container_name: ats_backend
     restart: unless-stopped
-    mem_limit: 512m
     ports:
       - "4000:4000"
     environment:
       NODE_ENV: ${NODE_ENV:-development}
-      # --- Tối ưu hóa RAM cực hạn (< 512MB) với SWC + Heap Limit ---
-      NODE_OPTIONS: "--max-old-space-size=400"
       PORT: ${PORT:-4000}
       DATABASE_URL: ${DATABASE_URL}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}

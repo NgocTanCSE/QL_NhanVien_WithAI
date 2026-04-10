@@ -38,7 +38,6 @@ WORKDIR /app
 
 # Set environment variables for Hugging Face compatibility
 ENV PORT=7860
-ENV NODE_OPTIONS="--max-old-space-size=400"
 ENV HOME=/home/node
 EXPOSE 7860
 
