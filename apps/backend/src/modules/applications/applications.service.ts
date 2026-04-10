@@ -219,29 +219,21 @@ export class ApplicationsService {
       details: { candidateEmail: data.email, jobTitle: application.job?.title }
     });
 
-    // 4. Gửi email xác nhận
-    try {
-      if (application.job) {
-        await this.mailer.sendApplicationReceivedEmail(
-          data.email,
-          data.fullName,
-          application.job.title,
-        );
-      }
-    } catch (mailError) {
-      console.error('Lỗi gửi email xác nhận:', mailError);
+    // 4. Gửi email xác nhận (Background)
+    if (application.job) {
+      this.mailer.sendApplicationReceivedEmail(
+        data.email,
+        data.fullName,
+        application.job.title,
+      ).catch(e => console.error('Lỗi gửi email xác nhận (BG):', e));
     }
 
-    // 5. Thông báo cho Admin/HR
-    try {
-      await this.notifications.notifyAdmins({
-        title: 'Hồ sơ ứng tuyển mới',
-        message: `${data.fullName} vừa ứng tuyển vị trí ${application.job.title}`,
-        link: `/dashboard/pipeline?jobId=${data.jobId}`
-      });
-    } catch (e) {
-      console.error('Lỗi gửi thông báo hệ thống:', e);
-    }
+    // 5. Thông báo cho Admin/HR (Background)
+    this.notifications.notifyAdmins({
+      title: 'Hồ sơ ứng tuyển mới',
+      message: `${data.fullName} vừa ứng tuyển vị trí ${application.job.title}`,
+      link: `/dashboard/pipeline?jobId=${data.jobId}`
+    }).catch(e => console.error('Lỗi gửi thông báo hệ thống (BG):', e));
 
     return {
       success: true,
@@ -306,15 +298,12 @@ export class ApplicationsService {
       details: { jobTitle: job.title }
     });
 
-    try {
-      await this.mailer.sendApplicationReceivedEmail(
-        candidate.email,
-        candidate.fullName,
-        job.title,
-      );
-    } catch (e) {
-      console.error('Lỗi gửi email apply with profile:', e);
-    }
+    // Gửi email (Background)
+    this.mailer.sendApplicationReceivedEmail(
+      candidate.email,
+      candidate.fullName,
+      job.title,
+    ).catch(e => console.error('Lỗi gửi email apply with profile (BG):', e));
 
     return {
       success: true,
@@ -334,15 +323,12 @@ export class ApplicationsService {
     });
 
     if (data.status === 'REJECTED') {
-      try {
-        await this.mailer.sendRejectionEmail(
-          app.candidate.email,
-          app.candidate.fullName,
-          app.job.title,
-        );
-      } catch (e) {
-        console.error('Lỗi gửi email từ chối:', e);
-      }
+      // Gửi email từ chối (Background)
+      this.mailer.sendRejectionEmail(
+        app.candidate.email,
+        app.candidate.fullName,
+        app.job.title,
+      ).catch(e => console.error('Lỗi gửi email từ chối (BG):', e));
     }
 
     // Log Action
