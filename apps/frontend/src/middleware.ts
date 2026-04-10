@@ -3,18 +3,21 @@ import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('ats_access_token')?.value;
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
 
   // 1. Chỉ bảo vệ các route dashboard bắt đầu bằng /dashboard
   if (pathname.startsWith('/dashboard') || pathname === '/dashboard') {
     if (!token) {
-      return NextResponse.redirect(new URL('/login', request.url));
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(loginUrl);
     }
   }
 
-  // 2. Nếu đã đăng nhập, không cho phép quay lại trang login
+  // 2. Nếu đã đăng nhập, không cho phép quay lại trang login, TRỪ KHI đang bị logout/unauthorized
   if (pathname === '/login') {
-    if (token) {
+    const isForcedLogin = searchParams.has('logout') || searchParams.has('unauthorized');
+    if (token && !isForcedLogin) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }

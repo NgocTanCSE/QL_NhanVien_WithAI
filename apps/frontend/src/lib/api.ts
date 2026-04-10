@@ -36,11 +36,15 @@ api.interceptors.response.use(
         // Clear everything on unauthorized
         localStorage.removeItem('ats_user');
         localStorage.removeItem('ats_access_token');
-        document.cookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        
+        // Multi-domain cookie clearing attempt
+        const clearCookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        document.cookie = clearCookie;
         
         // Only redirect if not already on login page to avoid loops
         if (!window.location.pathname.includes('/login')) {
-          window.location.href = '/login';
+          // Add 'unauthorized' to allow middleware to break the loop
+          window.location.href = '/login?unauthorized=1';
         }
       }
     }
