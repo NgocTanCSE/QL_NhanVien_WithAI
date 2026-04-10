@@ -362,9 +362,11 @@ enum JobStatus {
 
 enum ApplicationStatus {
   NEW
+  SCREENING
   REVIEWING
   INTERVIEW
   OFFER
+  HIRED
   REJECTED
 }
 
