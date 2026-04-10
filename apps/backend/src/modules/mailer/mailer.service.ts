@@ -39,7 +39,8 @@ export class MailerService {
           user: smtpUser,
           pass: smtpPass,
         },
-        connectionTimeout: 45000, // Tăng lên 45s cho môi trường Cloud
+        family: 4, // Ép buộc sử dụng IPv4 vì HF không hỗ trợ IPv6 cho SMTP
+        connectionTimeout: 45000,
         greetingTimeout: 45000,
         tls: {
           rejectUnauthorized: false,
@@ -69,6 +70,7 @@ export class MailerService {
           user: smtpUser,
           pass: smtpPass,
         },
+        family: 4, // Ép buộc sử dụng IPv4
         connectionTimeout: 30000,
         tls: { rejectUnauthorized: false }
       });
