@@ -67,6 +67,15 @@ export class ApplicationsController {
     return this.applicationsService.applyWithProfile(req.user.sub, jobId);
   }
 
+  /**
+   * Lấy danh sách đơn ứng tuyển của chính tôi
+   */
+  @UseGuards(AuthGuard('jwt'))
+  @Get('my')
+  async findMy(@Request() req: any) {
+    return this.applicationsService.findMyApplications(req.user.sub);
+  }
+
   @UseGuards(AuthGuard('jwt'))
   @Get()
   findAll(

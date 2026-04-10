@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,9 @@ import { ChevronLeft, Lock, Mail } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectPath = searchParams.get('redirect');
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -37,7 +40,7 @@ export default function LoginPage() {
         });
         
         // Use window.location for a hard redirect to ensure cookies are fresh
-        window.location.href = '/dashboard';
+        window.location.href = redirectPath || '/dashboard';
       }
     } catch (err: any) {
       toast.error('Đăng nhập thất bại', { 
@@ -123,7 +126,10 @@ export default function LoginPage() {
               variant="outline" 
               className="w-full h-12 bg-white hover:bg-gray-50 text-[#1C1C1C] border border-[#1C1C1C]/10 rounded-xl shadow-sm transition-all font-bold text-sm"
               onClick={() => {
-                window.location.href = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/auth/google`;
+                const googleUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/auth/google`;
+                // If there's a redirect path, we might need a way to pass it through Google OAuth.
+                // For now, let's just use window.location.href.
+                window.location.href = googleUrl;
               }}
             >
               <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">

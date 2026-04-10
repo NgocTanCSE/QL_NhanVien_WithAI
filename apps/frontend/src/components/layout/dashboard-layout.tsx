@@ -78,6 +78,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         { name: 'Xin nghỉ phép', href: '/dashboard/employee/leaves', icon: Calendar },
         { name: 'Phiếu lương', href: '/dashboard/employee/payslips', icon: Wallet },
         { name: 'Onboarding', href: '/dashboard/employee/onboarding', icon: CheckSquare },
+        { name: 'Việc làm của tôi', href: '/dashboard/my-applications', icon: Briefcase },
       ]
     }
   ];

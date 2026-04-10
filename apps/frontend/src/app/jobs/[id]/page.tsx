@@ -1,12 +1,10 @@
-'use client';
-
-import { useParams } from 'next/navigation';
+import { useParams, useRouter, usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud } from 'lucide-react';
+import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +27,8 @@ interface JobDto {
 
 export default function JobDetailPage() {
   const { id } = useParams() as { id: string };
+  const router = useRouter();
+  const pathname = usePathname();
   const [isApplying, setIsApplying] = useState(false);
   const [formData, setFormData] = useState({ fullName: '', email: '', phone: '' });
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -37,8 +37,26 @@ export default function JobDetailPage() {
 
   useEffect(() => {
     const storedUser = localStorage.getItem('ats_user');
-    if (storedUser) setUser(JSON.parse(storedUser));
+    if (storedUser) {
+      const parsedUser = JSON.parse(storedUser);
+      setUser(parsedUser);
+      // Pre-fill form if user is logged in
+      setFormData({
+        fullName: parsedUser.fullName || '',
+        email: parsedUser.email || '',
+        phone: parsedUser.phone || ''
+      });
+    }
   }, []);
+
+  const handleOpenDialog = (isOpen: boolean) => {
+    if (isOpen && !user) {
+      toast.info('Vui lòng đăng nhập để ứng tuyển');
+      router.push(`/login?redirect=${pathname}`);
+      return;
+    }
+    setOpen(isOpen);
+  };
 
   const { data: job, isLoading } = useQuery<JobDto>({
     queryKey: ['job', id],
@@ -144,7 +162,7 @@ export default function JobDetailPage() {
             </div>
           </div>
 
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={handleOpenDialog}>
             <DialogTrigger asChild>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button size="lg" className="rounded-full px-8 text-base shadow-lg hover:shadow-primary/30 group">

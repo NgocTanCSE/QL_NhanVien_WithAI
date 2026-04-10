@@ -358,4 +358,31 @@ export class ApplicationsService {
 
     return offer;
   }
+
+  /**
+   * Lấy danh sách hồ sơ của chính người dùng hiện tại (Candidate)
+   */
+  async findMyApplications(candidateId: string) {
+    return (this.prisma as any).application.findMany({
+      where: { candidateId },
+      include: {
+        job: {
+          select: {
+            id: true,
+            title: true,
+            department: true,
+            status: true,
+          }
+        },
+        interviews: {
+          select: {
+            id: true,
+            status: true,
+            scheduledAt: true,
+          }
+        }
+      },
+      orderBy: { appliedAt: 'desc' },
+    });
+  }
 }
