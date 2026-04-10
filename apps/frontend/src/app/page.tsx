@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Search, Zap, Code, Laptop, Sparkles, Loader2, Star, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Footer } from "@/components/layout/footer";
+import { PublicHeader } from "@/components/layout/public-header";
+import { formatDate } from "@/lib/date-utils";
 import api from "@/lib/api";
 
 export default function Home() {
@@ -15,7 +17,6 @@ export default function Home() {
     queryKey: ['featured-jobs'],
     queryFn: async () => {
       const res = await api.get('/jobs/public');
-      // Lọc các job nổi bật hoặc lấy 3 cái mới nhất
       return res.data;
     }
   });
@@ -25,25 +26,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F7F9FB]">
-      {/* SnowUI Header */}
-      <nav className="h-16 px-12 flex justify-between items-center bg-white/80 backdrop-blur-sm sticky top-0 z-50 border-b border-[#1C1C1C]/5">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] flex items-center justify-center text-white font-bold text-lg shadow-sm">
-            A
-          </div>
-          <span className="font-bold text-xl tracking-tight text-[#1C1C1C]">ATS Premium</span>
-        </div>
-        <div className="flex items-center gap-8">
-          <Link href="/jobs" className="text-sm font-medium text-[#1C1C1C]/60 hover:text-[#1C1C1C] transition-colors">
-            Tuyển Dụng
-          </Link>
-          <Link href="/login">
-            <Button variant="outline" className="rounded-lg border-[#1C1C1C]/10 text-[#1C1C1C] hover:bg-[#F7F9FB] transition-all px-6">
-              Đăng nhập
-            </Button>
-          </Link>
-        </div>
-      </nav>
+      <PublicHeader />
 
       <main className="flex-1">
         {/* Modern Clean Hero */}

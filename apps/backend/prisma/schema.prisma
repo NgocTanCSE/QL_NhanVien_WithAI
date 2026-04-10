@@ -38,6 +38,8 @@ model Candidate {
   fullName        String          @map("full_name")
   phone           String
   email           String          @unique
+  googleId        String?         @unique @map("google_id")
+  avatarUrl       String?         @map("avatar_url")
   cvUrl           String?         @map("cv_url")
   skills          Json            @default("[]") // ["JavaScript", "TypeScript"]
   expectedSalary  Decimal?        @map("expected_salary") @db.Decimal(15, 2)

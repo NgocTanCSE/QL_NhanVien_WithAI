@@ -16,6 +16,8 @@ import { toast } from 'sonner';
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Footer } from '@/components/layout/footer';
+import { PublicHeader } from '@/components/layout/public-header';
+import { formatDate } from '@/lib/date-utils';
 
 // Shared type mock
 interface JobDto {
@@ -137,14 +139,7 @@ export default function JobDetailPage() {
 
   return (
     <div className="min-h-screen pb-20">
-      <div className="glass sticky top-0 z-50 px-6 py-4 flex items-center justify-between shadow-sm">
-        <Link href="/jobs" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
-          <ArrowLeft className="w-5 h-5" /> Trở lại danh sách
-        </Link>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="hidden sm:flex border-primary/20 text-primary">{job.department}</Badge>
-        </div>
-      </div>
+      <PublicHeader />
 
       <div className="max-w-4xl mx-auto px-6 pt-12">
         {/* Job Header */}
@@ -162,7 +157,7 @@ export default function JobDetailPage() {
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary/70" />
-              Hạn chót: {job.deadline ? new Date(job.deadline).toLocaleDateString('vi-VN') : 'Không giới hạn'}
+              Hạn chót: {formatDate(job.deadline)}
             </div>
           </div>
 
