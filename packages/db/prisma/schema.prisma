@@ -39,6 +39,7 @@ model User {
   payslips                 Payslip[]
   onboardingTasks          OnboardingTask[]
   auditLogs                AuditLog[]
+  notifications            Notification[]
 
   @@map("users")
 }
@@ -341,6 +342,25 @@ model OnboardingTask {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("onboarding_tasks")
+}
+
+
+// ===========================================================
+// 15. Notification - Thông báo hệ thống
+// ===========================================================
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false) @map("is_read")
+  link      String?  // Link điều hướng khi bấm vào
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
 }
 
 

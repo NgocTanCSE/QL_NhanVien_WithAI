@@ -13,14 +13,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/hooks/use-auth';
+import { cn } from '@/lib/utils';
 
 const STAGES = [
-  { id: 'NEW', title: 'Hồ sơ mới' },
-  { id: 'SCREENING', title: 'Sàng lọc' },
-  { id: 'INTERVIEW', title: 'Phỏng vấn' },
-  { id: 'OFFER', title: 'Mời làm việc' },
-  { id: 'HIRED', title: 'Đã tuyển' },
-  { id: 'REJECTED', title: 'Từ chối' },
+  { id: 'NEW', title: 'Hồ sơ mới', colorClass: 'data-[state=active]:bg-gray-800 data-[state=active]:text-white' },
+  { id: 'SCREENING', title: 'Sàng lọc', colorClass: 'data-[state=active]:bg-blue-600 data-[state=active]:text-white' },
+  { id: 'INTERVIEW', title: 'Phỏng vấn', colorClass: 'data-[state=active]:bg-purple-600 data-[state=active]:text-white' },
+  { id: 'OFFER', title: 'Mời làm việc', colorClass: 'data-[state=active]:bg-orange-500 data-[state=active]:text-white' },
+  { id: 'HIRED', title: 'Đã tuyển', colorClass: 'data-[state=active]:bg-emerald-600 data-[state=active]:text-white' },
+  { id: 'REJECTED', title: 'Từ chối', colorClass: 'data-[state=active]:bg-red-600 data-[state=active]:text-white' },
 ];
 
 export default function PipelinePage() {
@@ -138,7 +139,11 @@ export default function PipelinePage() {
               <TabsTrigger 
                 key={stage.id} 
                 value={stage.id}
-                className="rounded-2xl px-6 h-9 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-[#1C1C1C] data-[state=active]:text-white transition-all duration-300"
+                className={cn(
+                  "rounded-2xl px-6 h-9 text-[10px] font-bold uppercase tracking-widest transition-all duration-300",
+                  stage.colorClass,
+                  activeTab !== stage.id && "text-[#1C1C1C]/60 hover:bg-[#1C1C1C]/5"
+                )}
               >
                 {stage.title}
                 <Badge variant="secondary" className="ml-2 bg-[#1C1C1C]/5 text-[#1C1C1C]/60 group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white border-none text-[9px]">
@@ -184,7 +189,13 @@ export default function PipelinePage() {
                    </div>
                    <h3 className="text-sm font-bold text-[#1C1C1C]">Chưa có ứng viên nào</h3>
                    <p className="text-xs text-[#1C1C1C]/40 mt-1 uppercase tracking-widest font-bold">Giai đoạn: {stage.title}</p>
-                   <Button className="mt-6 bg-[#1C1C1C]/5 hover:bg-[#1C1C1C]/10 text-[#1C1C1C] rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest px-6 shadow-none">
+                   <Button 
+                     onClick={() => {
+                        const fileInput = document.getElementById('pipeline-upload');
+                        if(fileInput) fileInput.click();
+                     }}
+                     className="mt-6 bg-[#1C1C1C]/5 hover:bg-[#1C1C1C]/10 text-[#1C1C1C] rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest px-6 shadow-none"
+                   >
                       Tiếp tục tìm kiếm
                    </Button>
                 </div>

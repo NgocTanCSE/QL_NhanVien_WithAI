@@ -52,5 +52,5 @@ WORKDIR /app/apps/backend
 # Switch to non-root user
 USER nestjs
 
-# Start the application server directly
-CMD ["node", "dist/src/main.js"]
+# Start the application server with automatic database sync
+CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && node dist/src/main.js
