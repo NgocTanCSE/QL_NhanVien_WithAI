@@ -32,18 +32,18 @@ export class InterviewsService {
       include: { application: { include: { candidate: true, job: true } } },
     });
 
-    // Gửi email mời phỏng vấn cho ứng viên
-    try {
-      await this.mailer.sendInterviewInviteEmail(
-        interview.application.candidate.email,
-        interview.application.candidate.fullName,
-        interview.application.job.title,
-        interview.scheduledAt,
-        interview.meetingLink,
-      );
-    } catch (e) {
-      console.error('Lỗi gửi email phỏng vấn:', e);
-    }
+    // Gửi email mời phỏng vấn cho ứng viên - CHẠY NGẦM ĐỂ TRÁNH TIMEOUT 408
+    this.mailer.sendInterviewInviteEmail(
+      interview.application.candidate.email,
+      interview.application.candidate.fullName,
+      interview.application.job.title,
+      interview.scheduledAt,
+      interview.meetingLink,
+    ).then(() => {
+      console.log(`[Mailer] Gửi thư mời phỏng vấn thành công tới ${interview.application.candidate.email}`);
+    }).catch((e) => {
+      console.error(`[CRITICAL-MAILER] Lỗi gửi email phỏng vấn tới ${interview.application.candidate.email}:`, e);
+    });
 
     return interview;
   }
