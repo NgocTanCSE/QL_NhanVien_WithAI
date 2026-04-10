@@ -13,13 +13,16 @@ export class AiService {
       console.warn('⚠️  GEMINI_API_KEY chưa được cấu hình trong file .env');
     }
     this.gemini = new GoogleGenerativeAI(apiKey ?? '');
-    // Ưu tiên gemini-1.5-flash vì tính ổn định và tốc độ cao hơn trên các tài khoản miễn phí/v1beta
+    
+    // Cấu hình mô hình mặc định
     const defaultModel = 'gemini-1.5-flash';
     const configuredModel = this.config.get<string>('GEMINI_MODEL');
+    
+    // Luôn ưu tiên dùng flash hoặc cấu hình của người dùng, ngoại trừ pro 1.5 đang bị lỗi 404
     this.model = configuredModel && configuredModel !== 'gemini-1.5-pro' ? configuredModel : defaultModel;
     
     if (configuredModel === 'gemini-1.5-pro') {
-      console.warn('⚠️  Hệ thống đã tự động chuyển từ gemini-1.5-pro sang gemini-1.5-flash để đảm bảo tính ổn định (tránh lỗi 404).');
+      console.warn('⚠️  Hệ thống đã tự động chuyển sang gemini-1.5-flash để đảm bảo tính ổn định.');
     }
   }
 
@@ -135,30 +138,36 @@ export class AiService {
 
     promptParts.push(instructions);
 
-    // Nếu có dữ liệu nhị phân (CÁCH 2), gửi kèm như Inline Data cho Gemini
-    if (input.cvBuffer) {
-      promptParts.push({
-        inlineData: {
-          data: input.cvBuffer.toString('base64'),
-          mimeType: 'application/pdf',
-        },
-      });
+    // Danh sách các mô hình thử nghiệm khi gặp lỗi 404 (Thứ tự ưu tiên giảm dần)
+    const fallbackModels = [this.model, 'gemini-1.5-flash', 'gemini-1.0-pro'];
+    let lastError: any = null;
+
+    for (const modelName of fallbackModels) {
+      try {
+        // Explicitly set apiVersion to 'v1' to avoid v1beta issues
+        const genModel = this.gemini.getGenerativeModel({ model: modelName }, { apiVersion: 'v1' });
+        
+        const result = await genModel.generateContent(promptParts);
+        const text = result.response.text().trim();
+        const clean = text.replace(/```json|```/g, '').trim();
+        return JSON.parse(clean);
+      } catch (error: any) {
+        lastError = error;
+        const msg = error.message || '';
+        
+        // Nếu lỗi không phải 404 (mô hình không tồn tại), thì có khả năng là lỗi khác (hết quota, sai key), dừng lại luôn
+        if (!msg.includes('not found') && error.status !== 404) {
+          console.error(`❌ Lỗi AI (${modelName}):`, msg);
+          break;
+        }
+
+        console.warn(`⚠️ Mô hình ${modelName} không khả dụng (404), đang thử mô hình dự phòng tiếp theo...`);
+      }
     }
 
-    try {
-      const result = await genModel.generateContent(promptParts);
-      const text = result.response.text().trim();
-      const clean = text.replace(/```json|```/g, '').trim();
-      return JSON.parse(clean);
-    } catch (error: any) {
-      console.error('❌ Lỗi chi tiết Gemini AI:', error.message || error);
-      
-      // Nếu lỗi 404 model, có thể do cấu hình model trong constructor chưa triệt để hoặc API thay đổi
-      if (error.status === 404 || error.message?.includes('not found')) {
-        console.error('💡 Gợi ý: Hãy kiểm tra GEMINI_MODEL trong file .env hoặc sử dụng gemini-1.5-flash');
-      }
-
-      return {
+    // Nếu chạy hết vòng lặp mà vẫn lỗi
+    console.error('❌ Tất cả các mô hình AI dự phòng đều thất bại:', lastError?.message || lastError);
+    return {
         summary: 'Không thể phân tích CV tự động. Vui lòng xem CV trực tiếp.',
         experience: [],
         skills: [],
@@ -171,4 +180,3 @@ export class AiService {
       };
     }
   }
-}
