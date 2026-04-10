@@ -24,7 +24,8 @@ import {
   Zap,
   Save,
   ExternalLink,
-  ArrowRight
+  ArrowRight,
+  Video
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -256,12 +257,63 @@ export function CandidateDetailContent({
 
           {/* Interview Tab */}
           <TabsContent value="interview" className="m-0 outline-none animate-in fade-in duration-500">
-            <div className="bg-white dark:bg-white/5 rounded-[40px] border border-[#1C1C1C]/5 p-12 flex flex-col items-center justify-center text-center gap-8">
-              <Calendar className="w-12 h-12 text-indigo-500 opacity-20" />
-              <h3 className="text-xl font-black font-outfit">Sắp xếp buổi trò chuyện</h3>
-              <Button className="h-14 px-12 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] gap-3">
-                Lên lịch phỏng vấn <ArrowRight className="w-4 h-4" />
-              </Button>
+            <div className="bg-white dark:bg-white/5 rounded-[40px] border border-[#1C1C1C]/5 p-8 flex flex-col gap-8 shadow-sm">
+              <div className="flex items-center gap-5">
+                <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center">
+                  <Calendar className="w-7 h-7 text-indigo-500" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black font-outfit text-[#1C1C1C] dark:text-white">Đặt lịch phỏng vấn</h3>
+                  <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest mt-1">Hệ thống sẽ tự động tạo link Meet & gửi Mail</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 ml-4 font-outfit">1. Chọn thời gian</label>
+                  <Input 
+                    type="datetime-local" 
+                    className="h-14 rounded-2xl border-[#1C1C1C]/10 dark:border-white/10 bg-[#F7F9FB] dark:bg-black/20 font-black text-center focus:ring-2 focus:ring-indigo-500"
+                    value={interviewDate}
+                    onChange={(e) => setInterviewDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 ml-4 font-outfit">2. Hình thức</label>
+                  <div className="flex gap-4">
+                    <Button 
+                      onClick={() => setInterviewFormat('ONLINE')}
+                      variant={interviewFormat === 'ONLINE' ? 'default' : 'outline'}
+                      className={cn(
+                        "flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
+                        interviewFormat === 'ONLINE' ? "bg-indigo-500 shadow-lg shadow-indigo-500/30" : "border-[#1C1C1C]/10"
+                      )}
+                    >
+                      <Video className="w-4 h-4 mr-3" /> Online (Meet)
+                    </Button>
+                    <Button 
+                      onClick={() => setInterviewFormat('OFFLINE')}
+                      variant={interviewFormat === 'OFFLINE' ? 'default' : 'outline'}
+                      className={cn(
+                        "flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
+                        interviewFormat === 'OFFLINE' ? "bg-indigo-500 shadow-lg shadow-indigo-500/30" : "border-[#1C1C1C]/10"
+                      )}
+                    >
+                      <MapPin className="w-4 h-4 mr-3" /> Offline (VP)
+                    </Button>
+                  </div>
+                </div>
+
+                <Button 
+                  onClick={() => scheduleInterviewMutation.mutate()}
+                  disabled={scheduleInterviewMutation.isPending || !interviewDate}
+                  className="h-16 bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:opacity-90 rounded-[32px] text-[12px] font-black uppercase tracking-[0.4em] gap-4 shadow-2xl transition-all mt-4"
+                >
+                  {scheduleInterviewMutation.isPending ? <Loader2 className="w-6 h-6 animate-spin" /> : <Mail className="w-6 h-6" />}
+                  Xác nhận & Gửi Mail Mời
+                </Button>
+              </div>
             </div>
           </TabsContent>
 

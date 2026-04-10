@@ -18,6 +18,8 @@ import {
   Dialog,
   DialogContent,
   DialogTrigger,
+  DialogHeader,
+  DialogTitle
 } from "@/components/ui/dialog";
 
 interface CandidateCardProps {
@@ -63,16 +65,17 @@ export function CandidateCard({
 
   const getApiUrl = () => {
     if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
-    if (typeof window !== 'undefined' && window.location.hostname.endsWith('.hf.space')) {
-      return window.location.origin;
+    if (typeof window !== 'undefined') {
+       if (window.location.hostname === 'localhost') return 'http://localhost:4000';
+       return window.location.origin;
     }
     return 'http://localhost:4000';
   };
-  
+   
   const API_URL = getApiUrl();
   const cvUrl = propCvUrl 
     ? (propCvUrl.startsWith('http') ? propCvUrl : `${API_URL}/uploads/${propCvUrl}`)
-    : 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+    : ''; // Placeholder instead of external dummy to avoid CSP issues
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
@@ -127,6 +130,9 @@ export function CandidateCard({
         </DialogTrigger>
 
         <DialogContent className="max-w-[95vw] w-[1400px] h-[90vh] p-0 overflow-hidden bg-white dark:bg-[#121212] border-none rounded-[40px] shadow-2xl">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Chi tiết ứng viên: {name}</DialogTitle>
+          </DialogHeader>
           <div className="flex h-full w-full overflow-hidden">
             {/* Split View Left: Content */}
             <div className="w-[45%] h-full overflow-hidden border-r border-[#1C1C1C]/5 dark:border-white/5">
