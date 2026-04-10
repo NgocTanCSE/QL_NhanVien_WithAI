@@ -19,7 +19,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTheme } from 'next-themes';
 import { useLanguage } from '@/providers/language-provider';
 import { cn } from '@/lib/utils';
@@ -41,14 +41,16 @@ export default function SettingsPage() {
   const [formData, setFormData] = useState<any>(null);
 
   // Initialize form data when profile is loaded
-  if (profile && !formData) {
-    setFormData({
-      fullName: profile.fullName || '',
-      email: profile.email || '',
-      address: profile.employeeProfile?.address || '',
-      intro: profile.employeeProfile?.notes || ''
-    });
-  }
+  useEffect(() => {
+    if (profile && !formData) {
+      setFormData({
+        fullName: profile.fullName || '',
+        email: profile.email || '',
+        address: profile.employeeProfile?.address || '',
+        intro: profile.employeeProfile?.notes || ''
+      });
+    }
+  }, [profile, formData]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -164,7 +166,7 @@ export default function SettingsPage() {
             <div className="pt-4">
               <Button 
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || !formData}
                 className="w-full bg-[#1C1C1C] dark:bg-white text-white dark:text-black hover:bg-[#1C1C1C]/90 dark:hover:bg-white/90 h-12 rounded-2xl font-bold uppercase tracking-widest text-xs flex items-center gap-2 shadow-lg shadow-[#1C1C1C]/10 transition-all active:scale-[0.98]"
               >
                 {saving ? <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" /> : <Save className="w-4 h-4" />}
