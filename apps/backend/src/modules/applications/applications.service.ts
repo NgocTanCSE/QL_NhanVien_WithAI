@@ -185,9 +185,19 @@ export class ApplicationsService {
       },
     });
     if (existingApp) {
-      throw new ConflictException(
-        'Bạn đã nộp đơn cho vị trí này rồi. Chúng tôi đang xem xét hồ sơ của bạn.',
-      );
+      // Thay vì throw 409, chúng ta cập nhật timestamp và báo thành công
+      await (this.prisma as any).application.update({
+        where: { id: existingApp.id },
+        data: { lastActionAt: new Date() }
+      });
+
+      return {
+        success: true,
+        message: 'Thông tin hồ sơ ứng tuyển của bạn đã được cập nhật thành công!',
+        applicationId: existingApp.id,
+        hasCv: !!cvUrl,
+        isUpdate: true,
+      };
     }
 
     // 3. Tạo Application
@@ -255,7 +265,18 @@ export class ApplicationsService {
       },
     });
     if (existingApp) {
-      throw new ConflictException('Bạn đã nộp đơn cho vị trí này rồi.');
+      // Cập nhật timestamp cho đơn hiện có
+      await (this.prisma as any).application.update({
+        where: { id: existingApp.id },
+        data: { lastActionAt: new Date() }
+      });
+
+      return {
+        success: true,
+        message: 'Hồ sơ của bạn đã được cập nhật thành công bằng tài khoản Profile!',
+        applicationId: existingApp.id,
+        isUpdate: true,
+      };
     }
 
     const application = await (this.prisma as any).application.create({

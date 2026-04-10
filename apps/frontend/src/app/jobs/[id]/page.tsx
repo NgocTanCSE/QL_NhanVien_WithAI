@@ -102,11 +102,13 @@ export default function JobDetailPage() {
       submitData.append('phone', formData.phone);
       submitData.append('cv', cvFile);
 
-      await api.post('/applications/public/apply', submitData, {
+      const res = await api.post('/applications/public/apply', submitData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      toast.success('Nộp đơn thành công!', { description: 'Chúng tôi sẽ sớm liên hệ lại với bạn.' });
+      toast.success(res.data.message || 'Nộp đơn thành công!', { 
+        description: res.data.isUpdate ? 'Chúng tôi đã ghi nhận bản cập nhật hồ sơ của bạn.' : 'Chúng tôi sẽ sớm liên hệ lại với bạn.' 
+      });
       setOpen(false);
       setFormData({ fullName: '', email: '', phone: '' });
       setCvFile(null);
@@ -122,9 +124,9 @@ export default function JobDetailPage() {
   const handle1ClickApply = async () => {
     setIsApplying(true);
     try {
-      await api.post('/applications/apply-with-profile', { jobId: id });
-      toast.success('Nộp đơn thành công!', { 
-        description: 'Hồ sơ Google của bạn đã được gửi tới nhà tuyển dụng.' 
+      const res = await api.post('/applications/apply-with-profile', { jobId: id });
+      toast.success(res.data.message || 'Nộp đơn thành công!', { 
+        description: res.data.isUpdate ? 'Bản cập nhật hồ sơ Google của bạn đã được gửi.' : 'Hồ sơ Google của bạn đã được gửi tới nhà tuyển dụng.' 
       });
       setOpen(false);
     } catch (err: any) {
