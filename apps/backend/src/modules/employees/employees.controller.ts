@@ -50,4 +50,14 @@ export class EmployeesController {
   setupOnboarding(@Param('id') id: string) {
     return this.employeesService.setupInitialOnboarding(id);
   }
+
+  @Get('admin/all')
+  getAllEmployees() {
+    return this.employeesService.getAllEmployees();
+  }
+
+  @Put('admin/:id')
+  adminUpdateProfile(@Param('id') id: string, @Body() body: any) {
+    return this.employeesService.adminUpdateProfile(id, body);
+  }
 }

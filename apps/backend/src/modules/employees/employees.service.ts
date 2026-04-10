@@ -130,4 +130,56 @@ export class EmployeesService {
       }
     });
   }
+
+  // --- QUẢN TRỊ (ADMIN/HR) ---
+  
+  async getAllEmployees() {
+    return (this.prisma as any).user.findMany({
+      where: {
+        role: { in: ['EMPLOYEE', 'HR', 'INTERVIEWER'] }
+      },
+      include: {
+        employeeProfile: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  async adminUpdateProfile(id: string, data: any) {
+    const { fullName, ...profileData } = data;
+
+    // Cập nhật User
+    if (fullName) {
+      await (this.prisma as any).user.update({
+        where: { id },
+        data: { fullName }
+      });
+    }
+
+    // Upsert Profile
+    return (this.prisma as any).employeeProfile.upsert({
+      where: { userId: id },
+      update: {
+        department: profileData.department,
+        position: profileData.position,
+        baseSalary: profileData.baseSalary ? parseFloat(profileData.baseSalary) : undefined,
+        bankAccount: profileData.bankAccount,
+        taxCode: profileData.taxCode,
+        address: profileData.address,
+        notes: profileData.notes
+      },
+      create: {
+        userId: id,
+        employeeCode: profileData.employeeCode || `EMP-${Date.now()}`,
+        department: profileData.department || '',
+        position: profileData.position || '',
+        baseSalary: profileData.baseSalary ? parseFloat(profileData.baseSalary) : 0,
+        joinDate: new Date(),
+        bankAccount: profileData.bankAccount,
+        taxCode: profileData.taxCode,
+        address: profileData.address,
+        notes: profileData.notes
+      }
+    });
+  }
 }
