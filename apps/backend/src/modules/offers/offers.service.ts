@@ -9,8 +9,11 @@ export class OffersService {
     return this.prisma.offer.create({ data });
   }
 
-  findOne(applicationId: string) {
-    return this.prisma.offer.findUnique({ where: { applicationId } });
+  async findOne(applicationId: string) {
+    return this.prisma.offer.findUnique({ 
+      where: { applicationId },
+      include: { application: { include: { candidate: true } } }
+    });
   }
 
   updateStatus(applicationId: string, status: 'PENDING' | 'ACCEPTED' | 'REJECTED') {

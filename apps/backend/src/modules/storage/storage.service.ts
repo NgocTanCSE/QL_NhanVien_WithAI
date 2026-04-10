@@ -120,19 +120,107 @@ export class StorageService implements OnModuleInit {
     return url;
   }
 
+  /**
+   * Tải tệp từ URL về Buffer (Hỗ trợ cả HTTP và HTTPS)
+   */
+  async downloadURLToBuffer(url: string): Promise<Buffer> {
+    const protocol = url.startsWith('https') ? https : http;
+    return new Promise((resolve, reject) => {
+      protocol.get(url, (res) => {
+        if (res.statusCode === 301 || res.statusCode === 302) {
+          const redirectUrl = res.headers.location;
+          if (redirectUrl) return this.downloadURLToBuffer(redirectUrl).then(resolve).catch(reject);
+        }
+        if (res.statusCode !== 200) {
+          return reject(new Error(`Tải xuống thất bại với code: ${res.statusCode}`));
+        }
+        const chunks: any[] = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => resolve(Buffer.concat(chunks)));
+        res.on('error', (err) => reject(err));
+      }).on('error', (err) => reject(err));
+    });
+  }
+
   /** Lấy URL tải xuống (Ép trình duyệt tải về thay vì mở xem) */
   getDownloadUrl(filename: string): string {
     return this.getPublicUrl(filename);
   }
 
   /**
-   * Đồng bộ hệ thống (Sạch)
+   * "SIÊU ĐỒNG BỘ": Quét mọi tệp đang ở Đám mây và kéo về lưu trữ nội bộ Database
    */
   async syncAllFiles() {
-    this.logger.log('🚀 Tiến trình kiểm tra hệ thống lưu trữ hoàn tất (Chế độ Supabase-only).');
+    this.logger.log('🚀 BẮT ĐẦU SIÊU ĐỒNG BỘ: Đang kéo toàn bộ tệp từ Cloud về Database...');
+    
+    let candidatesMigrated = 0;
+    let offersMigrated = 0;
+    let errors = 0;
+
+    // 1. Đồng bộ CV Ứng viên
+    const candidates = await (this.prisma as any).candidate.findMany({
+      where: {
+        AND: [
+          { cvUrl: { not: null } },
+          { cvUrl: { not: { startsWith: 'database://' } } },
+          { cvBinary: null }
+        ]
+      }
+    });
+
+    for (const cand of candidates) {
+      try {
+        this.logger.debug(`🔄 Đang kéo CV cho: ${cand.fullName}...`);
+        const buffer = await this.downloadURLToBuffer(cand.cvUrl);
+        await (this.prisma as any).candidate.update({
+          where: { id: cand.id },
+          data: {
+            cvBinary: buffer,
+            cvUrl: `database://${cand.fullName.replace(/\s+/g, '_')}_CV.pdf`
+          }
+        });
+        candidatesMigrated++;
+      } catch (err) {
+        this.logger.error(`❌ Lỗi đồng bộ CV cho candidate ${cand.id}: ${err.message}`);
+        errors++;
+      }
+    }
+
+    // 2. Đồng bộ Thư mời việc (Offer)
+    const offers = await (this.prisma as any).offer.findMany({
+      where: {
+        AND: [
+          { offerFileUrl: { not: null } },
+          { offerFileBinary: null }
+        ]
+      }
+    });
+
+    for (const offer of offers) {
+      try {
+        this.logger.debug(`🔄 Đang kéo Offer tệp cho ID: ${offer.id}...`);
+        const buffer = await this.downloadURLToBuffer(offer.offerFileUrl);
+        await (this.prisma as any).offer.update({
+          where: { id: offer.id },
+          data: {
+            offerFileBinary: buffer,
+            offerFileUrl: `database://Offer_${offer.id}.pdf`
+          }
+        });
+        offersMigrated++;
+      } catch (err) {
+        this.logger.error(`❌ Lỗi đồng bộ Offer ${offer.id}: ${err.message}`);
+        errors++;
+      }
+    }
+
+    this.logger.log(`🏁 HOÀN TẤT SIÊU ĐỒNG BỘ: Đã cứu ${candidatesMigrated} CVs và ${offersMigrated} Offers về Database.`);
     
     return {
-      message: 'Hệ thống đang hoạt động ổn định trên Supabase.'
+      candidatesMigrated,
+      offersMigrated,
+      errors,
+      message: `Hệ thống đã kéo thành công ${candidatesMigrated + offersMigrated} tệp tin về lưu trữ nội bộ an toàn.`
     };
   }
 
