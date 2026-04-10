@@ -98,7 +98,7 @@ export default function CandidateDetailPage() {
            <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-4 pt-16">
               {application.candidate?.cvUrl ? (
                 <iframe
-                  src={`${application.candidate.cvUrl}#view=FitH`}
+                  src={`https://docs.google.com/viewer?url=${encodeURIComponent(application.candidate.cvUrl)}&embedded=true`}
                   className="w-full h-full rounded-[32px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl bg-white dark:bg-[#282828]"
                   title="CV Preview"
                 />

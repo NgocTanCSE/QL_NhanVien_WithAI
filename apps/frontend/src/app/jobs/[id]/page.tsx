@@ -43,23 +43,76 @@ export default function JobDetailPage() {
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
+  
+  // Email Verification States
+  const [isVerified, setIsVerified] = useState(false);
+  const [isSendingVerification, setIsSendingVerification] = useState(false);
+  const [isPolling, setIsPolling] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('ats_user');
     if (storedUser) {
       const parsedUser = JSON.parse(storedUser);
       setUser(parsedUser);
-      // Pre-fill form if user is logged in
       setFormData({
         fullName: parsedUser.fullName || '',
         email: parsedUser.email || '',
         phone: parsedUser.phone || ''
       });
+      // Nếu là user đăng nhập, mặc định là đã xác thực email
+      setIsVerified(true);
     }
   }, []);
 
+  // Polling check status
+  useEffect(() => {
+    let interval: any;
+    if (isPolling && formData.email) {
+      interval = setInterval(async () => {
+        try {
+          const res = await api.get(`/candidates/check-status?email=${formData.email}`);
+          if (res.data.isVerified) {
+            setIsVerified(true);
+            setIsPolling(false);
+            toast.success('Xác thực email thành công!', { description: 'Bây giờ bạn có thể nộp đơn.' });
+          }
+        } catch (e) {
+          console.error('Polling error:', e);
+        }
+      }, 3000); // Check mỗi 3s
+    }
+    return () => clearInterval(interval);
+  }, [isPolling, formData.email]);
+
   const handleOpenDialog = (isOpen: boolean) => {
     setOpen(isOpen);
+    if (!isOpen) {
+      setIsPolling(false);
+    }
+  };
+
+  const handleSendVerification = async () => {
+    if (!formData.email || !formData.email.includes('@')) {
+      toast.error('Vui lòng nhập email hợp lệ');
+      return;
+    }
+
+    setIsSendingVerification(true);
+    try {
+      await api.post('/candidates/send-verification', { 
+        email: formData.email,
+        fullName: formData.fullName 
+      });
+      setIsPolling(true);
+      toast.info('Link xác thực đã được gửi!', { 
+        description: 'Vui lòng kiểm tra hộp thư và nhấn vào link để tiếp tục.',
+        duration: 10000 
+      });
+    } catch (err: any) {
+      toast.error('Lỗi khi gửi mail', { description: err.response?.data?.message });
+    } finally {
+      setIsSendingVerification(false);
+    }
   };
 
   const { data: job, isLoading } = useQuery<JobDto>({
@@ -73,6 +126,11 @@ export default function JobDetailPage() {
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!isVerified) {
+      toast.error('Email chưa được xác thực', { description: 'Vui lòng nhấn nút Xác thực email trước.' });
+      return;
+    }
     
     // 1. Validate Name (No numbers or special characters)
     const nameRegex = /^[a-zA-ZÀ-ỹ\s]+$/;
@@ -205,7 +263,43 @@ export default function JobDetailPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-muted-foreground">Email</Label>
-                  <Input id="email" type="email" required className="glass border-primary/20 h-12" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="nguyenvana@gmail.com" />
+                  <div className="flex gap-2">
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      required 
+                      disabled={isVerified}
+                      className={cn("glass border-primary/20 h-12 flex-1", isVerified && "bg-green-500/5 border-green-500/30 text-green-600 dark:text-green-400")} 
+                      value={formData.email} 
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })} 
+                      placeholder="nguyenvana@gmail.com" 
+                    />
+                    <Button 
+                      type="button"
+                      variant="outline"
+                      disabled={isVerified || isSendingVerification || !formData.email}
+                      onClick={handleSendVerification}
+                      className={cn(
+                        "h-12 px-4 rounded-xl border-primary/20 font-bold text-[10px] uppercase tracking-widest transition-all shrink-0",
+                        isVerified ? "bg-green-500 text-white border-none cursor-default hover:bg-green-500" : "hover:bg-primary/5 hover:border-primary/40"
+                      )}
+                    >
+                      {isSendingVerification ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                      {isVerified ? (
+                        <span className="flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Đã xác thực</span>
+                      ) : isPolling ? (
+                        "Đã gửi mail..."
+                      ) : (
+                        "Xác thực"
+                      )}
+                    </Button>
+                  </div>
+                  {isPolling && !isVerified && (
+                    <p className="text-[10px] text-muted-foreground animate-pulse flex items-center gap-1.5 mt-1 ml-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping" />
+                      Hệ thống đang chờ bạn nhấn vào link trong email...
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="phone" className="text-muted-foreground">Số điện thoại</Label>
@@ -267,9 +361,16 @@ export default function JobDetailPage() {
                     />
                   </div>
                 </div>
-                <Button type="submit" disabled={isApplying} className="w-full rounded-full h-12 mt-4 bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg text-white font-bold uppercase tracking-widest text-xs">
+                <Button 
+                  type="submit" 
+                  disabled={isApplying || !isVerified} 
+                  className={cn(
+                    "w-full rounded-full h-12 mt-4 bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg text-white font-bold uppercase tracking-widest text-xs transition-all",
+                    !isVerified && "opacity-50 cursor-not-allowed grayscale"
+                  )}
+                >
                   {isApplying ? <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" /> : null}
-                  Nộp Đơn Ứng Tuyển
+                  {!isVerified ? "Vui lòng xác thực email để nộp đơn" : "Nộp Đơn Ứng Tuyển"}
                 </Button>
               </form>
             </DialogContent>

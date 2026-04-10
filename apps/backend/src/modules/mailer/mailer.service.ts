@@ -158,6 +158,33 @@ export class MailerService {
     });
   }
 
+  /** Email xác thực ứng viên */
+  async sendCandidateVerificationEmail(to: string, candidateName: string, verificationLink: string) {
+    await this.sendMail({
+      to,
+      subject: `[ATS] Xác thực Email của bạn`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 32px; background: #ffffff; border: 1px solid #eee; border-radius: 16px;">
+          <div style="text-align: center; margin-bottom: 32px;">
+             <h1 style="color: #1a1acb; margin: 0; font-size: 24px;">Xác thực hồ sơ ứng tuyển</h1>
+          </div>
+          <p style="font-size: 16px; color: #333;">Xin chào <strong>${candidateName || 'bạn'}</strong>,</p>
+          <p style="font-size: 16px; color: #333; line-height: 1.6;">
+            Cảm ơn bạn đã quan tâm đến cơ hội nghề nghiệp tại công ty chúng tôi. Để tiếp tục quá trình nộp đơn, vui lòng nhấn vào nút bên dưới để xác thực địa chỉ email của bạn:
+          </p>
+          <div style="text-align: center; margin: 40px 0;">
+            <a href="${verificationLink}" style="background-color: #1a1acb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Xác thực Email ngay</a>
+          </div>
+          <p style="font-size: 14px; color: #666; line-height: 1.6;">
+            Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này. Liên kết này sẽ hết hạn trong vòng 30 phút.
+          </p>
+          <hr style="border: 0; border-top: 1px solid #eee; margin: 32px 0;" />
+          <p style="color: #999; font-size: 12px; text-align: center;">Đây là email tự động từ hệ thống Visionary ATS. Vui lòng không trả lời email này.</p>
+        </div>
+      `,
+    });
+  }
+
   /** Email mời phỏng vấn */
   async sendInterviewInviteEmail(
     to: string,

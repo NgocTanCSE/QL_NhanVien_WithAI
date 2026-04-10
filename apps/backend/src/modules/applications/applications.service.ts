@@ -154,6 +154,11 @@ export class ApplicationsService {
       where: { email: data.email },
     });
 
+    // RÀNG BUỘC XÁC THỰC EMAIL
+    if (!candidate || !candidate.isEmailVerified) {
+       throw new BadRequestException('Email của bạn chưa được xác thực. Vui lòng xác thực email trước khi nộp đơn.');
+    }
+
     if (candidate) {
       candidate = await (this.prisma as any).candidate.update({
         where: { id: candidate.id },

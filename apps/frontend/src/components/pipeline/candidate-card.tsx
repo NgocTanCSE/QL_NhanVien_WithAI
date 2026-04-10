@@ -20,7 +20,8 @@ import {
   DialogContent,
   DialogTrigger,
   DialogHeader,
-  DialogTitle
+  DialogTitle,
+  DialogDescription
 } from "@/components/ui/dialog";
 
 interface CandidateCardProps {
@@ -75,20 +76,26 @@ export function CandidateCard({
   
   const getOptimizedCvUrl = (url?: string) => {
     if (!url) return '';
-    const API_URL = getApiUrl();
-    let finalUrl = url.startsWith('http') ? url : `${API_URL}/uploads/${url}`;
     
-    if (finalUrl.includes('cloudinary.com')) {
-      // Remove attachment flag if present to allow inline preview
-      finalUrl = finalUrl.replace('/fl_attachment', '');
-      // Ensure https
-      finalUrl = finalUrl.replace('http://', 'https://');
+    // Nếu là URL tuyệt đối (Cloudinary, S3...)
+    if (url.startsWith('http')) {
+      // Đảm bảo dùng https cho Cloudinary
+      if (url.includes('cloudinary.com')) {
+         return url.replace('http://', 'https://');
+      }
+      return url;
     }
-    return finalUrl;
+
+    // Nếu là URL tương đối (LocalStorage/Backend uploads)
+    const API_URL = getApiUrl();
+    // Đảm bảo không bị lặp lại origin nếu API_URL đã là origin của frontend
+    return `${API_URL}/uploads/${url}`;
   };
 
-  const API_URL = getApiUrl();
   const cvUrl = getOptimizedCvUrl(propCvUrl);
+  const googleDocsViewerUrl = cvUrl 
+    ? `https://docs.google.com/viewer?url=${encodeURIComponent(cvUrl)}&embedded=true` 
+    : '';
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
@@ -145,6 +152,7 @@ export function CandidateCard({
         <DialogContent className="max-w-[95vw] w-[1400px] h-[90vh] p-0 overflow-hidden bg-white dark:bg-[#121212] border-none rounded-[40px] shadow-2xl">
           <DialogHeader className="sr-only">
             <DialogTitle>Chi tiết ứng viên: {name}</DialogTitle>
+            <DialogDescription>Xem thông tin và tóm tắt CV của ứng viên</DialogDescription>
           </DialogHeader>
           <div className="flex h-full w-full overflow-hidden">
             {/* Split View Left: Content */}
@@ -189,7 +197,7 @@ export function CandidateCard({
                 <div className="w-full h-full bg-white dark:bg-[#1A1A1A] rounded-[40px] overflow-hidden shadow-2xl border border-[#1C1C1C]/5 relative flex items-center justify-center">
                   {cvUrl ? (
                     <iframe 
-                      src={`${cvUrl}#toolbar=0&navpanes=0&scrollbar=1`}
+                      src={googleDocsViewerUrl}
                       className="w-full h-full border-none z-10"
                       title="PDF Preview"
                       key={cvUrl} // Force re-render on URL change
