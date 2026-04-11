@@ -216,7 +216,7 @@ export class AiService {
       });
 
       const options = {
-        hostname: 'api-inference.huggingface.co',
+        hostname: 'router.huggingface.co',
         port: 447, // HF Inference API typically uses standard 443 but I'll use simple https.request default
         path: `/models/${hfModel}`,
         method: 'POST',
