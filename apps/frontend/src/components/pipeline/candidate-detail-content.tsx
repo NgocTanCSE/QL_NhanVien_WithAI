@@ -219,8 +219,24 @@ export function CandidateDetailContent({
                 {/* AI Highlight Banner */}
                 <div className="p-8 bg-gradient-to-br from-indigo-500/10 to-blue-500/10 dark:from-indigo-500/20 dark:to-blue-500/20 rounded-[32px] border border-indigo-500/10 relative overflow-hidden group">
                   <div className="flex flex-col gap-6 relative z-10">
-                    <div className="w-14 h-14 rounded-[20px] bg-indigo-500 flex items-center justify-center shrink-0 shadow-xl shadow-indigo-500/30">
-                      <Sparkles className="w-7 h-7 text-white" />
+                    <div className="flex items-center justify-between">
+                      <div className="w-14 h-14 rounded-[20px] bg-indigo-500 flex items-center justify-center shrink-0 shadow-xl shadow-indigo-500/30">
+                        <Sparkles className="w-7 h-7 text-white" />
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => aiSummaryMutation.mutate()}
+                        disabled={aiSummaryMutation.isPending}
+                        className="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/40 text-indigo-900 dark:text-white transition-all overflow-hidden"
+                        title="Phân tích lại bằng AI"
+                      >
+                        {aiSummaryMutation.isPending ? (
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                        ) : (
+                          <Activity className="w-5 h-5" />
+                        )}
+                      </Button>
                     </div>
                     <div>
                       <h3 className="font-black text-2xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">Match: {score}%</h3>
@@ -313,8 +329,20 @@ export function CandidateDetailContent({
               </div>
             ) : (
               <div className="space-y-6">
-                <div className="p-8 bg-indigo-500/5 rounded-[32px] border border-indigo-500/10">
-                  <h4 className="text-[9px] font-black text-indigo-500 uppercase tracking-[0.4em] mb-4">AI Vision Summary</h4>
+                 <div className="p-8 bg-indigo-500/5 rounded-[32px] border border-indigo-500/10 relative">
+                   <div className="flex items-center justify-between mb-4">
+                     <h4 className="text-[9px] font-black text-indigo-500 uppercase tracking-[0.4em]">AI Vision Summary</h4>
+                     <Button
+                       variant="outline"
+                       size="sm"
+                       onClick={() => aiSummaryMutation.mutate()}
+                       disabled={aiSummaryMutation.isPending}
+                       className="h-8 px-4 rounded-lg border-indigo-500/20 bg-indigo-500/5 text-[8px] font-black uppercase tracking-widest gap-2 hover:bg-indigo-500/10 transition-all"
+                     >
+                       {aiSummaryMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3 fill-current" />}
+                       Cập nhật bằng AI
+                     </Button>
+                   </div>
                   <p className="text-base text-[#1C1C1C]/80 dark:text-white leading-relaxed font-bold italic font-outfit">
                     {localAiData.summary}
                   </p>
