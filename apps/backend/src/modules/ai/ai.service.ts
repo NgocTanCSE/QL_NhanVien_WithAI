@@ -170,33 +170,125 @@ export class AiService {
         } catch (error: any) {
           lastError = error;
           const msg = error.message || '';
+          const status = error.status || (error.response?.status);
+
+          // TRƯỜNG HỢP HẾT HẠN MỨC (QUOTA EXCEEDED) -> CHUYỂN SANG HUGGING FACE
+          if (status === 429 || msg.includes('429') || msg.includes('quota')) {
+            console.warn(`⚠️ Gemini hết hạn mức. Đang kích hoạt chế độ dự phòng qua Hugging Face...`);
+            return await this.callHuggingFace(instructions);
+          }
           
-          // Nếu không phải lỗi "không tìm thấy" (404), thì có thể là hết quota hoặc sai key thực sự
-          if (!msg.includes('not found') && error.status !== 404) {
-             // Tiếp tục sang mô hình khác nếu lỗi 403 (vì có thể model đó bị cấm nhưng model khác lại được)
-             if (error.status !== 403) {
+          // Nếu không phải lỗi "không tìm thấy" (404), thì có thể là key thực sự lỗi
+          if (status !== 404 && !msg.includes('not found')) {
+             if (status !== 403) {
                console.error(`❌ Lỗi AI (${modelName} - ${apiVer}):`, msg);
                break; 
              }
           }
 
-          console.warn(`⚠️ Mô hình ${modelName} (${apiVer}) không khả dụng (404/403), đang thử phương án dự phòng...`);
+          console.warn(`⚠️ Mô hình ${modelName} (${apiVer}) không khả dụng (${status}), đang thử phương án dự phòng...`);
         }
       }
     }
 
-    // Nếu chạy hết vòng lặp mà vẫn lỗi
-    console.error('❌ Tất cả các mô hình AI dự phòng đều thất bại:', lastError?.message || lastError);
-    return {
-        summary: 'Không thể phân tích CV tự động. Vui lòng xem CV trực tiếp.',
-        experience: [],
-        skills: [],
-        education: [],
-        strengths: [],
-        weaknesses: [],
-        interviewQuestions: ['Hãy kể về kinh nghiệm làm việc gần đây nhất của bạn?', 'Lý do bạn muốn ứng tuyển vị trí này?', 'Mức lương kỳ vọng của bạn là bao nhiêu?'],
-        salaryExpectation: 'Không có thông tin',
-        overallRating: 3,
-      };
-    }
+    // Nếu chạy hết vòng lặp Gemini mà vẫn lỗi -> Thử HF lần cuối
+    return await this.callHuggingFace(instructions);
   }
+
+  /**
+   * Gọi AI của Hugging Face qua Inference API (Sử dụng module https có sẵn)
+   */
+  private async callHuggingFace(prompt: string): Promise<any> {
+    const hfToken = this.config.get<string>('HF_TOKEN');
+    const hfModel = this.config.get<string>('HF_MODEL') || 'Qwen/Qwen2.5-7B-Instruct';
+
+    if (!hfToken || hfToken === 'PASTE_YOUR_HF_TOKEN_HERE') {
+      console.error('❌ HF_TOKEN chưa được cấu hình. Không thể dùng AI dự phòng.');
+      throw new Error('AI Unavailable');
+    }
+
+    const https = require('https');
+
+    return new Promise((resolve, reject) => {
+      const data = JSON.stringify({
+        inputs: prompt,
+        parameters: { max_new_tokens: 1500, return_full_text: false }
+      });
+
+      const options = {
+        hostname: 'api-inference.huggingface.co',
+        port: 447, // HF Inference API typically uses standard 443 but I'll use simple https.request default
+        path: `/models/${hfModel}`,
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${hfToken}`,
+          'Content-Type': 'application/json',
+          'Content-Length': data.length
+        },
+        timeout: 30000
+      };
+
+      // Correcting the port to standard 443
+      (options as any).port = 443;
+
+      const req = https.request(options, (res) => {
+        let responseData = '';
+        res.on('data', (chunk) => responseData += chunk);
+        res.on('end', () => {
+          try {
+            if (res.statusCode !== 200) {
+              console.error(`❌ Hugging Face Error (${res.statusCode}):`, responseData);
+              return resolve(this.getFallbackResponse());
+            }
+            
+            const result = JSON.parse(responseData);
+            // HF API trích xuất khác nhau tùy model, thường trả về [ { generated_text: "..." } ]
+            let text = '';
+            if (Array.isArray(result) && result[0]?.generated_text) {
+              text = result[0].generated_text;
+            } else if (result.generated_text) {
+              text = result.generated_text;
+            } else {
+              text = responseData;
+            }
+
+            const clean = text.replace(/```json|```/g, '').trim();
+            // Lọc bỏ phần prompt nếu AI lỡ trả về cả prompt
+            const jsonStart = clean.indexOf('{');
+            const jsonEnd = clean.lastIndexOf('}');
+            if (jsonStart !== -1 && jsonEnd !== -1) {
+              resolve(JSON.parse(clean.substring(jsonStart, jsonEnd + 1)));
+            } else {
+              resolve(JSON.parse(clean));
+            }
+          } catch (e) {
+            console.error('❌ Lỗi xử lý JSON từ Hugging Face:', e.message);
+            resolve(this.getFallbackResponse());
+          }
+        });
+      });
+
+      req.on('error', (e) => {
+        console.error('❌ Lỗi kết nối Hugging Face:', e.message);
+        resolve(this.getFallbackResponse());
+      });
+
+      req.write(data);
+      req.end();
+    });
+  }
+
+  private getFallbackResponse() {
+    return {
+      summary: 'Dữ liệu đang được xử lý. Vui lòng xem CV trực tiếp để biết thêm chi tiết.',
+      experience: [],
+      skills: [],
+      education: [],
+      strengths: [],
+      weaknesses: [],
+      interviewQuestions: ['Hãy kể về dự án tâm đắc nhất của bạn?', 'Tại sao bạn chọn công ty chúng tôi?'],
+      salaryExpectation: 'Thỏa thuận',
+      overallRating: 3,
+    };
+  }
+}

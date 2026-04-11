@@ -72,6 +72,24 @@ export class StorageService implements OnModuleInit {
   }
 
   /**
+   * Chuẩn hóa tên file: Xóa dấu tiếng Việt, khoảng trắng và ký tự đặc biệt
+   * để tránh lỗi 'fetch failed' trên Cloud do URL không hợp lệ.
+   */
+  private sanitizeFilename(filename: string): string {
+    const ext = extname(filename);
+    const baseName = filename.substring(0, filename.length - ext.length);
+    
+    const sanitized = baseName
+      .normalize('NFD') // Tách dấu
+      .replace(/[\u0300-\u036f]/g, '') // Xóa dấu
+      .replace(/[đĐ]/g, 'd')
+      .replace(/[^a-zA-Z0-9]/g, '_') // Thay ký tự lạ bằng _
+      .replace(/_+/g, '_'); // Tránh nhiều dấu __ liên tiếp
+      
+    return `${sanitized}${ext || '.pdf'}`;
+  }
+
+  /**
    * Upload file từ ổ cứng (Dành cho bản nộp CV công khai)
    */
   async uploadDiskFile(
@@ -79,50 +97,60 @@ export class StorageService implements OnModuleInit {
     originalName: string,
     mimeType: string,
   ): Promise<string> {
+    const safeName = this.sanitizeFilename(originalName);
     try {
       if (this.supabase) {
-        this.logger.log(`☁️ Đang tải CV lên Cloud (Supabase) để tối ưu tốc độ: ${originalName}`);
+        this.logger.log(`☁️ Đang tải CV lên Cloud (Supabase): ${safeName}`);
         const buffer = fs.readFileSync(filePath);
-        return await this.uploadBufferToSupabase(buffer, originalName, mimeType);
+        return await this.uploadBufferToSupabase(buffer, safeName, mimeType);
       }
     } catch (err) {
-      this.logger.error(`❌ Lỗi tải lên Cloud, đang hạ cấp xuống lưu Database nội bộ: ${err.message}`);
+      this.logger.error(`❌ Lỗi tải lên Cloud [${safeName}]: ${err.message}`, err.stack);
     }
 
     // FALLBACK: LƯU VÀO DATABASE NẾU CLOUD LỖI
-    this.logger.warn(`💾 Đang lưu CV vào Database (Fallback): ${originalName}`);
-    return `database://${originalName}`;
+    this.logger.warn(`💾 Đang lưu CV vào Database (Fallback): ${safeName}`);
+    return `database://${safeName}`;
   }
 
   /**
    * Upload từ Buffer
    */
   async uploadBuffer(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
+    const safeName = this.sanitizeFilename(originalName);
     try {
       if (this.supabase) {
-        this.logger.log(`☁️ Đang tải CV (Buffer) lên Cloud: ${originalName}`);
-        return await this.uploadBufferToSupabase(buffer, originalName, mimeType);
+        this.logger.log(`☁️ Đang tải CV (Buffer) lên Cloud: ${safeName}`);
+        return await this.uploadBufferToSupabase(buffer, safeName, mimeType);
       }
     } catch (err) {
-      this.logger.error(`❌ Lỗi tải lên Cloud (Buffer): ${err.message}`);
+      this.logger.error(`❌ Lỗi tải lên Cloud (Buffer) [${safeName}]: ${err.message}`);
     }
     
-    this.logger.warn(`💾 Đang nạp CV (Buffer) vào Database (Fallback): ${originalName}`);
-    return `database://${originalName}`;
+    this.logger.warn(`💾 Đang nạp CV (Buffer) vào Database (Fallback): ${safeName}`);
+    return `database://${safeName}`;
   }
 
   private async uploadBufferToSupabase(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
     if (!this.supabase) throw new Error('Cấu hình lưu trữ không khả dụng (Supabase missing)');
     
     const ext = extname(originalName) || '.pdf';
-    const filename = `cv_${Date.now()}_${randomUUID().slice(0, 8)}${ext}`;
+    // Đảm bảo tên file trên cloud cũng "sạch"
+    const filename = `cv_${Date.now()}_${randomUUID().slice(0, 4)}_${this.sanitizeFilename(originalName)}`;
 
     return await this.withRetry(async () => {
       const { error } = await (this.supabase as any).storage
         .from(this.bucketName)
-        .upload(filename, buffer, { contentType: mimeType, upsert: false });
+        .upload(filename, buffer, { 
+          contentType: mimeType, 
+          upsert: false,
+          cacheControl: '3600'
+        });
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        this.logger.error(`[Supabase Error] ${error.message}`, error);
+        throw new Error(error.message);
+      }
       return `${this.publicUrl}/${filename}`;
     });
   }
@@ -133,11 +161,12 @@ export class StorageService implements OnModuleInit {
     
     let url = filename;
     if (!url.startsWith('http')) {
+      // Nếu là path database://, trả về nguyên bản để controller xử lý stream
+      if (url.startsWith('database://')) return url;
+      
       url = this.publicUrl ? `${this.publicUrl}/${filename}` : filename;
     }
 
-    // NGỪNG VIỆC SỬA LỖI TRONG KHI CHẠY (ON-THE-FLY REPAIR) VÌ GÂY RA LỖI 401
-    // Việc sửa lỗi sẽ được thực hiện triệt để thông qua syncAllFiles (Migration)
     return url;
   }
 
