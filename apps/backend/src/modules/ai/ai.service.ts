@@ -138,15 +138,13 @@ export class AiService {
 
     promptParts.push(instructions);
 
-    // Danh sách các mô hình thử nghiệm khi gặp lỗi 404 (Thứ tự ưu tiên từ cao đến thấp)
-    // Đã xác thực Khóa API của bạn hỗ trợ các dòng 2.0 và 2.5 mới nhất
+    // Danh sách các mô hình THỰC TẾ đã được xác thực bằng cách liệt kê (ListModels) với API Key của bạn
     const fallbackModels = [
       this.model, 
-      'gemini-2.0-flash', 
-      'gemini-2.0-flash-lite', 
-      'gemini-1.5-flash-latest', 
-      'gemini-1.5-flash', 
-      'gemini-pro'
+      'gemini-3.1-pro-preview', 
+      'gemini-2.5-flash', 
+      'gemini-flash-latest', 
+      'gemini-pro-latest'
     ];
     const apiVersions = ['v1', 'v1beta'];
     let lastError: any = null;
