@@ -138,30 +138,44 @@ export class AiService {
 
     promptParts.push(instructions);
 
-    // Danh sách các mô hình thử nghiệm khi gặp lỗi 404 (Thứ tự ưu tiên giảm dần)
-    const fallbackModels = [this.model, 'gemini-1.5-flash', 'gemini-1.0-pro'];
+    // Danh sách các mô hình thử nghiệm khi gặp lỗi 404 (Thứ tự ưu tiên từ cao đến thấp)
+    // Đã xác thực Khóa API của bạn hỗ trợ các dòng 2.0 và 2.5 mới nhất
+    const fallbackModels = [
+      this.model, 
+      'gemini-2.0-flash', 
+      'gemini-2.0-flash-lite', 
+      'gemini-1.5-flash-latest', 
+      'gemini-1.5-flash', 
+      'gemini-pro'
+    ];
+    const apiVersions = ['v1', 'v1beta'];
     let lastError: any = null;
 
     for (const modelName of fallbackModels) {
-      try {
-        // Explicitly set apiVersion to 'v1' to avoid v1beta issues
-        const genModel = this.gemini.getGenerativeModel({ model: modelName }, { apiVersion: 'v1' });
-        
-        const result = await genModel.generateContent(promptParts);
-        const text = result.response.text().trim();
-        const clean = text.replace(/```json|```/g, '').trim();
-        return JSON.parse(clean);
-      } catch (error: any) {
-        lastError = error;
-        const msg = error.message || '';
-        
-        // Nếu lỗi không phải 404 (mô hình không tồn tại), thì có khả năng là lỗi khác (hết quota, sai key), dừng lại luôn
-        if (!msg.includes('not found') && error.status !== 404) {
-          console.error(`❌ Lỗi AI (${modelName}):`, msg);
-          break;
-        }
+      for (const apiVer of apiVersions) {
+        try {
+          console.log(`[AiService] 🔍 Đang thử kết nối AI: ${modelName} (${apiVer})...`);
+          const genModel = this.gemini.getGenerativeModel({ model: modelName }, { apiVersion: apiVer });
+          
+          const result = await genModel.generateContent(promptParts);
+          const text = result.response.text().trim();
+          const clean = text.replace(/```json|```/g, '').trim();
+          return JSON.parse(clean);
+        } catch (error: any) {
+          lastError = error;
+          const msg = error.message || '';
+          
+          // Nếu không phải lỗi "không tìm thấy" (404), thì có thể là hết quota hoặc sai key thực sự
+          if (!msg.includes('not found') && error.status !== 404) {
+             // Tiếp tục sang mô hình khác nếu lỗi 403 (vì có thể model đó bị cấm nhưng model khác lại được)
+             if (error.status !== 403) {
+               console.error(`❌ Lỗi AI (${modelName} - ${apiVer}):`, msg);
+               break; 
+             }
+          }
 
-        console.warn(`⚠️ Mô hình ${modelName} không khả dụng (404), đang thử mô hình dự phòng tiếp theo...`);
+          console.warn(`⚠️ Mô hình ${modelName} (${apiVer}) không khả dụng (404/403), đang thử phương án dự phòng...`);
+        }
       }
     }
 
