@@ -1,0 +1,29 @@
+,,,,,,
+Cột 1,Lỗi,Nâng cấp thêm,Miêu tả lỗi,,,
+1,Quản lý người dùng (admin),,"không thể dùng được vô hiệu hóa quyền, sửa quyền",,,https://visionary-nst4.onrender.com/jobs
+2,Việc làm (admin),,"Ko dùng được xem, xóa, sửa, bộ lọc, đăng tin mới",,,"Chào các đồng chí, hiện tại web đã được deploy. Các đồng chí có thể vào test hộ tôi các tính năng ở trong dự án"
+3,Việc làm (HR),,"ko bộ lọc, đăng tin mới",,,để tránh các sự cố không nên có trong tương lai. Cảm ơn các đồng chí.
+4,Ko thống nhất được giữa admin và HR,,HR đã tuyển nhưng admin thì vẫn còn đang tuyển,,,"role admin: admin@ats.com, pass: password123"
+5,pipeline của HR,,"Chưa được tối ưu về giao diện, các nút setting của từng sheet chưa được thực thi rõ ràng",,,"role hr: hr@ats.com, pass: password123"
+6,,Nhấn logo chuyển sang trang chủ,,,,
+7,,Bỏ chữ quay lại trang chủ ở giữa (nhìn nó không hợp ấy). Với lại ấn nút ATS premium bên góc trái là về trang chủ rồi,,,,
+,"Nhấn Privacy Policy, Terms of Service,  Cookies, Về chúng tôi vào trang chủ",,,,,
+8,"Sửa, xóa thông tin tuyển dụng",,Chức năng sửa và xóa tin tuyển dụng ko dùng đc (HR) ,,,
+,"Họ, tên đơn ứng tuyển chưa ràng buộc không được nhập số, ký tự đặc biệt",,,,,
+,Số điện thoại ứng tuyển chưa ràng buộc 10 hay 11 số,,,,,
+,,Admin Portal với HR nên đăng nhập chung luôn,,,,
+,Không xem được hồ sơ vị trí tuyển dụng,,,,,
+,,Tổng quan trong Admin,,,,
+,Chỗ người dùng không sửa quyền được,,,,,
+,Việc làm không đăng tin mới được,,,,,
+,,,,,,
+9,form ứng viên ,,Chưa validate dữ liệu   (Khi submit cần đóng form ),,,
+10,Chõ xem Cv(HR) ,,"CV ko tải đc,  ",,,
+11,Danh sách ứng hiện (hr) rất khó tìm kiếm a ảnh hưởng khá nhiều trải nghệm người dùng ,,,,,
+12,Lọc chỗ ứng viên(HR) ko sử dụng đc ,,"Cần lọc theo tên, trạng thái của hồ sơ",,,
+13,Chuyển trạng thái hồ sơ: Mới -> Phỏng vấn -> Offer -> Loại.,,Cần lm rõ phần chuyển đổi trạng thái này ,,,
+14,"Tạo lịch phỏng vấn (Ngày giờ, Người phỏng vấn, Hình thức Online/Offline).",,Chức năng này chx có,,,
+15,Nhập nhận xét dạng văn bản (Text note).,,Chưa có,,,
+16,Chức năng gửi email phần hồi,,Chưa có,,,
+17,Tổng kết xíu -----,,Chức năng chính của web(cốt lỗi chưa hoàn thành) nhưng mà nhiều cái ko cần thiết ( giao diện) lại rất nhiều ->>> rất rooid -> ko bt test thế nào luôn tại rối quá,,,
+18,,,,,,

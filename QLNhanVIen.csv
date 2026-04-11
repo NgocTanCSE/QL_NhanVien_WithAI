@@ -1,0 +1,48 @@
+﻿3. Hệ thống Quản lý Tuyển dụng & Ứng viên;;;
+STT;Hạng mục;Yêu cầu Cơ bản;Gợi ý Mở rộng & Nâng cao
+1;Quản lý Tin tuyển dụng (Job Posting);"• Tạo/Sửa/Xóa tin tuyển dụng (Tiêu đề, JD, Mức lương, Hạn nộp).
+• Có đường link public để gửi cho ứng viên.";"• Soạn thảo Rich Text: Có bôi đậm, gạch đầu dòng, chèn ảnh (như Word) cho JD đẹp mắt.
+• Sao chép tin: Nút ""Clone"" để tạo nhanh tin mới từ tin cũ.
+• Share Social: Nút chia sẻ lên Facebook/LinkedIn có ảnh thumbnail chuẩn SEO."
+2;Cổng ứng tuyển (Career Site);"• Form để ứng viên điền thông tin (Họ tên, SĐT, Email).
+• Upload file CV (PDF/Word).
+• Validate: Bắt buộc nhập đủ thông tin.";"• Parse CV (Trích xuất): Ứng viên upload file PDF, hệ thống tự đọc và điền hộ Email/SĐT vào ô nhập liệu (Dùng thư viện có sẵn).
+• Không cần đăng nhập: Cho phép nộp đơn vãng lai (Guest apply) để tăng tỷ lệ chuyển đổi."
+3;Quản lý Hồ sơ Ứng viên (Candidate Pool);"• Hiển thị danh sách người đã nộp.
+• Xem chi tiết hồ sơ, tải CV về máy.";"• Xem CV Online: Preview file PDF ngay trên trình duyệt (không cần tải về).
+• Phát hiện trùng lặp: Cảnh báo ""Ứng viên này đã từng nộp 3 tháng trước"" (Check trùng Email/SĐT).
+• Blacklist: Đánh dấu hồ sơ spam/thái độ xấu."
+4;Quy trình Tuyển dụng (Pipeline);"• Chuyển trạng thái hồ sơ: Mới -> Phỏng vấn -> Offer -> Loại.
+• Lọc ứng viên theo trạng thái.";"• Kanban Board: Giao diện kéo thả ứng viên từ cột này sang cột kia (như Trello).
+• Tự động hóa: Kéo sang cột ""Loại"" -> Tự động gửi email cảm ơn. Kéo sang ""Offer"" -> Tự động hiện form điền lương."
+5;Lịch Phỏng vấn (Interview);"• Tạo lịch phỏng vấn (Ngày giờ, Người phỏng vấn, Hình thức Online/Offline).
+• Ghi chú kết quả sau phỏng vấn.";"• Gửi giấy mời: Tự động gửi Email thư mời kèm link Google Meet/Zoom cho ứng viên.
+• Đồng bộ lịch: Gửi file .ics để thêm lịch vào Google Calendar/Outlook của người phỏng vấn."
+6;Đánh giá & Chấm điểm (Scorecard);"• Nhập nhận xét dạng văn bản (Text note).
+• Kết luận: Đạt / Không đạt.";"• Phiếu đánh giá chi tiết: Chấm điểm theo tiêu chí (Kỹ năng: 4/5, Thái độ: 5/5, Tiếng Anh: 3/5).
+• Tính điểm trung bình: Cộng điểm từ nhiều người phỏng vấn để ra kết quả khách quan."
+7;Gửi Offer (Mời nhận việc);"• Soạn nội dung thư mời nhận việc.
+• Gửi email thủ công.";"• Template động: Chọn mẫu ""Offer nhân viên chính thức"", hệ thống tự điền Tên, Lương vào chỗ trống.
+• Xuất PDF: Tạo file PDF Offer Letter chuyên nghiệp, có chữ ký số (giả lập)."
+8;Email tự động (Auto-Email);• Không yêu cầu (Gửi tay cũng được).;"• Auto-Reply: Ứng viên nộp đơn xong nhận ngay mail ""Chúng tôi đã nhận được hồ sơ"".
+• Thư từ chối khéo: Gửi email cảm ơn những người không đạt (tránh im lặng
+• ghosting)."
+9;Bảo mật & Phân quyền;• Đăng nhập admin mới xem được hồ sơ.;• Che lương (Privacy): Người phỏng vấn chuyên môn (PM/Leader) chỉ thấy kinh nghiệm, KHÔNG thấy mức lương mong muốn/lương cũ của ứng viên (chỉ HR/Giám đốc thấy).
+10;Báo cáo Tuyển dụng;• Đếm số lượng hồ sơ nộp vào từng vị trí.;"• Phễu tuyển dụng (Funnel): Biểu đồ hình phễu (100 người nộp -> 20 Phỏng vấn -> 5 Offer -> 1 Nhận việc).
+• Nguồn ứng viên: Thống kê xem ứng viên đến từ Facebook hay LinkedIn nhiều hơn."
+11;Hệ thống Bài Test & Đánh giá năng lực;Ứng viên có thể tự mình làm bài kiểm tra online. Admin có thể dựa trên điểm đánh giá mà hệ thống đã chấm và sàng lọc ứng viên;Ứng viên: 8 điểm. Admin có thể chắt lọc và đưa ra lời mời về phỏng vấn
+12;Cổng thông tin Ứng viên;Giúp ứng viên có thể kiểm tra tình trạng CV của bản thân;"Một trang đăng nhập riêng sau khi nộp đơn. Theo dõi trạng thái hồ sơ (Đang xem xét, Đang chờ phỏng vấn, Đã từ chối).
+
+Xác nhận lịch hẹn phỏng vấn (Bấm ""Đồng ý"" hoặc ""Đề xuất đổi lịch"" trực tiếp trên hệ thống).
+
+Cập nhật lại CV mới nhất nếu có thay đổi."
+13;Hệ thống Cộng tác & Thảo luận Nội bộ;Thảo luận giữa HR & các phòng ban chuyên môn. Mà không cần phải họp mặt trực tiếp hoặc là dùng phần mềm khác.;"Admin có thể tạo cuộc họp trên web và mời các phòng ban chuyên môn vào. 
+Bàn luận xem ứng viên ứng tuyển vị trí này như nào, đề xuất những ý kiến, thảo luận"
+14;Quản lý Tài năng Dự phòng;Những ứng viên tài năng dự bị;"Admin sẽ phân loại ứng viên tiềm năng suýt trúng tuyển hoặc có kỹ năng hiếm.Gợi ý tự động: Khi mở tin tuyển dụng mới, hệ thống tự quét trong kho dữ liệu cũ và gợi ý.
+Ứng viên: Nhận được thông báo quan tâm từ công ty sau một thời gian dài, tạo cảm giác được trân trọng."
+15;Hệ thống Đề xuất Thông minh;Thay vì HR phải đọc từng CV, AI sẽ làm trợ lý đọc hộ;"Quản lý Admin: * AI tự động quét JD và quét CV để chấm điểm Matching Score (Ví dụ: 85/100 điểm phù hợp).
+
+Giải quyết trùng lặp: Hệ thống nhận diện được ứng viên A (nộp qua LinkedIn) và ứng viên B (nộp qua Facebook) thực chất là một người dựa trên phân tích học sâu (Deep Learning) dù họ dùng 2 email khác nhau.
+
+Tự động gợi ý các ứng viên ""Best Match"" lên đầu danh sách để HR ưu tiên gọi điện trước."
+;;;

@@ -1,0 +1,59 @@
+1. Sơ đ ồ Kiến trúc H ệ thống (Professional Minimalist)  
+ 
+2. Gi ải thích Lu ồng D ữ liệu (Data Flow)  
+1. UX/UI (Tailwind + Shadcn):  Lớp hiển thị tĩnh. Đ ịnh hình giao di ện, bố cục, 
+màu s ắc và các component tương tác (Button, Modal, Form) mà ngư ời dùng 
+nhìn th ấy trên trình duy ệt. 
+2. FE (NextJS):  Lớp Client -side logic. Qu ản lý tr ạng thái giao di ện (State), b ắt 
+các s ự kiện của ngư ời dùng (Click, Submit form) và quy ết định khi nào c ần gọi 
+dữ liệu. 
+3. API (NextJS):  Lớp trung gian (BFF - Backend for Frontend). Nh ận request t ừ 
+FE (NextJS). T ại đây, nó có th ể xử lý Server -Side Rendering (SSR), che gi ấu 
+Token b ảo mật (HttpOnly Cookies), và đ ịnh tuy ến lại request trư ớc khi g ửi sâu 
+vào h ệ thống. 
+4. BE (NestJS):  Lớp Core Business Logic. Nh ận request đã đư ợc làm s ạch từ API 
+(NextJS). Ch ịu trách nhi ệm xác th ực (Authentication), phân quy ền 
+(Authorization), x ử lý các thu ật toán nghi ệp vụ phức tạp và đ ảm bảo tính toàn 
+vẹn của dữ liệu. 
+5. Database (PostgreSQL):  Lớp lưu tr ữ vật lý. Ch ỉ chấp nhận kết nối nội bộ từ 
+BE (NestJS). Th ực thi các câu l ệnh truy v ấn và tr ả kết quả ngược lại theo 
+chuỗi. 
+3. Đánh giá M ức độ Phức tạp 
+− Độ trễ mạng (Network Latency):  Request ph ải đi qua 2 ch ặng (FE -> API 
+NextJS -> BE NestJS) trư ớc khi t ới Database. N ếu không t ối ưu t ốt, thời gian 
+phản hồi (Response Time) s ẽ bị kéo dài.  
+− Bảo trì ki ểu dữ liệu (Type Duplication):  Vì cả API (NextJS) và BE (NestJS) 
+đều dùng TypeScript, vi ệc đồng bộ các Interface/DTO gi ữa 2 server này là b ắt 
+buộc. Nếu BE đ ổi cấu trúc tr ả về mà API không c ập nhật, hệ thống sẽ lỗi 
+Runtime.  
+− Môi trư ờng Windows 11:  Windows không h ỗ trợ native t ốt cho các ti ến trình 
+Node.js ch ạy ngầm liên t ục như Linux. Vi ệc quản lý port (NextJS ch ạy port 
+3000, NestJS ch ạy port 4000) và t ự động kh ởi động lại khi crash trên Windows 
+là một rủi ro l ớn. 
+4. Đề xuất Công ngh ệ Bổ trợ (Chuyên sâu & Th ực tế) 
+A. T ối ưu giao ti ếp FE (NextJS) < -> API (NextJS)  
+• Công c ụ: TanStack Query  (React Query).  
+• Lý do:  FE (NextJS) c ần một công c ụ mạnh để gọi API (NextJS). TanStack 
+Query t ự động xử lý Caching, Retry khi l ỗi mạng, và qu ản lý tr ạng thái 
+isLoading , isError  chuẩn xác, giúp gi ảm tải số lượng request th ừa lên server.  
+B. Đồng bộ mã ngu ồn API (NextJS) < -> BE (NestJS)  
+• Công c ụ: Turborepo  hoặc Nx (Monorepo Architecture).  
+• Lý do:  Đặt cả thư m ục NextJS và NestJS vào chung 1 Git Repository. T ạo một 
+package shared -types . Cả NextJS và NestJS đ ều import Type t ừ đây. Đ ảm bảo 
+tính nh ất quán 100% v ề dữ liệu giữa 2 server.  
+C. Giao ti ếp BE (NestJS) < -> Database (PostgreSQL)  
+• Công c ụ: Prisma ORM . 
+• Lý do:  Thay vì dùng TypeORM (m ặc định của NestJS) khá n ặng nề, Prisma 
+cung c ấp Type -safety tuy ệt đối từ Database lên th ẳng BE. T ốc độ setup và 
+migrate database trên Prisma nhanh hơn r ất nhiều, phù h ợp với tiến độ dự án. 
+D. Giải pháp Tri ển khai trên VPS Windows 11  
+• Công c ụ: Docker Desktop  (chạy qua WSL2) + Nginx  (Reverse Proxy).  
+• Lý do:  
+o Docker:  Đóng gói NextJS, NestJS và PostgreSQL thành 3 container 
+riêng bi ệt. Tránh hoàn toàn vi ệc cài Node.js hay Postgres tr ực tiếp lên 
+Windows gây rác máy và xung đ ột biến môi trư ờng. 
+o Nginx:  Cài 1 container Nginx đ ứng ngoài cùng h ứng Port 80/443. C ấu 
+hình: N ếu user g ọi /api/*  -> Nginx đ ẩy luồng về Container NestJS. N ếu 
+user g ọi / -> Nginx đ ẩy luồng về Container NextJS. Gi ải quy ết triệt để 
+lỗi CORS.  
+ 
