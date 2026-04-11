@@ -94,8 +94,8 @@ export default function CandidateDetailPage() {
 
         {/* CỘT PHẢI: XEM CV TRỰC TIẾP */}
         <div className="lg:col-span-6 xl:col-span-7 bg-white dark:bg-[#1C1C1C] rounded-[48px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl overflow-hidden flex flex-col relative group">
-           <div className="absolute top-6 left-6 z-20 px-4 py-2 bg-white/80 dark:bg-[#1C1C1C]/80 backdrop-blur-md rounded-xl border border-[#1C1C1C]/5 font-black text-[10px] uppercase tracking-widest shadow-sm">
-              Xem thử hồ sơ (CV Preview)
+           <div className="absolute top-6 left-6 z-20 px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-indigo-500/20 animate-pulse">
+              TRUNG TÂM PHÂN TÍCH HỒ SƠ CAO CẤP
            </div>
            <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-4 pt-16">
               {application.candidate?.cvUrl ? (
