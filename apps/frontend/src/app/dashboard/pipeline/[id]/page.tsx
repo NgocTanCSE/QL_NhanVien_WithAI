@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { CandidateDetailContent } from '@/components/pipeline/candidate-detail-content';
-import { PremiumPdfViewer } from '@/components/pipeline/premium-pdf-viewer';
+import { ModernPdfViewer } from '@/components/pipeline/modern-pdf-viewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
@@ -99,7 +99,7 @@ export default function CandidateDetailPage() {
            </div>
            <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-4 pt-16">
               {application.candidate?.cvUrl ? (
-                <PremiumPdfViewer 
+                <ModernPdfViewer 
                   url={application.candidate.cvUrl} 
                   title={`CV - ${application.candidate.fullName}`}
                 />
