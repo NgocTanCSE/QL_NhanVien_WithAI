@@ -29,29 +29,30 @@ export class StorageService implements OnModuleInit {
     const supabaseKey = (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY', '').trim()
       || this.config.get<string>('SUPABASE_ANON_KEY', '').trim());
     
-    // Đảm bảo lấy đúng tên bucket từ ENV (Người dùng dùng 'CVS' viết hoa trong ảnh)
-    this.bucketName = this.config.get<string>('SUPABASE_BUCKET') || 'CVS'; 
+    // Đảm bảo lấy đúng tên bucket từ ENV (Người dùng dùng 'CVS' viết hoa hoặc 'cvs' viết thường)
+    const rawBucket = this.config.get<string>('SUPABASE_BUCKET') || 'CVS';
+    this.bucketName = rawBucket; 
 
     if (supabaseUrl && supabaseKey) {
-      this.supabase = createClient(supabaseUrl, supabaseKey);
-      this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
-      this.logger.log(`✅ Storage: Supabase Cloud enabled [Bucket: ${this.bucketName}]`);
+      try {
+        this.supabase = createClient(supabaseUrl, supabaseKey, {
+          auth: { persistSession: false }
+        });
+        this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
+        this.logger.log(`✅ Storage: Supabase Cloud enabled -> ${supabaseUrl} [Bucket: ${this.bucketName}]`);
+      } catch (err) {
+        this.logger.error(`❌ Storage: Lỗi khởi tạo Supabase Client: ${err.message}`);
+      }
     }
 
     if (!this.supabase) {
-      this.logger.error('❌ Storage: No storage provider configured! (Supabase required)');
+      this.logger.warn('⚠️ Storage: Chế độ lữu trữ Cloud chưa được kích hoạt. Hệ thống sẽ dùng Database nội bộ.');
     }
   }
 
   async onModuleInit() {
-    // CHẠY NGẦM ĐỒNG BỘ: Đợi 15s sau khi server đã sẵn sàng hoàn toàn
-    // Việc này đảm bảo server khởi động nhanh nhưng dữ liệu vẫn được đồng bộ
-    setTimeout(() => {
-      this.logger.log('📡 [Background Sync] Đang bắt đầu kiểm tra đồng bộ dữ liệu Cloud -> Database...');
-      this.syncAllFiles().catch(err => {
-        this.logger.error('❌ Lỗi trong quá trình đồng bộ ngầm:', err.message);
-      });
-    }, 15000); 
+    // NGỪNG ĐỒNG BỘ TỰ ĐỘNG KHI KHỞI ĐỘNG (Để tránh lỗi fetch failed do nghẽn mạng)
+    this.logger.log('📡 [Storage] Hệ thống lưu trữ đã sẵn sàng.');
   }
 
   /**

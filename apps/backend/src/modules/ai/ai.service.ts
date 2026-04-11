@@ -14,15 +14,15 @@ export class AiService {
     }
     this.gemini = new GoogleGenerativeAI(apiKey ?? '');
     
-    // Cấu hình mô hình mặc định
-    const defaultModel = 'gemini-1.5-flash';
+    // Cấu hình mô hình mặc định: Sử dụng 2.0-flash-lite để tối ưu tốc độ và hạn mức (Quota)
+    const defaultModel = 'gemini-2.0-flash-lite';
     const configuredModel = this.config.get<string>('GEMINI_MODEL');
     
-    // Luôn ưu tiên dùng flash hoặc cấu hình của người dùng, ngoại trừ pro 1.5 đang bị lỗi 404
-    this.model = configuredModel && configuredModel !== 'gemini-1.5-pro' ? configuredModel : defaultModel;
+    // Luôn ưu tiên dùng flash-lite hoặc cấu hình của người dùng
+    this.model = configuredModel || defaultModel;
     
-    if (configuredModel === 'gemini-1.5-pro') {
-      console.warn('⚠️  Hệ thống đã tự động chuyển sang gemini-1.5-flash để đảm bảo tính ổn định.');
+    if (apiKey) {
+      console.log('✅ AI Service initialized with model:', this.model);
     }
   }
 
@@ -35,20 +35,25 @@ export class AiService {
     phone: string;
     skills: string[];
   }> {
-    const genModel = this.gemini.getGenerativeModel({ model: this.model });
-    const prompt = `
-      Bạn là trợ lý HR. Hãy đọc nội dung CV sau và trích xuất thông tin dưới dạng JSON thuần túy (không markdown).
-      Format trả về: { "fullName": "", "email": "", "phone": "", "skills": [] }
-      
-      Nội dung CV:
-      ---
-      ${cvText}
-      ---
-    `;
-    const result = await genModel.generateContent(prompt);
-    const text = result.response.text().trim();
-    const clean = text.replace(/```json|```/g, '').trim();
-    return JSON.parse(clean);
+    try {
+      const genModel = this.gemini.getGenerativeModel({ model: this.model });
+      const prompt = `
+        Bạn là trợ lý HR. Hãy đọc nội dung CV sau và trích xuất thông tin dưới dạng JSON thuần túy (không markdown).
+        Format trả về: { "fullName": "", "email": "", "phone": "", "skills": [] }
+        
+        Nội dung CV:
+        ---
+        ${cvText}
+        ---
+      `;
+      const result = await genModel.generateContent(prompt);
+      const text = result.response.text().trim();
+      const clean = text.replace(/```json|```/g, '').trim();
+      return JSON.parse(clean);
+    } catch (error) {
+      console.error('❌ Parse CV Error:', error);
+      return { fullName: 'Unknown', email: '', phone: '', skills: [] };
+    }
   }
 
   /**
@@ -60,22 +65,27 @@ export class AiService {
     strengths: string[];
     gaps: string[];
   }> {
-    const genModel = this.gemini.getGenerativeModel({ model: this.model });
-    const prompt = `
-      Bạn là chuyên gia tuyển dụng. Hãy đánh giá mức độ phù hợp giữa Job Description và CV sau.
-      Trả về dưới dạng JSON thuần túy (không markdown).
-      Format: { "score": 0-100, "analysis": "Phân tích ngắn", "strengths": [], "gaps": [] }
-      
-      JOB DESCRIPTION:
-      ${jobDescription}
-      
-      CV ỨNG VIÊN:
-      ${cvText}
-    `;
-    const result = await genModel.generateContent(prompt);
-    const text = result.response.text().trim();
-    const clean = text.replace(/```json|```/g, '').trim();
-    return JSON.parse(clean);
+    try {
+      const genModel = this.gemini.getGenerativeModel({ model: this.model });
+      const prompt = `
+        Bạn là chuyên gia tuyển dụng. Hãy đánh giá mức độ phù hợp giữa Job Description và CV sau.
+        Trả về dưới dạng JSON thuần túy (không markdown).
+        Format: { "score": 0-100, "analysis": "Phân tích ngắn", "strengths": [], "gaps": [] }
+        
+        JOB DESCRIPTION:
+        ${jobDescription}
+        
+        CV ỨNG VIÊN:
+        ${cvText}
+      `;
+      const result = await genModel.generateContent(prompt);
+      const text = result.response.text().trim();
+      const clean = text.replace(/```json|```/g, '').trim();
+      return JSON.parse(clean);
+    } catch (error) {
+      console.error('❌ Score Match Error:', error);
+      return { score: 0, analysis: 'Lỗi AI phân tích', strengths: [], gaps: [] };
+    }
   }
 
   /**
@@ -138,13 +148,11 @@ export class AiService {
 
     promptParts.push(instructions);
 
-    // Danh sách các mô hình THỰC TẾ đã được xác thực bằng cách liệt kê (ListModels) với API Key của bạn
+    // Danh sách dự phòng TIN CẬY
     const fallbackModels = [
       this.model, 
-      'gemini-3.1-pro-preview', 
-      'gemini-2.5-flash', 
-      'gemini-flash-latest', 
-      'gemini-pro-latest'
+      'gemini-1.5-flash',
+      'gemini-1.5-pro'
     ];
     const apiVersions = ['v1', 'v1beta'];
     let lastError: any = null;
