@@ -211,25 +211,27 @@ export class AiService {
 
     return new Promise((resolve, reject) => {
       const data = JSON.stringify({
-        inputs: prompt,
-        parameters: { max_new_tokens: 1500, return_full_text: false }
+        model: hfModel,
+        messages: [
+          { role: 'system', content: 'You are a professional HR assistant. Return ONLY valid JSON.' },
+          { role: 'user', content: prompt }
+        ],
+        max_tokens: 1500,
+        stream: false
       });
 
       const options = {
         hostname: 'router.huggingface.co',
-        port: 447, // HF Inference API typically uses standard 443 but I'll use simple https.request default
-        path: `/models/${hfModel}`,
+        port: 443,
+        path: '/v1/chat/completions',
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${hfToken}`,
           'Content-Type': 'application/json',
-          'Content-Length': data.length
+          'Content-Length': Buffer.byteLength(data)
         },
         timeout: 30000
       };
-
-      // Correcting the port to standard 443
-      (options as any).port = 443;
 
       const req = https.request(options, (res) => {
         let responseData = '';
@@ -242,20 +244,18 @@ export class AiService {
             }
             
             const result = JSON.parse(responseData);
-            // HF API trích xuất khác nhau tùy model, thường trả về [ { generated_text: "..." } ]
+            // OpenAI format: result.choices[0].message.content
             let text = '';
-            if (Array.isArray(result) && result[0]?.generated_text) {
-              text = result[0].generated_text;
-            } else if (result.generated_text) {
-              text = result.generated_text;
+            if (result.choices && result.choices[0] && result.choices[0].message) {
+              text = result.choices[0].message.content;
             } else {
               text = responseData;
             }
 
             const clean = text.replace(/```json|```/g, '').trim();
-            // Lọc bỏ phần prompt nếu AI lỡ trả về cả prompt
             const jsonStart = clean.indexOf('{');
             const jsonEnd = clean.lastIndexOf('}');
+            
             if (jsonStart !== -1 && jsonEnd !== -1) {
               resolve(JSON.parse(clean.substring(jsonStart, jsonEnd + 1)));
             } else {
