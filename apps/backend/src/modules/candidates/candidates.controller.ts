@@ -76,6 +76,12 @@ export class CandidatesController {
     }
 
     try {
+      // NẾU LÀ ĐƯỜNG DẪN CLOUD TRỰC TIẾP, DÙNG REDIRECT ĐỂ TỐI ƯU TỐC ĐỘ (CDN)
+      if (candidate.cvUrl.startsWith('http')) {
+        console.log(`[CandidatesController] 🚀 Chuyển hướng trực tiếp đến Cloud CDN để tăng tốc độ xem PDF`);
+        return res.redirect(candidate.cvUrl);
+      }
+      
       return this.candidatesService.streamCv(candidate.cvUrl, res);
     } catch (err) {
       return res.status(500).send('Lỗi khi tải CV: ' + err.message);

@@ -78,8 +78,18 @@ export class StorageService implements OnModuleInit {
     originalName: string,
     mimeType: string,
   ): Promise<string> {
-    // ƯU TIÊN 1: LƯU VÀO DATABASE (CÁCH 2)
-    this.logger.log(`💾 Đang chuẩn bị lưu CV vào Database: ${originalName}`);
+    try {
+      if (this.supabase) {
+        this.logger.log(`☁️ Đang tải CV lên Cloud (Supabase) để tối ưu tốc độ: ${originalName}`);
+        const buffer = fs.readFileSync(filePath);
+        return await this.uploadBufferToSupabase(buffer, originalName, mimeType);
+      }
+    } catch (err) {
+      this.logger.error(`❌ Lỗi tải lên Cloud, đang hạ cấp xuống lưu Database nội bộ: ${err.message}`);
+    }
+
+    // FALLBACK: LƯU VÀO DATABASE NẾU CLOUD LỖI
+    this.logger.warn(`💾 Đang lưu CV vào Database (Fallback): ${originalName}`);
     return `database://${originalName}`;
   }
 
@@ -87,7 +97,16 @@ export class StorageService implements OnModuleInit {
    * Upload từ Buffer
    */
   async uploadBuffer(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
-    this.logger.log(`💾 Đang chuẩn bị lưu CV (Buffer) vào Database: ${originalName}`);
+    try {
+      if (this.supabase) {
+        this.logger.log(`☁️ Đang tải CV (Buffer) lên Cloud: ${originalName}`);
+        return await this.uploadBufferToSupabase(buffer, originalName, mimeType);
+      }
+    } catch (err) {
+      this.logger.error(`❌ Lỗi tải lên Cloud (Buffer): ${err.message}`);
+    }
+    
+    this.logger.warn(`💾 Đang nạp CV (Buffer) vào Database (Fallback): ${originalName}`);
     return `database://${originalName}`;
   }
 
