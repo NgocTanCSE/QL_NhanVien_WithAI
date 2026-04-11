@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { AuditService } from '../audit/audit.service';
+import { MailerService } from '../mailer/mailer.service';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -10,6 +11,7 @@ export class AuthService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly audit: AuditService,
+    private readonly mailer: MailerService,
   ) { }
   
   async onModuleInit() {
@@ -44,35 +46,104 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('No user from google');
     }
 
-    // Upsert Candidate profile
-    const candidate = await (this.prisma as any).candidate.upsert({
-      where: { email: reqUser.email },
-      update: {
-        googleId: reqUser.googleId,
-        avatarUrl: reqUser.picture,
-        fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
-      },
-      create: {
-        email: reqUser.email,
-        googleId: reqUser.googleId,
-        avatarUrl: reqUser.picture,
-        fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
-        phone: '', // Bắt buộc ở schema cũ
-      }
+    const email = reqUser.email;
+    
+    // Kiểm tra xem ứng viên đã tồn tại chưa
+    let candidate = await (this.prisma as any).candidate.findUnique({
+      where: { email }
     });
+
+    const isNew = !candidate;
+
+    if (isNew) {
+      // 1. TẠO TÀI KHOẢN MỚI LẦN ĐẦU (CHƯA XÁC THỰC)
+      const verificationToken = require('crypto').randomBytes(32).toString('hex');
+      const expires = new Date();
+      expires.setHours(expires.getHours() + 24); // Hết hạn sau 24h
+
+      candidate = await (this.prisma as any).candidate.create({
+        data: {
+          email,
+          fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
+          googleId: reqUser.googleId,
+          avatarUrl: reqUser.picture,
+          phone: '', 
+          isEmailVerified: false,
+          emailVerificationToken: verificationToken,
+          emailVerificationExpires: expires
+        }
+      });
+
+      // 2. GỬI EMAIL XÁC THỰC
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      const verifyLink = `${frontendUrl}/auth/verify?token=${verificationToken}`;
+      
+      await this.mailer.sendCandidateVerificationEmail(
+        email,
+        candidate.fullName,
+        verifyLink
+      );
+
+      return {
+        isNew: true,
+        email: email
+      };
+    } else {
+      // 3. CẬP NHẬT THÔNG TIN NẾU LÀ NGƯỜI DÙNG CŨ
+      candidate = await (this.prisma as any).candidate.update({
+        where: { email },
+        data: {
+          googleId: reqUser.googleId,
+          avatarUrl: reqUser.picture,
+          fullName: reqUser.fullName || reqUser.firstName || candidate.fullName,
+        }
+      });
+    }
 
     // Log Action for Candidate
     await this.audit.log({
-      userId: null, // Bảng AuditLog bắt buộc userId phải thuộc bảng Users. Candidate có bảng riêng nên để null ở đây.
+      userId: null,
       action: 'SOCIAL_LOGIN_SUCCESS',
       entity: 'Candidate',
       entityId: candidate.id,
-      details: { email: candidate.email, provider: 'google', candidateId: candidate.id }
+      details: { email: candidate.email, provider: 'google', candidateId: candidate.id, isNew }
     });
 
     const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };
     return {
-      token: this.jwt.sign(payload)
+      token: this.jwt.sign(payload),
+      isNew: false,
+      isVerified: candidate.isEmailVerified
+    };
+  }
+
+  async verifyCandidateEmail(token: string) {
+    const candidate = await (this.prisma as any).candidate.findUnique({
+      where: { emailVerificationToken: token }
+    });
+
+    if (!candidate) {
+      throw new UnauthorizedException('Mã xác thực không hợp lệ');
+    }
+
+    if (candidate.emailVerificationExpires < new Date()) {
+      throw new UnauthorizedException('Mã xác thực đã hết hạn');
+    }
+
+    // Kích hoạt tài khoản
+    await (this.prisma as any).candidate.update({
+      where: { id: candidate.id },
+      data: {
+        isEmailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpires: null
+      }
+    });
+
+    const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };
+    return {
+      token: this.jwt.sign(payload),
+      email: candidate.email
     };
   }
 
