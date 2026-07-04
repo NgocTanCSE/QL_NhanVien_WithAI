@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class LeavesService {
@@ -7,16 +8,20 @@ export class LeavesService {
 
   /** Lấy danh sách phép theo user (dành cho Employee) */
   async findAllByUser(userId: string) {
-    return (this.prisma as any).leaveRequest.findMany({
+    return this.prisma.leaveRequest.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' }
     });
   }
 
   /** Lấy tất cả đơn xin nghỉ để HR/Admin xét duyệt */
-  async findAllForAdmin(status?: string) {
-    return (this.prisma as any).leaveRequest.findMany({
+  async findAllForAdmin(status?: string, pagination?: PaginationDto) {
+    const page = pagination?.page ?? 1;
+    const limit = pagination?.limit ?? 20;
+    return this.prisma.leaveRequest.findMany({
       where: status ? { status } : undefined,
+      skip: (page - 1) * limit,
+      take: limit,
       include: {
         user: {
           select: { fullName: true, email: true },
@@ -28,7 +33,7 @@ export class LeavesService {
 
   /** Lấy số ngày phép còn lại (Giải lập đơn giản: 12 ngày/năm - số ngày đã nghỉ) */
   async getLeaveBalance(userId: string) {
-    const approvedLeaves = await (this.prisma as any).leaveRequest.findMany({
+    const approvedLeaves = await this.prisma.leaveRequest.findMany({
       where: { 
         userId, 
         status: 'APPROVED',
@@ -61,7 +66,7 @@ export class LeavesService {
       throw new BadRequestException('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu');
     }
 
-    return (this.prisma as any).leaveRequest.create({
+    return this.prisma.leaveRequest.create({
       data: {
         userId,
         startDate: new Date(data.startDate),
@@ -74,13 +79,16 @@ export class LeavesService {
   }
 
   /** HR/Admin: Thay đổi trạng thái duyệt phép */
-  async updateLeaveStatus(id: string, status: string) {
-    const leave = await (this.prisma as any).leaveRequest.findUnique({ where: { id } });
+  async updateLeaveStatus(id: string, status: string, approvedById?: string) {
+    const leave = await this.prisma.leaveRequest.findUnique({ where: { id } });
     if (!leave) throw new NotFoundException('Yêu cầu không tồn tại');
 
-    return (this.prisma as any).leaveRequest.update({
+    return this.prisma.leaveRequest.update({
       where: { id },
-      data: { status }
+      data: {
+        status,
+        ...(approvedById && { approvedById }),
+      }
     });
   }
 }

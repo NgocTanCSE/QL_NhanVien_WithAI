@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -36,24 +37,30 @@ export class JobsService {
     };
   }
 
-  async findAll(status?: string) {
+  async findAll(status?: string, pagination?: PaginationDto) {
     try {
-      return await (this.prisma as any).jobPosting.findMany({
-        where: status ? { status } : undefined,
+      const page = pagination?.page ?? 1;
+      const limit = pagination?.limit ?? 20;
+      const whereClause = status ? { status } : undefined;
+      const jobs = await this.prisma.jobPosting.findMany({
+        where: whereClause,
         orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
         include: {
           createdBy: { select: { id: true, email: true } },
           _count: { select: { applications: true } },
           applications: {
             where: { offer: { status: 'ACCEPTED' } },
-            select: { id: true }
-          }
+            select: { id: true },
+          },
         },
-      }).then((jobs: any[]) => jobs.map(job => ({
+      });
+      return jobs.map((job: any) => ({
         ...job,
         hiredCount: job.applications?.length || 0,
-        applications: undefined // Remove the array after counting to keep response small
-      })));
+        applications: undefined, // Remove the array after counting to keep response small
+      }));
     } catch (error) {
       console.error('Error fetching jobs:', error);
       throw new InternalServerErrorException('Không thể tải danh sách tin tuyển dụng');
@@ -62,7 +69,7 @@ export class JobsService {
 
   async findPublic() {
     try {
-      return await (this.prisma as any).jobPosting.findMany({
+      return await this.prisma.jobPosting.findMany({
         where: this.getPublicJobCondition(),
         orderBy: { createdAt: 'desc' },
         select: {
@@ -87,7 +94,7 @@ export class JobsService {
 
   async findPublicOne(id: string) {
     try {
-      const job = await (this.prisma as any).jobPosting.findFirst({
+      const job = await this.prisma.jobPosting.findFirst({
         where: { id, ...this.getPublicJobCondition() },
         select: {
           id: true,
@@ -113,7 +120,7 @@ export class JobsService {
   }
 
   async findOne(id: string) {
-    const job = await (this.prisma as any).jobPosting.findUnique({
+    const job = await this.prisma.jobPosting.findUnique({
       where: { id },
       include: { _count: { select: { applications: true } } },
     });
@@ -128,7 +135,7 @@ export class JobsService {
     this.validateSalaries(salaryMin, salaryMax);
 
     try {
-      const job = await (this.prisma as any).jobPosting.create({
+      const job = await this.prisma.jobPosting.create({
         data: {
           ...data,
           salaryMin,
@@ -142,7 +149,7 @@ export class JobsService {
 
       // Sinh public link ngay sau khi tạo
       const publicLink = `${this.frontendUrl}/jobs/${job.id}`;
-      const updatedJob = await (this.prisma as any).jobPosting.update({
+      const updatedJob = await this.prisma.jobPosting.update({
         where: { id: job.id },
         data: { publicLink },
       });
@@ -175,7 +182,7 @@ export class JobsService {
     }
 
     try {
-      const updatedJob = await (this.prisma as any).jobPosting.update({
+      const updatedJob = await this.prisma.jobPosting.update({
         where: { id },
         data: {
           ...data,
@@ -187,13 +194,13 @@ export class JobsService {
       });
 
       // Log Action
-      await this.audit.log({
-        userId: (global as any).currentUserId || null,
-        action: 'JOB_UPDATED',
-        entity: 'JobPosting',
-        entityId: id,
-        details: data
-      });
+await this.audit.log({
+          userId: null,
+          action: 'JOB_UPDATED',
+          entity: 'JobPosting',
+          entityId: id,
+          details: data
+        });
 
       return updatedJob;
     } catch (error) {
@@ -207,7 +214,7 @@ export class JobsService {
    * Kiểm tra và đóng job nếu đã đủ người hoặc hết hạn
    */
   async checkAndCloseJob(id: string) {
-    const job = await (this.prisma as any).jobPosting.findUnique({
+    const job = await this.prisma.jobPosting.findUnique({
       where: { id },
       include: {
         applications: {
@@ -222,7 +229,7 @@ export class JobsService {
     const isExpired = job.deadline && new Date(job.deadline) < new Date();
 
     if (hiredCount >= job.headcount || isExpired) {
-      await (this.prisma as any).jobPosting.update({
+      await this.prisma.jobPosting.update({
         where: { id },
         data: { status: 'CLOSED' }
       });
@@ -231,7 +238,7 @@ export class JobsService {
 
   async clone(id: string, createdById: string) {
     const original = await this.findOne(id);
-    return (this.prisma as any).jobPosting.create({
+    return this.prisma.jobPosting.create({
       data: {
         title: `[Bản sao] ${original.title}`,
         description: original.description,
@@ -247,6 +254,6 @@ export class JobsService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return (this.prisma as any).jobPosting.delete({ where: { id } });
+    return this.prisma.jobPosting.delete({ where: { id } });
   }
 }

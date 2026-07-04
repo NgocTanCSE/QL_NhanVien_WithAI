@@ -6,7 +6,7 @@ export class PayslipsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findMyPayslips(userId: string) {
-    return (this.prisma as any).payslip.findMany({
+    return this.prisma.payslip.findMany({
       where: { userId },
       orderBy: [
         { year: 'desc' },
@@ -23,7 +23,7 @@ export class PayslipsService {
     if (month) filters.month = parseInt(month);
     if (year) filters.year = parseInt(year);
 
-    return (this.prisma as any).payslip.findMany({
+    return this.prisma.payslip.findMany({
       where: filters,
       include: {
         user: { select: { fullName: true, email: true } }
@@ -37,7 +37,7 @@ export class PayslipsService {
   }
 
   async createPayslip(data: any) {
-    return (this.prisma as any).payslip.create({ 
+    return this.prisma.payslip.create({ 
       data: {
         ...data,
         baseSalary: data.baseSalary ? parseFloat(data.baseSalary) : 0,
@@ -51,10 +51,45 @@ export class PayslipsService {
   }
 
   async markAsViewed(id: string) {
-    return (this.prisma as any).payslip.update({
+    return this.prisma.payslip.update({
       where: { id },
       data: { isViewed: true }
     });
+  }
+
+  /**
+   * Generate a PDF representation of a payslip.
+   * Returns a Buffer that can be streamed to the client.
+   */
+  async exportPayslip(id: string) {
+    const payslip = await this.prisma.payslip.findUnique({
+      where: { id },
+      include: { user: { select: { fullName: true, email: true } } },
+    });
+    if (!payslip) throw new NotFoundException('Payslip not found');
+
+    // Lazy import PDFKit to avoid unnecessary dependency if not used
+    const PDFDocument = (await import('pdfkit')).default;
+    const doc = new PDFDocument();
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => {});
+
+    doc.fontSize(20).text('Payslip', { align: 'center' });
+    doc.moveDown();
+    doc.fontSize(12).text(`Employee: ${payslip.user.fullName}`);
+    doc.text(`Email: ${payslip.user.email}`);
+    doc.text(`Month / Year: ${payslip.month}/${payslip.year}`);
+    doc.moveDown();
+    doc.text(`Base Salary: ${payslip.baseSalary}`);
+    doc.text(`Bonus: ${payslip.bonus}`);
+    doc.text(`Deductions: ${payslip.deductions}`);
+    doc.text(`Net Salary: ${payslip.netSalary}`);
+    doc.end();
+
+    // Wait for PDF generation to finish
+    await new Promise<void>((resolve) => doc.on('end', resolve));
+    return Buffer.concat(chunks);
   }
 
   /**
@@ -62,7 +97,7 @@ export class PayslipsService {
    */
   async generateMonthlyPayslips(month: number, year: number, adminId: string) {
     // 1. Lấy tất cả hồ sơ nhân viên có lương cơ bản
-    const employees = await (this.prisma as any).employeeProfile.findMany({
+    const employees = await this.prisma.employeeProfile.findMany({
       include: { user: true }
     });
 
@@ -73,7 +108,7 @@ export class PayslipsService {
       const startDate = new Date(year, month - 1, 1);
       const endDate = new Date(year, month, 0);
 
-      const unpaidLeaves = await (this.prisma as any).leaveRequest.findMany({
+      const unpaidLeaves = await this.prisma.leaveRequest.findMany({
         where: {
           userId: emp.userId,
           status: 'APPROVED',
@@ -103,12 +138,12 @@ export class PayslipsService {
       const netSalary = finalBaseSalary - deductions;
 
       // 4. Tạo Payslip (tránh duplicate bằng check month/year/userId)
-      const existing = await (this.prisma as any).payslip.findFirst({
+      const existing = await this.prisma.payslip.findFirst({
         where: { userId: emp.userId, month, year }
       });
 
       if (!existing) {
-        const slip = await (this.prisma as any).payslip.create({
+        const slip = await this.prisma.payslip.create({
           data: {
             userId: emp.userId,
             month,

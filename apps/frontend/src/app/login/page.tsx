@@ -28,18 +28,13 @@ function LoginForm() {
     try {
       const res = await api.post('/auth/login', { email, password });
       
-      if (res.data.accessToken) {
-        document.cookie = `ats_access_token=${res.data.accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
-        localStorage.setItem('ats_access_token', res.data.accessToken);
-      }
-
       if (res.data.user) {
         localStorage.setItem('ats_user', JSON.stringify(res.data.user));
         toast.success('Đăng nhập thành công!', { 
           description: `Chào mừng trở lại, ${res.data.user.email}` 
         });
         
-        window.location.href = redirectPath || '/';
+        window.location.href = redirectPath || '/dashboard';
       }
     } catch (err: any) {
       toast.error('Đăng nhập thất bại', { 
@@ -84,7 +79,7 @@ function LoginForm() {
           <div className="space-y-2">
             <div className="flex items-center justify-between ml-1">
               <Label htmlFor="password" className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Password</Label>
-              <Link href="#" className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/20 hover:text-[#1C1C1C] transition-colors">Quên mật khẩu?</Link>
+              <Link href="/forgot-password" className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/20 hover:text-[#1C1C1C] transition-colors">Quên mật khẩu?</Link>
             </div>
             <div className="relative group">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20 group-focus-within:text-[#1C1C1C]/60 transition-colors" />

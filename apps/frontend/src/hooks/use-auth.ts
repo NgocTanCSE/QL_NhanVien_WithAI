@@ -47,6 +47,7 @@ export function useAuth() {
     isAdmin: user?.role === UserRole.ADMIN,
     isHR: user?.role === UserRole.HR,
     isInterviewer: user?.role === UserRole.INTERVIEWER,
+    isEmployee: user?.role === UserRole.EMPLOYEE,
     loading,
     logout
   };

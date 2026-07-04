@@ -7,15 +7,32 @@ services:
     container_name: ats_postgres_prod
     restart: always
     environment:
-      POSTGRES_USER: ${DATABASE_USER:-ats_user}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-ats_password_prod_2026}
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
       POSTGRES_DB: ${DATABASE_NAME:-ats_db}
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
     networks:
       - ats_prod_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-ats_user} -d ${DATABASE_NAME:-ats_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d ${DATABASE_NAME:-ats_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Redis (BullMQ queue backend)
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: ats_redis_prod
+    restart: always
+    volumes:
+      - redis_prod_data:/data
+    networks:
+      - ats_prod_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,15 +48,19 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      PORT: 4000
-      DATABASE_URL: postgresql://${DATABASE_USER:-ats_user}:${DATABASE_PASSWORD:-ats_password_prod_2026}@postgres:5432/${DATABASE_NAME:-ats_db}
-      FRONTEND_URL: ${FRONTEND_URL:-https://your-domain.com}
-      JWT_SECRET: ${JWT_SECRET:-ats_super_secret_jwt_2026_change_me}
+      PORT: 7860
+      DATABASE_URL: postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME:-ats_db}
+      REDIS_URL: redis://redis:6379
+      FRONTEND_URL: ${FRONTEND_URL}
+      CORS_ORIGINS: ${FRONTEND_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: 7d
-      # AI
       GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: gemini-1.5-pro
-      # Email
+      GEMINI_MODEL: gemini-2.0-flash-lite
+      HF_TOKEN: ${HF_TOKEN}
+      HF_MODEL: ${HF_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      AI_SERVICE_URL: http://ai-service:5000
+      AI_SERVICE_KEY: ${AI_SERVICE_KEY:-change-me-in-production}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -47,9 +68,43 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-ATS Recruitment}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
+      STORAGE_LOCAL_PATH: ${STORAGE_LOCAL_PATH:-/app/storage/uploads}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_BUCKET: ${SUPABASE_BUCKET:-cvs}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ats_prod_network
+
+  # ============================================================
+  # AI Microservice (Production)
+  # ============================================================
+  ai-service:
+    build:
+      context: apps/ai-service
+      dockerfile: Dockerfile
+    container_name: ats_ai_service_prod
+    restart: unless-stopped
+    environment:
+      - PORT=5000
+      - HF_TOKEN=${HF_TOKEN}
+      - HF_MODEL=${HF_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash-lite}
+      - AI_SERVICE_KEY=${AI_SERVICE_KEY:-change-me-in-production}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     networks:
       - ats_prod_network
 
@@ -65,7 +120,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      BACKEND_URL: http://backend:4000
+      BACKEND_URL: http://backend:7860
+      CORS_ORIGINS: ${FRONTEND_URL:-http://localhost:3000}
     depends_on:
       - backend
     networks:
@@ -81,7 +137,7 @@ services:
     container_name: ats_frontend_prod
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://your-domain.com/api}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     depends_on:
       - api
     networks:
@@ -89,6 +145,8 @@ services:
 
 volumes:
   postgres_prod_data:
+    driver: local
+  redis_prod_data:
     driver: local
 
 networks:

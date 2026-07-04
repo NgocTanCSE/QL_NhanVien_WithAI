@@ -16,13 +16,16 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export default function AdminPostsPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<any>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
     title: '',
@@ -170,7 +173,7 @@ export default function AdminPostsPage() {
                         <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(post)} className="h-8 w-8 text-[#1C1C1C]/40 hover:bg-[#E5ECF6] hover:text-[#1C1C1C]">
                           <Edit2 className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => { if (window.confirm('Xóa bài viết này?')) deleteMutation.mutate(post.id); }} className="h-8 w-8 text-red-500/40 hover:bg-red-50 hover:text-red-500">
+                        <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(post.id)} className="h-8 w-8 text-red-500/40 hover:bg-red-50 hover:text-red-500">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -230,10 +233,19 @@ export default function AdminPostsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        title="Xóa bài viết"
+        description="Bạn có chắc chắn muốn xóa bài viết này? Hành động này không thể hoàn tác."
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget);
+            setDeleteTarget(null);
+          }
+        }}
+      />
     </div>
   );
-}
-
-function Textarea(props: any) {
-  return <textarea className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" {...props} />
 }

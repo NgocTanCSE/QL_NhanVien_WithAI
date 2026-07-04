@@ -5,9 +5,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
-
 import { GoogleStrategy } from './strategies/google.strategy';
-
+import { BruteForceService } from './brute-force.service';
 import { AuditModule } from '../audit/audit.module';
 import { MailerModule } from '../mailer/mailer.module';
 
@@ -25,7 +24,7 @@ import { MailerModule } from '../mailer/mailer.module';
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthService, JwtStrategy, GoogleStrategy],
+  providers: [AuthService, JwtStrategy, GoogleStrategy, BruteForceService],
   controllers: [AuthController],
   exports: [AuthService, JwtModule],
 })

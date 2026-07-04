@@ -7,8 +7,7 @@ export class EmployeesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getProfile(userId: string) {
-    console.log(`[DEBUG] Fetching profile for userId: ${userId}`);
-    const user = await (this.prisma as any).user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         employeeProfile: true,
@@ -20,7 +19,7 @@ export class EmployeesService {
       // fetch profile cho Candidate là bình thường khi họ đăng nhập portal.
       this.logger.debug(`[Info] No User record found for ID ${userId}. Checking if it is a Candidate...`);
       
-      const candidate = await (this.prisma as any).candidate.findUnique({ where: { id: userId } });
+      const candidate = await this.prisma.candidate.findUnique({ where: { id: userId } });
       
       if (candidate) {
         return {
@@ -58,7 +57,7 @@ export class EmployeesService {
 
   async updateProfile(userId: string, data: any) {
     // Upsert employee profile
-    const profile = await (this.prisma as any).employeeProfile.upsert({
+    const profile = await this.prisma.employeeProfile.upsert({
       where: { userId },
       update: {
         department: data.department,
@@ -84,7 +83,7 @@ export class EmployeesService {
     });
 
     if (data.fullName) {
-      await (this.prisma as any).user.update({
+      await this.prisma.user.update({
         where: { id: userId },
         data: { fullName: data.fullName }
       });
@@ -95,14 +94,14 @@ export class EmployeesService {
 
   // Onboarding Tasks
   async getOnboardingTasks(userId: string) {
-    return (this.prisma as any).onboardingTask.findMany({
+    return this.prisma.onboardingTask.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' }
     });
   }
 
   async toggleOnboardingTask(userId: string, taskId: string, isCompleted: boolean) {
-    return (this.prisma as any).onboardingTask.update({
+    return this.prisma.onboardingTask.update({
       where: { id: taskId, userId }, // Ensure task belongs to user
       data: { isCompleted }
     });
@@ -110,7 +109,7 @@ export class EmployeesService {
 
   // Admin/HR endpoints to generate tasks
   async createOnboardingTask(data: any) {
-    return (this.prisma as any).onboardingTask.create({ data });
+    return this.prisma.onboardingTask.create({ data });
   }
 
   async setupInitialOnboarding(userId: string) {
@@ -121,14 +120,14 @@ export class EmployeesService {
       { title: '4. Cài đặt chữ ký Email', description: 'Thiết lập chữ ký Email chuẩn theo nhận diện thương hiệu' }
     ];
     
-    await (this.prisma as any).onboardingTask.createMany({
+    await this.prisma.onboardingTask.createMany({
       data: tasks.map(t => ({ ...t, userId }))
     });
     return { success: true, message: 'Đã thiết lập quy trình nhận việc' };
   }
 
   async getAllOnboarding() {
-    return (this.prisma as any).user.findMany({
+    return this.prisma.user.findMany({
       where: {
         role: { in: ['EMPLOYEE', 'HR'] },
         onboardingTasks: { some: {} }
@@ -145,7 +144,7 @@ export class EmployeesService {
   // --- QUẢN TRỊ (ADMIN/HR) ---
   
   async getAllEmployees() {
-    return (this.prisma as any).user.findMany({
+    return this.prisma.user.findMany({
       where: {
         role: { in: ['EMPLOYEE', 'HR', 'INTERVIEWER'] }
       },
@@ -161,14 +160,14 @@ export class EmployeesService {
 
     // Cập nhật User
     if (fullName) {
-      await (this.prisma as any).user.update({
+      await this.prisma.user.update({
         where: { id },
         data: { fullName }
       });
     }
 
     // Upsert Profile
-    return (this.prisma as any).employeeProfile.upsert({
+    return this.prisma.employeeProfile.upsert({
       where: { userId: id },
       update: {
         department: profileData.department,

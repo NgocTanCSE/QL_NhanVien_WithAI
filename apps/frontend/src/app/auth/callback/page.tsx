@@ -14,7 +14,8 @@ function AuthCallbackHandler() {
 
     if (token) {
       // 1. Save Token
-      document.cookie = `ats_access_token=${token}; path=/; max-age=86400; SameSite=Lax; Secure`;
+      const isSecure = window.location.protocol === 'https:';
+      document.cookie = `ats_access_token=${token}; path=/; max-age=86400; SameSite=Lax${isSecure ? '; Secure' : ''}`;
       localStorage.setItem('ats_access_token', token);
 
       // 2. Decode JWT payload locally to get User/Candidate info instead of immediate API hit

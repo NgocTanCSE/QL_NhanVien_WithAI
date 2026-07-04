@@ -16,16 +16,19 @@ datasource db {
 // 1. User - Quản trị viên, HR, Người phỏng vấn
 // ===========================================================
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String?  @map("password_hash") // Optional do Google Auth không có pass
-  googleId     String?  @unique @map("google_id")
-  avatarUrl    String?  @map("avatar_url")
-  role         UserRole @default(HR)
-  fullName     String?  @map("full_name")
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String?   @map("password_hash") // Optional do Google Auth không có pass
+  googleId     String?   @unique @map("google_id")
+  avatarUrl    String?   @map("avatar_url")
+  role         UserRole  @default(HR)
+  fullName     String?   @map("full_name")
+  isActive     Boolean   @default(true) @map("is_active")
+  resetPasswordToken   String?   @unique @map("reset_password_token")
+  resetPasswordExpires DateTime? @map("reset_password_expires")
+  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   // Relations
   jobPostings              JobPosting[]
@@ -36,10 +39,15 @@ model User {
   // Employee Self-Service Relations
   employeeProfile          EmployeeProfile?
   leaveRequests            LeaveRequest[]
+  approvedLeaves           LeaveRequest[]       @relation("LeaveApprover")
   payslips                 Payslip[]
+  processedPayslips        Payslip[]       @relation("PayslipProcessor")
   onboardingTasks          OnboardingTask[]
   auditLogs                AuditLog[]
   notifications            Notification[]
+  bulkCvJobs               BulkCvJob[]
+  comments                 Comment[]
+  notificationPreference   NotificationPreference?
 
   @@map("users")
 }
@@ -61,6 +69,7 @@ model Candidate {
   source          CandidateSource @default(DIRECT)
   isBlacklisted   Boolean         @default(false) @map("is_blacklisted")
   blacklistReason String?         @map("blacklist_reason")
+  deletedAt       DateTime?       @map("deleted_at")
   createdAt       DateTime        @default(now()) @map("created_at")
   updatedAt       DateTime        @updatedAt @map("updated_at")
 
@@ -91,13 +100,16 @@ model JobPosting {
   publicLink  String?   @map("public_link")
   deadline    DateTime?
   createdById String    @map("created_by_id")
+  deletedAt   DateTime? @map("deleted_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  // Relations
+  hiredCount   Int       @default(0) @map("hired_count")
+
   createdBy    User          @relation(fields: [createdById], references: [id])
   applications Application[]
 
+  @@index([status, isFeatured])
   @@map("job_postings")
 }
 
@@ -111,8 +123,10 @@ model Application {
   status          ApplicationStatus @default(NEW)
   aiMatchingScore Float?            @map("ai_matching_score")  // 0-100 từ Gemini
   aiAnalysis      Json?             @map("ai_analysis")        // JSON phân tích từ Gemini
+  evaluationScore Float?            @map("evaluation_score")   // Điểm đánh giá phỏng vấn (0-5)
   isTalentPool    Boolean           @default(false) @map("is_talent_pool")
   notes           String?           @db.Text
+  deletedAt       DateTime?         @map("deleted_at")
   appliedAt       DateTime          @default(now()) @map("applied_at")
   lastActionAt    DateTime          @default(now()) @map("last_action_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
@@ -122,10 +136,13 @@ model Application {
   job         JobPosting   @relation(fields: [jobId], references: [id])
   interviews  Interview[]
   evaluations Evaluation[]
+  comments    Comment[]
   offer       Offer?
   tests       AssessmentTest[]
 
   @@unique([candidateId, jobId])
+  @@index([status, jobId])
+  @@index([candidateId])
   @@map("applications")
 }
 
@@ -147,18 +164,16 @@ model Interview {
   application   Application             @relation(fields: [applicationId], references: [id])
   assignments   InterviewerAssignment[]
 
+  @@index([applicationId])
+  @@index([scheduledAt])
   @@map("interviews")
 }
 
-// ===========================================================
-// 6. InterviewerAssignment - Phân công người phỏng vấn
-// ===========================================================
 model InterviewerAssignment {
   interviewId         String  @map("interview_id")
   userId              String  @map("user_id")
   isPrimaryInterviewer Boolean @default(false) @map("is_primary_interviewer")
 
-  // Relations
   interview Interview @relation(fields: [interviewId], references: [id])
   user      User      @relation(fields: [userId], references: [id])
 
@@ -166,26 +181,22 @@ model InterviewerAssignment {
   @@map("interviewer_assignments")
 }
 
-// ===========================================================
-// 7. Evaluation (Scorecard) - Phiếu đánh giá
-// ===========================================================
 model Evaluation {
   id            String  @id @default(uuid())
   applicationId String  @map("application_id")
   interviewerId String  @map("interviewer_id")
-  // Điểm từng tiêu chí (1-5)
   skillsScore   Int     @default(0) @map("skills_score")
   attitudeScore Int     @default(0) @map("attitude_score")
   englishScore  Int     @default(0) @map("english_score")
-  overallScore  Float   @default(0) @map("overall_score") // Trung bình tổng
+  overallScore  Float   @default(0) @map("overall_score")
   note          String? @db.Text
   isPassed      Boolean @default(false) @map("is_passed")
   createdAt     DateTime @default(now()) @map("created_at")
 
-  // Relations
   application Application @relation(fields: [applicationId], references: [id])
   interviewer User        @relation(fields: [interviewerId], references: [id])
 
+  @@index([applicationId])
   @@map("evaluations")
 }
 
@@ -224,6 +235,7 @@ model AssessmentTest {
   // Relations
   application Application @relation(fields: [applicationId], references: [id])
 
+  @@index([applicationId])
   @@map("assessment_tests")
 }
 
@@ -245,6 +257,7 @@ model Post {
   // Relations
   author User @relation("PostAuthor", fields: [authorId], references: [id])
 
+  @@index([status, publishedAt])
   @@map("posts")
 }
 
@@ -263,7 +276,8 @@ model EmployeeProfile {
   bankAccount    String?   @map("bank_account")
   taxCode        String?   @map("tax_code")
   address        String?
-  createdAt      DateTime  @default(now()) @map("created_at")
+  notes          String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   // Relations
@@ -276,19 +290,21 @@ model EmployeeProfile {
 // 12. LeaveRequest - Đơn xin nghỉ phép
 // ===========================================================
 model LeaveRequest {
-  id          String      @id @default(uuid())
-  userId      String      @map("user_id")
-  startDate   DateTime    @map("start_date")
-  endDate     DateTime    @map("end_date")
-  reason      String      @db.Text
-  type        LeaveType   @default(ANNUAL) // ANNUAL, SICK, UNPAID
-  status      LeaveStatus @default(PENDING)
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
+  id           String      @id @default(uuid())
+  userId       String      @map("user_id")
+  startDate    DateTime    @map("start_date")
+  endDate      DateTime    @map("end_date")
+  reason       String      @db.Text
+  type         LeaveType   @default(ANNUAL)
+  status       LeaveStatus @default(PENDING)
+  approvedById String?     @map("approved_by_id")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
 
-  // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy  User? @relation("LeaveApprover", fields: [approvedById], references: [id])
 
+  @@index([userId, status])
   @@map("leave_requests")
 }
 
@@ -309,10 +325,13 @@ model Payslip {
   status      String   @default("DRAFT") // DRAFT, PAID, CANCELLED
   processedBy String?  @map("processed_by")
   createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  processor User? @relation("PayslipProcessor", fields: [processedBy], references: [id])
 
+  @@index([userId, month, year])
   @@map("payslips")
 }
 
@@ -331,6 +350,7 @@ model AuditLog {
   // Relations
   user User? @relation(fields: [userId], references: [id])
 
+  @@index([userId, createdAt])
   @@map("audit_logs")
 }
 
@@ -348,6 +368,7 @@ model OnboardingTask {
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("onboarding_tasks")
 }
 
@@ -367,9 +388,35 @@ model Notification {
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, isRead])
   @@map("notifications")
 }
 
+
+model BulkCvJob {
+  id             String   @id @default(uuid())
+  userId         String?  @map("user_id")
+  cvText         String
+  jobDescription String
+  status         BulkJobStatus @default(PENDING)
+  result         Json?   @default("{}")
+  errorMessage   String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([status])
+  @@index([userId])
+  @@map("bulk_cv_jobs")
+}
+
+enum BulkJobStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
 
 // ENUMS
 // ===========================================================
@@ -443,4 +490,44 @@ enum LeaveStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+model Comment {
+  id            String   @id @default(uuid())
+  applicationId String   @map("application_id")
+  userId        String   @map("user_id")
+  content       String   @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+  @@map("comments")
+}
+
+model NotificationPreference {
+  id            String   @id @default(uuid())
+  userId        String   @unique @map("user_id")
+  emailEnabled  Boolean  @default(true) @map("email_enabled")
+  pushEnabled   Boolean  @default(false) @map("push_enabled")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model QuizQuestion {
+  id             String   @id @default(uuid())
+  category       String
+  question       String
+  options        Json
+  correctAnswer  Int
+  explanation    String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([category])
+  @@map("quiz_questions")
 }

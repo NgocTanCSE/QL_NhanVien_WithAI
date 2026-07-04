@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
@@ -35,6 +36,11 @@ export class AiService {
     phone: string;
     skills: string[];
   }> {
+    // Try FastAPI AI microservice first; fallback to Gemini/HF on failure
+    try {
+      const micro = await this.callAiMicroservice('parse-cv', { cv_text: cvText });
+      if (micro) return micro;
+    } catch (_) {}
     try {
       const genModel = this.gemini.getGenerativeModel({ model: this.model });
       const prompt = `
@@ -65,6 +71,11 @@ export class AiService {
     strengths: string[];
     gaps: string[];
   }> {
+    // Try FastAPI microservice first; fallback to Gemini/HF on failure
+    try {
+      const micro = await this.callAiMicroservice('score-match', { job_description: jobDescription, cv_text: cvText });
+      if (micro) return micro;
+    } catch (_) {}
     try {
       const genModel = this.gemini.getGenerativeModel({ model: this.model });
       const prompt = `
@@ -109,6 +120,19 @@ export class AiService {
     salaryExpectation: string;
     overallRating: number; // 1-5
   }> {
+    // Try FastAPI AI microservice first; fallback to Gemini/HF on failure
+    const cvText = input.rawText || '';
+    if (cvText) {
+      try {
+        const micro = await this.callAiMicroservice('summarize-cv', {
+          cv_text: cvText,
+          candidate_name: input.candidateName || '',
+          job_title: input.jobTitle || '',
+        });
+        if (micro) return micro;
+      } catch (_) {}
+    }
+
     const genModel = this.gemini.getGenerativeModel({ model: this.model });
     
     // Xây dựng nội dung yêu cầu (Multimodal if buffer provided)
@@ -290,5 +314,25 @@ export class AiService {
       salaryExpectation: 'Thỏa thuận',
       overallRating: 3,
     };
+  }
+
+  // -------------------------------------------------------------------
+  // Helper: call AI FastAPI microservice (fallback before Gemini/HF)
+  // -------------------------------------------------------------------
+  private async callAiMicroservice(endpoint: string, payload: any): Promise<any> {
+    try {
+      const baseUrl = this.config.get<string>('AI_SERVICE_URL') || 'http://ai-service:5000';
+      const aiServiceKey = this.config.get<string>('AI_SERVICE_KEY') || '';
+      const url = `${baseUrl}/${endpoint}`;
+      const headers: Record<string, string> = {};
+      if (aiServiceKey) {
+        headers['X-API-Key'] = aiServiceKey;
+      }
+      const response = await axios.post(url, payload, { timeout: 60000, headers });
+      return response.data;
+    } catch (e) {
+      console.warn('⚠️ AI microservice call failed, falling back to Gemini/HF:', e.message);
+      return null;
+    }
   }
 }

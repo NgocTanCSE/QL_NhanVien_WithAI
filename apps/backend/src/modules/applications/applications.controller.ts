@@ -20,9 +20,14 @@ import * as path from 'path';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 import { UserRole } from '@prisma/client';
 import { ApplicationsService } from './applications.service';
+import { ApplyPublicDto } from './dto/apply-public.dto';
+import { UpdateApplicationDto } from './dto/update-application.dto';
 
+@ApiTags('applications')
 @Controller('applications')
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
@@ -31,6 +36,8 @@ export class ApplicationsController {
    * Public: Nộp đơn từ Career Site
    * Dùng memoryStorage để tương thích với môi trường cloud (Render, Railway, etc.)
    */
+  @ApiOperation({ summary: 'Apply for a job via public Career Site (PDF upload)' })
+  @ApiResponse({ status: 201, description: 'Nộp đơn ứng tuyển thành công' })
   @Post('public/apply')
   @UseInterceptors(
     FileInterceptor('cv', {
@@ -52,7 +59,7 @@ export class ApplicationsController {
     }),
   )
   async applyPublic(
-    @Body() body: any,
+    @Body() body: ApplyPublicDto,
     @UploadedFile() file: any,
   ) {
     return this.applicationsService.applyPublic({
@@ -60,7 +67,7 @@ export class ApplicationsController {
       email: body.email,
       phone: body.phone,
       jobId: body.jobId,
-      cvFile: file, // Now passing the disk file object (with .path) instead of a memory buffer
+      cvFile: file,
       source: body.source,
     });
   }
@@ -68,6 +75,7 @@ export class ApplicationsController {
   /**
    * 1-Click Apply dùng Token Candidate
    */
+  @ApiOperation({ summary: 'Apply using stored candidate profile (requires JWT)' })
   @UseGuards(AuthGuard('jwt'))
   @Post('apply-with-profile')
   async applyWithProfile(
@@ -81,12 +89,14 @@ export class ApplicationsController {
   /**
    * Lấy danh sách đơn ứng tuyển của chính tôi
    */
+  @ApiOperation({ summary: 'Get my own applications (protected)' })
   @UseGuards(AuthGuard('jwt'))
   @Get('my')
   async findMy(@Request() req: any) {
     return this.applicationsService.findMyApplications(req.user.id);
   }
 
+  @ApiOperation({ summary: 'Get all applications with optional filters and pagination (HR/Admin)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Get()
@@ -94,10 +104,12 @@ export class ApplicationsController {
     @Request() req: any,
     @Query('jobId') jobId?: string,
     @Query('status') status?: string,
+    @Query() pagination?: PaginationDto,
   ) {
-    return this.applicationsService.findAll(jobId, status as any, req.user);
+    return this.applicationsService.findAll(jobId, status as any, req.user, pagination);
   }
 
+  @ApiOperation({ summary: 'Get a specific application by ID (HR/Admin/Interviewer)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN, UserRole.INTERVIEWER)
   @Get(':id')
@@ -105,16 +117,19 @@ export class ApplicationsController {
     return this.applicationsService.findOne(id, req.user.role);
   }
 
+  @ApiOperation({ summary: 'Update an application (HR/Admin)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id')
   update(
     @Param('id') id: string,
-    @Body() body: { status?: string; notes?: string; isTalentPool?: boolean },
+    @Body() body: UpdateApplicationDto,
+    @Request() req: any,
   ) {
-    return this.applicationsService.update(id, body);
+    return this.applicationsService.update(id, body, req.user?.id);
   }
 
+  @ApiOperation({ summary: 'Change application status (HR/Admin)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/status')
@@ -125,6 +140,7 @@ export class ApplicationsController {
     return this.applicationsService.updateStatus(id, status as any);
   }
 
+  @ApiOperation({ summary: 'Toggle talent‑pool flag for an application (HR/Admin)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/talent-pool')
@@ -135,13 +151,15 @@ export class ApplicationsController {
     return this.applicationsService.toggleTalentPool(id, isTalentPool);
   }
 
+  @ApiOperation({ summary: 'Trigger AI analysis for an application (HR/Admin)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Post(':id/analyze')
-  async analyze(@Param('id') id: string) {
-    return this.applicationsService.analyzeWithAi(id);
+  async analyze(@Param('id') id: string, @Request() req: any) {
+    return this.applicationsService.analyzeWithAi(id, req.user?.id);
   }
 
+  @ApiOperation({ summary: 'Update offer status for an application (HR/Admin)' })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/offer-status')

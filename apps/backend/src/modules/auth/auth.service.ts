@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException, OnModuleInit } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { AuditService } from '../audit/audit.service';
 import { MailerService } from '../mailer/mailer.service';
+import { BruteForceService } from './brute-force.service';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -12,20 +13,29 @@ export class AuthService implements OnModuleInit {
     private readonly jwt: JwtService,
     private readonly audit: AuditService,
     private readonly mailer: MailerService,
+    private readonly bruteForce: BruteForceService,
   ) { }
   
   async onModuleInit() {
-    // Seeding cleaned up as per request
   }
 
   async login(email: string, password: string) {
-    const user = await (this.prisma as any).user.findUnique({ where: { email } });
-    if (!user) throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+    this.bruteForce.check(email);
+
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      this.bruteForce.recordFailure(email);
+      throw new UnauthorizedException('Email hoac mat khau khong dung');
+    }
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+    if (!isMatch) {
+      this.bruteForce.recordFailure(email);
+      throw new UnauthorizedException('Email hoac mat khau khong dung');
+    }
 
-    // Log Action
+    this.bruteForce.reset(email);
+
     await this.audit.log({
       userId: user.id,
       action: 'LOGIN_SUCCESS',
@@ -49,7 +59,7 @@ export class AuthService implements OnModuleInit {
     const email = reqUser.email;
     
     // Kiểm tra xem ứng viên đã tồn tại chưa
-    let candidate = await (this.prisma as any).candidate.findUnique({
+    let candidate = await this.prisma.candidate.findUnique({
       where: { email }
     });
 
@@ -61,7 +71,7 @@ export class AuthService implements OnModuleInit {
       const expires = new Date();
       expires.setHours(expires.getHours() + 24); // Hết hạn sau 24h
 
-      candidate = await (this.prisma as any).candidate.create({
+      candidate = await this.prisma.candidate.create({
         data: {
           email,
           fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
@@ -90,7 +100,7 @@ export class AuthService implements OnModuleInit {
       };
     } else {
       // 3. CẬP NHẬT THÔNG TIN NẾU LÀ NGƯỜI DÙNG CŨ
-      candidate = await (this.prisma as any).candidate.update({
+      candidate = await this.prisma.candidate.update({
         where: { email },
         data: {
           googleId: reqUser.googleId,
@@ -118,7 +128,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async verifyCandidateEmail(token: string) {
-    const candidate = await (this.prisma as any).candidate.findUnique({
+    const candidate = await this.prisma.candidate.findUnique({
       where: { emailVerificationToken: token }
     });
 
@@ -131,7 +141,7 @@ export class AuthService implements OnModuleInit {
     }
 
     // Kích hoạt tài khoản
-    await (this.prisma as any).candidate.update({
+    await this.prisma.candidate.update({
       where: { id: candidate.id },
       data: {
         isEmailVerified: true,
@@ -149,7 +159,7 @@ export class AuthService implements OnModuleInit {
 
   async register(email: string, password: string, role: any) {
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await (this.prisma as any).user.create({
+    const user = await this.prisma.user.create({
       data: {
         email,
         passwordHash: hashedPassword,
@@ -171,7 +181,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async findAll() {
-    return (this.prisma as any).user.findMany({
+    return this.prisma.user.findMany({
       select: {
         id: true,
         email: true,
@@ -183,7 +193,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async updateUser(id: string, role: any) {
-    return (this.prisma as any).user.update({
+    return this.prisma.user.update({
       where: { id },
       data: { role },
       select: { id: true, email: true, role: true },
@@ -191,13 +201,13 @@ export class AuthService implements OnModuleInit {
   }
 
   async deleteUser(id: string) {
-    return (this.prisma as any).user.delete({
+    return this.prisma.user.delete({
       where: { id },
     });
   }
 
   async findAllCandidates() {
-    return (this.prisma as any).candidate.findMany({
+    return this.prisma.candidate.findMany({
       select: {
         id: true,
         email: true,
@@ -207,6 +217,104 @@ export class AuthService implements OnModuleInit {
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async changePassword(userId: string, oldPassword: string, newPassword: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Nguoi dung khong ton tai');
+    }
+
+    const isMatch = await bcrypt.compare(oldPassword, user.passwordHash);
+    if (!isMatch) {
+      throw new UnauthorizedException('Mat khau cu khong dung');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: hashedPassword },
+    });
+
+    await this.audit.log({
+      userId: user.id,
+      action: 'PASSWORD_CHANGED',
+      entity: 'User',
+      entityId: user.id,
+      details: { email: user.email },
+    });
+
+    return { message: 'Doi mat khau thanh cong' };
+  }
+
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      return { message: 'Neu email ton tai, ban se nhan duoc lien ket dat lai mat khau.' };
+    }
+
+    const crypto = require('crypto');
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const expires = new Date();
+    expires.setHours(expires.getHours() + 1);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetPasswordToken: resetToken,
+        resetPasswordExpires: expires,
+      },
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const resetLink = `${frontendUrl}/reset-password?token=${resetToken}`;
+
+    await this.mailer.sendPasswordResetEmail(email, resetLink).catch(() => {});
+
+    return { message: 'Neu email ton tai, ban se nhan duoc lien ket dat lai mat khau.' };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        resetPasswordToken: token,
+        resetPasswordExpires: { gt: new Date() },
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Token dat lai mat khau khong hop le hoac da het han');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: hashedPassword,
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+      },
+    });
+
+    await this.audit.log({
+      userId: user.id,
+      action: 'PASSWORD_CHANGED',
+      entity: 'User',
+      entityId: user.id,
+      details: { email: user.email, method: 'reset' },
+    });
+
+    return { message: 'Dat lai mat khau thanh cong' };
+  }
+
+  async logLogout(userId: string, email: string) {
+    await this.audit.log({
+      userId,
+      action: 'LOGOUT',
+      entity: 'User',
+      entityId: userId,
+      details: { email },
     });
   }
 }

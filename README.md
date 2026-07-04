@@ -1,73 +1,129 @@
----
-title: ATS Backend
-emoji: 🚀
-colorFrom: indigo
-colorTo: blue
-sdk: docker
-app_port: 7860
----
+# ATS Recruitment Premium - AI-Powered Platform
 
-# ATS Recruitment Premium - AI-Powered Platform 🚀
+He thong Quan tri Tuyen dung (ATS) the he moi tich hop Trí tuen nhan tao (Gemini AI + HuggingFace), giup tu dong hoa quy trinh sang loc ho so, cham diem ung vien va toi uu hoa hieu suat lam viec cho phong Nhan su.
 
-![ATS Platform](https://visionary-nst4.onrender.com/dashboard/hr)
-*(Bản demo trực tiếp cho FPT Hackathon)*
+## Tinh nang noi bat
 
-Hệ thống Quản trị Tuyển dụng (ATS) thế hệ mới tích hợp Trí tuệ nhân tạo (Gemini AI), giúp tự động hóa quy trình sàng lọc hồ sơ, chấm điểm ứng viên và tối ưu hóa hiệu suất làm việc cho phòng Nhân sự.
+- **Tro ly Gemini AI**: Tu dong phan tich CV, trich xuat thong tin va cham diem Matching Score (0-100%) dua tren JD.
+- **Kanban Pipeline**: Quy trinh tuyen dung truc quan voi giao dien keo thay mem mai.
+- **HR Analytics**: He thong bao cao Pheuyen tuyen dung (Funnel) va thong ke nguon ung vien theo thoi gian thuc.
+- **Online Assessment**: He thong bai kiem tra nang luc dau vao va phieu danh gia (Scorecard) chuyen nghiep.
+- **Career Site**: Cong nghe nghiep hien dai, ho tro ung tuy nhanh (Guest Apply) va tra cuu trang thai ho so.
+- **Bao mat & Phan quyen**: Che do Privacy Mode che luong va thong tin nham cam theo vai tro nguoi dung.
 
-## 🌟 Tính năng nổi bật
+## Cong nghe su dung
 
-- **🤖 Trợ lý Gemini AI**: Tự động phân tích CV, trích xuất thông tin và chấm điểm Matching Score (0-100%) dựa trên JD.
-- **📋 Kanban Pipeline**: Quy trình tuyển dụng trực quan với giao diện kéo thả mượt mà.
-- **📊 HR Analytics**: Hệ thống báo cáo Phễu tuyển dụng (Funnel) và thống kê nguồn ứng viên theo thời gian thực.
-- **📝 Online Assessment**: Hệ thống bài kiểm tra năng lực đầu vào và phiếu đánh giá (Scorecard) chuyên nghiệp.
-- **📱 Career Site**: Cổng nghề nghiệp hiện đại, hỗ trợ ứng tuyển nhanh (Guest Apply) và tra cứu trạng thái hồ sơ.
-- **🔒 Bảo mật & Phân quyền**: Chế độ Privacy Mode che lương và thông tin nhạy cảm theo vai trò người dùng.
+- **Frontend**: Next.js 15 (App Router), Tailwind CSS, Shadcn UI, Lucide Icons, React Query, Recharts
+- **Backend**: NestJS, Prisma ORM, Passport.js (JWT + Google OAuth)
+- **AI Engine**: Google Gemini Pro API + HuggingFace Inference API (fallback chain)
+- **AI Microservice**: FastAPI (Python) - xu ly AI doc lap
+- **Database**: PostgreSQL (Supabase) voi Prisma migrations
+- **BFF Layer**: Next.js API proxy voi cookie-based auth
+- **Infrastructure**: Turborepo, Docker Compose (dev + prod), Redis (BullMQ job queue)
+- **Security**: Helmet, CSRF protection, Rate limiting (100 req/min), Brute force protection
+- **Testing**: Jest unit tests cho Auth, Applications, AI modules
+- **CI/CD**: GitHub Actions voi lint, typecheck, test, build, Docker verify
 
-## 🛠️ Công nghệ sử dụng
+## Cau truc Monorepo
 
-- **Frontend**: [Next.js 15](https://nextjs.org/) (App Router), [Tailwind CSS](https://tailwindcss.com/), [Shadcn UI](https://ui.shadcn.com/), [Lucide Icons](https://lucide.dev/).
-- **Backend**: [NestJS](https://nestjs.com/), [Prisma ORM](https://www.prisma.io/).
-- **AI Engine**: [Google Gemini Pro API](https://ai.google.dev/).
-- **Database**: [PostgreSQL](https://www.postgresql.org/) (Supabase).
-- **Infrastructure**: [Turborepo](https://turbo.build/), [Docker](https://www.docker.com/), [Cloudinary](https://cloudinary.com/) (File Storage).
-
-## 📁 Cấu trúc Monorepo
-
-```bash
+```
 ├── apps
-│   ├── frontend   # Giao diện Next.js
-│   └── backend    # API NestJS (Dockerized)
+│   ├── frontend       # Giao dien Next.js (React 19)
+│   ├── api            # BFF Layer (Next.js API proxy)
+│   ├── backend        # API NestJS (Dockerized)
+│   └── ai-service     # AI Microservice (FastAPI/Python)
 ├── packages
-│   ├── db         # Schema Prisma & Database Client
-│   ├── ui         # Shared UI Components (nếu có)
-│   └── shared-types # Typescript interfaces dùng chung
-└── turbo.json     # Cấu hình Monorepo Pipeline
+│   ├── db             # Schema Prisma & Database Client
+│   ├── ui             # Shared UI Components
+│   └── shared-types   # Typescript interfaces dung chung
+├── .github/workflows  # GitHub Actions CI/CD
+├── docker-compose.yml         # Dev environment
+├── docker-compose.prod.yml    # Production environment
+└── turbo.json                 # Cau hinh Monorepo Pipeline
 ```
 
-## 🚀 Hướng dẫn cài đặt & Chạy Local
+## Huong dan cai dat & Chay Local
 
-### 1. Cấu hình Environment Variables
-Tạo file `.env` tại các thư mục `apps/backend/` và `apps/frontend/` dựa trên file `.env.example`.
+### 1. Cau hinh Environment Variables
+Tao file `.env` tai cac thu muc `apps/backend/` va `apps/frontend/` dua tren file `.env.example`.
 
-### 2. Cài đặt Dependencies
+### 2. Cai dat Dependencies
 ```bash
 npm install
 ```
 
-### 3. Chạy dự án
+### 3. Chay du an
 ```bash
 npx turbo run dev
 ```
 
-## 🌐 Triển khai & Nạp dữ liệu (Render/Docker)
+### 4. Database
+```bash
+# Generate Prisma client
+npm run db:generate --workspace=@repo/db
 
-Dự án hiện đang hoạt động trên môi trường **Render**.
+# Push schema to database
+npm run db:push --workspace=@repo/db
 
-### Nạp dữ liệu mẫu (Seeding)
-Sau khi deploy backend thành công, truy cập đường dẫn sau để tự động nạp dữ liệu demo chuyên nghiệp:
-👉 `[BACKEND_URL]/seed-data`
+# Seed data
+npm run seed
+```
 
-## 📧 Liên hệ
-Dự án được phát triển cho cuộc thi Hackathon. Mọi thắc mắc xin vui lòng liên hệ đội ngũ phát triển.
+### 5. Docker
+```bash
+# Development
+docker compose up -d
 
-Dev: Ngọc Tân https://lnt1923050301.id.vn
+# Production
+docker compose -f docker-compose.prod.yml up -d
+```
+
+## API Documentation
+
+- Swagger UI: `http://localhost:7860/api-docs` (khi backend chay)
+- Endpoint duoc bao ve bang JWT; dung `Authorization: Bearer <token>`
+- Rate limiting: toi da 100 request/phut/IP
+- CSRF protection: yeu cau header `x-csrf-token` cho cac request POST/PUT/PATCH/DELETE
+- AI microservice (FastAPI): `http://localhost:5000`
+- BFF Layer: `http://localhost:3001`
+
+## Account Mac Dinh (Sau Seed)
+
+| Email | Password | Role |
+|-------|----------|------|
+| admin@example.com | ChangeMe123! | ADMIN |
+| hr@example.com | HrPass123! | HR |
+| employee@example.com | EmpPass123! | EMPLOYEE |
+| interviewer@example.com | InterviewPass123! | INTERVIEWER |
+
+## API Endpoints Quan Trong
+
+### Auth
+- `POST /auth/login` - Dang nhap
+- `GET /auth/google` - Google OAuth
+- `POST /auth/register` - Dang ky (admin demo)
+
+### Jobs
+- `GET /jobs/public` - Danh sach viec lam cong khai
+- `GET /jobs` - Danh sach viec lam (HR/Admin)
+- `POST /jobs` - Tao tin tuyen dung
+
+### Applications
+- `POST /applications/public/apply` - Ung tuy cong khai
+- `GET /applications` - Danh sach don ung tuyen
+- `PUT /applications/:id/status` - Cap nhat trang thai
+
+### AI
+- `POST /ai/parse-cv` - Phan tich CV
+- `POST /ai/score-match` - Cham diem phu hop
+- `POST /ai/summarize-cv` - Tom tat CV
+
+### Reports
+- `GET /reports/dashboard` - Thong ke dashboard
+- `GET /reports/funnel` - Pheuyen tuyen dung
+- `GET /reports/sources` - Thong ke nguon ung vien
+
+## Lien he
+
+Du an duoc phat trien cho cuoc thi Hackathon.
+Dev: Ngoc Tan

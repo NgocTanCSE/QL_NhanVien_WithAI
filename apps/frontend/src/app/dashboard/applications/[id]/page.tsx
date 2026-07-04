@@ -35,17 +35,29 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/use-auth';
+
+interface CommentItem {
+  id: string;
+  content: string;
+  createdAt: string;
+  user: { id: string; fullName: string; email: string; role: string };
+}
 
 export default function ApplicationDetailPage() {
   const { id } = useParams() as { id: string };
+  const { user } = useAuth();
   const [comment, setComment] = useState('');
   const queryClient = useQueryClient();
 
-  // Mocking comments for UI demo
-  const [comments, setComments] = useState([
-    { id: 1, user: 'HR Manager', text: 'Ứng viên này có kinh nghiệm React rất tốt, phù hợp với team Frontend.', date: '01/04/2026 10:30' },
-    { id: 2, user: 'Tech Lead', text: 'Cần kiểm tra thêm về kiến thức Microservices và AWS.', date: '02/04/2026 14:15' },
-  ]);
+  const { data: comments = [], refetch: refetchComments } = useQuery<CommentItem[]>({
+    queryKey: ['comments', id],
+    queryFn: async () => {
+      const res = await api.get(`/comments/application/${id}`);
+      return res.data;
+    },
+    enabled: !!id,
+  });
 
   const { data: application, isLoading } = useQuery<any>({
     queryKey: ['application', id],
@@ -56,20 +68,17 @@ export default function ApplicationDetailPage() {
     enabled: !!id,
   });
 
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!comment.trim()) return;
-
-    const newComment = {
-      id: Date.now(),
-      user: 'You (HR)',
-      text: comment,
-      date: new Date().toLocaleString('vi-VN'),
-    };
-
-    setComments([...comments, newComment]);
-    setComment('');
-    toast.success('Đã gửi bình luận');
+    try {
+      await api.post('/comments', { applicationId: id, content: comment });
+      setComment('');
+      refetchComments();
+      toast.success('Đã gửi bình luận');
+    } catch {
+      toast.error('Lỗi khi gửi bình luận');
+    }
   };
 
   const analyzeMutation = useMutation({
@@ -162,11 +171,15 @@ export default function ApplicationDetailPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-[#F7F9FB] flex items-center justify-center"><Star className="w-4 h-4 text-[#1C1C1C]/40" /></div>
-                      <span className="text-sm font-bold text-[#1C1C1C]">Kinh nghiệm: 5 năm</span>
+                      <span className="text-sm font-bold text-[#1C1C1C]">Kỹ năng: {Array.isArray(application.candidate.skills) ? application.candidate.skills.join(', ') : 'Chưa cập nhật'}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-[#F7F9FB] flex items-center justify-center"><FileText className="w-4 h-4 text-[#1C1C1C]/40" /></div>
-                      <a href="#" className="text-sm font-bold text-[#1C1C1C] underline underline-offset-4 hover:text-blue-600 transition-colors">CV_NguyenVanA.pdf</a>
+                      {application.candidate.cvUrl ? (
+                        <a href={`/candidates/${application.candidate.id}/view-cv`} target="_blank" className="text-sm font-bold text-[#1C1C1C] underline underline-offset-4 hover:text-blue-600 transition-colors">Xem CV</a>
+                      ) : (
+                        <span className="text-sm font-bold text-[#1C1C1C]/40">Chưa có CV</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -274,14 +287,14 @@ export default function ApplicationDetailPage() {
                 {comments.map((msg) => (
                   <div key={msg.id} className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-[#1C1C1C] uppercase tracking-widest">{msg.user}</span>
-                      <span className="text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest">{msg.date}</span>
+                      <span className="text-[10px] font-bold text-[#1C1C1C] uppercase tracking-widest">{msg.user.fullName || msg.user.email}</span>
+                      <span className="text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest">{new Date(msg.createdAt).toLocaleString('vi-VN')}</span>
                     </div>
                     <div className={cn(
                       "p-4 rounded-2xl text-xs font-medium leading-relaxed",
-                      msg.user.includes('You') ? "bg-[#E3F5FF] text-[#1C1C1C]" : "bg-[#F7F9FB] text-[#1C1C1C]/60"
+                      msg.user.id === user?.id ? "bg-[#E3F5FF] text-[#1C1C1C]" : "bg-[#F7F9FB] text-[#1C1C1C]/60"
                     )}>
-                      {msg.text}
+                      {msg.content}
                     </div>
                   </div>
                 ))}

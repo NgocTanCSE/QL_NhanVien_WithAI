@@ -14,7 +14,9 @@ import {
   ArrowDownRight,
   Sparkles,
   Users,
-  Receipt
+  Receipt,
+  Upload,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -71,25 +73,77 @@ export default function HRDashboardPage() {
     }
   };
 
-  const [jobForm, setJobForm] = useState({ title: '', department: '', salaryMin: '', salaryMax: '', description: '' });
+  const handleExportCsv = () => {
+    if (!recentApps || recentApps.length === 0) {
+      toast.error('Không có dữ liệu để xuất CSV');
+      return;
+    }
+    const headers = ['Tên Ứng viên', 'Email', 'Vị trí', 'AI Match %'];
+    const rows = recentApps.map((app: any) => [
+      app.candidate.fullName,
+      app.candidate.email,
+      app.job.title,
+      `${app.aiMatchingScore}%`,
+    ]);
+    const csvContent = [headers, ...rows]
+      .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'recent_applications.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Đã tải file CSV');
+  };
+
+  const [jobForm, setJobForm] = useState({ title: '', department: '', salaryMin: '', salaryMax: '', description: '', headcount: '1', deadline: '' });
   const [isJobDialogOpen, setIsJobDialogOpen] = useState(false);
+  const [bulkForm, setBulkForm] = useState({ cvText: '', jobDescription: '' });
+  const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
+  const [bulkLoading, setBulkLoading] = useState(false);
 
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await api.post('/jobs', {
-        ...jobForm,
+        title: jobForm.title,
+        department: jobForm.department,
         salaryMin: jobForm.salaryMin ? Number(jobForm.salaryMin) : null,
         salaryMax: jobForm.salaryMax ? Number(jobForm.salaryMax) : null,
-        headcount: Number((jobForm as any).headcount || 1),
-        deadline: (jobForm as any).deadline || null,
-        status: 'OPEN'
+        description: jobForm.description,
+        headcount: Number(jobForm.headcount || 1),
+        deadline: jobForm.deadline || null,
+        status: 'OPEN',
       });
       toast.success('Đã đăng tin tuyển dụng mới');
       setIsJobDialogOpen(false);
-      setJobForm({ title: '', department: '', salaryMin: '', salaryMax: '', description: '' });
+      setJobForm({ title: '', department: '', salaryMin: '', salaryMax: '', description: '', headcount: '1', deadline: '' });
     } catch (err) {
       toast.error('Lỗi khi tạo tin tuyển dụng');
+    }
+  };
+
+  const handleCreateBulk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bulkForm.cvText.trim() || !bulkForm.jobDescription.trim()) {
+      toast.error('Vui lòng nhập đầy đủ nội dung CV và mô tả công việc');
+      return;
+    }
+    setBulkLoading(true);
+    try {
+      await api.post('/ai/bulk-cv', {
+        jobs: [{ cvText: bulkForm.cvText, jobDescription: bulkForm.jobDescription }]
+      });
+      toast.success('Đã gửi phân tích CV thành công');
+      setIsBulkDialogOpen(false);
+      setBulkForm({ cvText: '', jobDescription: '' });
+    } catch (err) {
+      toast.error('Lỗi khi gửi phân tích CV');
+    } finally {
+      setBulkLoading(false);
     }
   };
 
@@ -170,8 +224,8 @@ export default function HRDashboardPage() {
                       <Input 
                         type="number" 
                         placeholder="1" 
-                        value={(jobForm as any).headcount || '1'}
-                        onChange={(e) => setJobForm({ ...jobForm, headcount: e.target.value } as any)}
+                        value={jobForm.headcount}
+                        onChange={(e) => setJobForm({ ...jobForm, headcount: e.target.value })}
                         required
                         min="1"
                         className="h-11 bg-[#F7F9FB] border-none rounded-xl text-sm"
@@ -181,8 +235,8 @@ export default function HRDashboardPage() {
                       <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Hạn chót</Label>
                       <Input 
                         type="date" 
-                        value={(jobForm as any).deadline || ''}
-                        onChange={(e) => setJobForm({ ...jobForm, deadline: e.target.value } as any)}
+                        value={jobForm.deadline}
+                        onChange={(e) => setJobForm({ ...jobForm, deadline: e.target.value })}
                         className="h-11 bg-[#F7F9FB] border-none rounded-xl text-sm"
                       />
                     </div>
@@ -205,8 +259,54 @@ export default function HRDashboardPage() {
                 </DialogFooter>
               </form>
             </DialogContent>
-         </Dialog>
-      </div>
+          </Dialog>
+          {/* Bulk CV Dialog */}
+          <Dialog open={isBulkDialogOpen} onOpenChange={setIsBulkDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="ml-2 bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-xl h-10 px-4 text-xs font-bold uppercase tracking-widest transition-all">
+                <Upload className="w-4 h-4 mr-2" /> Phân tích CV
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[600px] bg-white rounded-[24px] border-none shadow-2xl">
+              <form onSubmit={handleCreateBulk}>
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-black">Phân tích CV bằng AI</DialogTitle>
+                  <DialogDescription className="text-xs font-bold text-[#1C1C1C]/40 uppercase tracking-widest">
+                    Nhập nội dung CV và mô tả công việc để AI phân tích
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-6">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Nội dung CV</Label>
+                    <Textarea
+                      placeholder="Dán nội dung CV vào đây..."
+                      value={bulkForm.cvText}
+                      onChange={(e) => setBulkForm({ ...bulkForm, cvText: e.target.value })}
+                      rows={6}
+                      className="min-h-[150px] bg-[#F7F9FB] border-none rounded-xl text-sm"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Mô tả công việc (JD)</Label>
+                    <Textarea
+                      placeholder="Dán mô tả công việc vào đây..."
+                      value={bulkForm.jobDescription}
+                      onChange={(e) => setBulkForm({ ...bulkForm, jobDescription: e.target.value })}
+                      rows={4}
+                      className="min-h-[100px] bg-[#F7F9FB] border-none rounded-xl text-sm"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button type="submit" disabled={bulkLoading} className="w-full h-12 bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-xl font-bold text-xs uppercase tracking-widest">
+                    {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    {bulkLoading ? 'Đang phân tích...' : 'Phân tích CV'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+       </div>
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -229,7 +329,7 @@ export default function HRDashboardPage() {
 
       {/* HRIS Navigation Shortcuts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-         <Link href="/dashboard/hr/employees" className="group p-8 bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 transition-all flex flex-col items-center text-center">
+         <Link href="/dashboard/users" className="group p-8 bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 transition-all flex flex-col items-center text-center">
             <div className="w-14 h-14 rounded-[20px] bg-indigo-50 flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
                <Users className="w-7 h-7" />
             </div>
@@ -270,13 +370,7 @@ export default function HRDashboardPage() {
            
            <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats?.statusDist || [
-                  { name: 'Mới', value: 95 },
-                  { name: 'Sàng lọc', value: 75 },
-                  { name: 'Phỏng vấn', value: 30 },
-                  { name: 'Offer', value: 15 },
-                  { name: 'Hired', value: 10 }
-                ]}>
+                <BarChart data={stats?.statusDist || []}>
                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1C1C1C05" />
                    <XAxis 
                     dataKey="name" 
@@ -302,19 +396,19 @@ export default function HRDashboardPage() {
         <div className="bg-[#1C1C1C] rounded-3xl p-8 text-white relative shadow-2xl flex flex-col justify-center overflow-hidden">
            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-[80px]" />
            
-           <div className="relative z-10">
-             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md mb-6">
-               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-               <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">AI Assistant</span>
-             </div>
-             
-             <h3 className="text-xl font-bold leading-tight mb-4">
-               Phát hiện 3 ứng viên xuất sắc (Match &gt; 90%)
-             </h3>
-             
-             <p className="text-white/40 text-xs mb-8 leading-relaxed">
-               Hệ thống Gemini AI vừa phân tích CV và phát hiện 3 ứng viên phù hợp với vị trí "Frontend Engineer". Bạn nên sắp xếp phỏng vấn ngay.
-             </p>
+            <div className="relative z-10">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md mb-6">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">AI Assistant</span>
+              </div>
+              
+              <h3 className="text-xl font-bold leading-tight mb-4">
+                {isLoading ? 'Đang tải dữ liệu AI...' : `Tổng quan hệ thống: ${stats?.totalApplications || 0} hồ sơ, ${stats?.pendingInterviews || 0} phỏng vấn sắp tới`}
+              </h3>
+              
+              <p className="text-white/40 text-xs mb-8 leading-relaxed">
+                {isLoading ? 'Đang tải...' : `Hệ thống đang quản lý ${stats?.totalJobs || 0} tin tuyển dụng hoạt động. Bạn có thể theo dõi pipeline ở bên dưới.`}
+              </p>
              
              <Button 
                asChild
@@ -332,7 +426,8 @@ export default function HRDashboardPage() {
               <h3 className="text-sm font-bold">Hồ sơ mới chờ duyệt</h3>
               <p className="text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest mt-1">Duyệt thủ công hoặc xem chi tiết</p>
            </div>
-           <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-[#1C1C1C]/40">Xem tất cả</Button>
+            <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-[#1C1C1C]/40 mr-2" onClick={handleExportCsv}>Xuất CSV</Button>
+            <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-[#1C1C1C]/40">Xem tất cả</Button>
         </div>
 
         <div className="overflow-x-auto">

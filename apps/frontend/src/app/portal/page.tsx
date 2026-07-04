@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Search, ArrowRight, Mail, Phone, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import api from '@/lib/api';
 
 export default function CandidatePortalPage() {
   const [email, setEmail] = useState('');
@@ -19,18 +20,24 @@ export default function CandidatePortalPage() {
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    
-    // Giả lập tìm kiếm hồ sơ
-    setTimeout(() => {
-      setIsLoading(false);
-      if (email === 'demo@example.com') {
+
+    try {
+      const res = await api.get('/candidates/check-status', { params: { email } });
+      if (res.data.isVerified) {
+        sessionStorage.setItem('portal_email', email);
         router.push('/portal/status');
       } else {
         toast.error('Không tìm thấy hồ sơ', {
-          description: 'Vui lòng kiểm tra lại Email và Số điện thoại của bạn.'
+          description: 'Email chưa được xác thực hoặc chưa có đơn ứng tuyển nào.'
         });
       }
-    }, 1500);
+    } catch {
+      toast.error('Không tìm thấy hồ sơ', {
+        description: 'Vui lòng kiểm tra lại Email và Số điện thoại của bạn.'
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -55,10 +62,10 @@ export default function CandidatePortalPage() {
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 ml-1">Email ứng tuyển</label>
                 <div className="relative">
                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
-                   <Input 
-                    type="email" 
-                    required 
-                    placeholder="example@gmail.com" 
+                   <Input
+                    type="email"
+                    required
+                    placeholder="example@gmail.com"
                     className="h-12 pl-12 bg-[#F7F9FB] border-none rounded-2xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -70,10 +77,10 @@ export default function CandidatePortalPage() {
                 <label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 ml-1">Số điện thoại</label>
                 <div className="relative">
                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
-                   <Input 
-                    type="tel" 
-                    required 
-                    placeholder="0901234567" 
+                   <Input
+                    type="tel"
+                    required
+                    placeholder="0901234567"
                     className="h-12 pl-12 bg-[#F7F9FB] border-none rounded-2xl focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -81,8 +88,8 @@ export default function CandidatePortalPage() {
                 </div>
               </div>
 
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 disabled={isLoading}
                 className="w-full h-12 bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#1C1C1C]/10 gap-2 mt-4"
               >

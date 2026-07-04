@@ -23,7 +23,26 @@ services:
       retries: 5
 
   # ============================================================
-  # Backend (NestJS) - chạy bằng ts-node trong dev, dùng volume mount
+  # Redis (BullMQ queue backend)
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: ats_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ats_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Backend (NestJS)
   # ============================================================
   backend:
     build:
@@ -32,18 +51,22 @@ services:
     container_name: ats_backend
     restart: unless-stopped
     ports:
-      - "4000:4000"
+      - "7860:7860"
     environment:
       NODE_ENV: ${NODE_ENV:-development}
-      PORT: ${PORT:-4000}
+      PORT: ${PORT:-7860}
       DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://redis:6379
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      # AI
       GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-pro}
-      # Email
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash-lite}
+      HF_TOKEN: ${HF_TOKEN}
+      HF_MODEL: ${HF_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      AI_SERVICE_URL: http://ai-service:5000
+      AI_SERVICE_KEY: ${AI_SERVICE_KEY:-change-me-in-production}
+      RUN_SEED: ${RUN_SEED:-true}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -51,14 +74,11 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-ATS TuyenDung}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
-      # Storage (Cloud/Local)
       STORAGE_LOCAL_PATH: ${STORAGE_LOCAL_PATH:-/app/storage/uploads}
       SUPABASE_URL: ${SUPABASE_URL}
-      # Khuyên dùng SERVICE_ROLE_KEY để backend có quyền ghi vào Storage mà không cần config RLS phức tạp
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
       SUPABASE_BUCKET: ${SUPABASE_BUCKET:-cvs}
-      # Google OAuth
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
@@ -73,6 +93,34 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ats_network
+
+  # ============================================================
+  # AI microservice (FastAPI)
+  # ============================================================
+  ai-service:
+    build:
+      context: apps/ai-service
+      dockerfile: Dockerfile
+    container_name: ats_ai_service
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - HF_TOKEN=${HF_TOKEN}
+      - HF_MODEL=${HF_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash-lite}
+      - AI_SERVICE_KEY=${AI_SERVICE_KEY:-change-me-in-production}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     networks:
       - ats_network
 
@@ -91,7 +139,8 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3001
-      BACKEND_URL: http://backend:4000
+      BACKEND_URL: http://backend:7860
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
     working_dir: /app/apps/api
     command: npm run dev
     volumes:
@@ -104,7 +153,7 @@ services:
       - ats_network
 
   # ============================================================
-  # Frontend (Next.js) - dev mode với hot reload
+  # Frontend (Next.js) - dev mode
   # ============================================================
   frontend:
     build:
@@ -119,6 +168,12 @@ services:
       NEXT_PUBLIC_API_URL: http://localhost:3001
     working_dir: /app/apps/frontend
     command: npx next dev
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     volumes:
       - .:/app
       - /app/node_modules
@@ -131,6 +186,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  redis_data:
     driver: local
   uploads_data:
     driver: local

@@ -61,4 +61,4 @@ WORKDIR /app/apps/backend
 USER nestjs
 
 # Start the application server with automatic database sync on Port 7860
-CMD npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss && node dist/main.js
+CMD npx prisma migrate deploy --schema ../../packages/db/prisma/schema.prisma && npm run db:seed && node dist/main.js

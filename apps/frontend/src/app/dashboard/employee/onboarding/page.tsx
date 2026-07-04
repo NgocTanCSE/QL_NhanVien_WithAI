@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Circle, Clock, Flame, ShieldAlert, Sparkles } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, Flame, ShieldAlert, Sparkles, SquareCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function OnboardingPage() {
@@ -60,7 +60,7 @@ export default function OnboardingPage() {
 
       <div className="space-y-4">
         <h3 className="font-bold text-lg text-[#1C1C1C] flex items-center gap-2">
-          <CheckSquare className="w-5 h-5 text-indigo-500" /> Checklist cần làm
+          <SquareCheck className="w-5 h-5 text-indigo-500" /> Checklist cần làm
         </h3>
 
         {totalCount === 0 ? (
@@ -104,16 +104,5 @@ export default function OnboardingPage() {
         )}
       </div>
     </div>
-  );
-}
-
-function CheckSquare({ className }: { className?: string }) {
-  return (
-    <svg className={className} 
-      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    >
-      <polyline points="9 11 12 14 22 4" />
-      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-    </svg>
   );
 }

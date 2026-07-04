@@ -90,7 +90,7 @@ export function CandidateDetailContent({
         title: `Phỏng vấn chuyên sâu - ${name}`,
         scheduledAt: interviewDate,
         format: interviewFormat,
-        meetingLink: interviewFormat === 'ONLINE' ? 'https://meet.google.com/abc-xyz-123' : undefined
+        meetingLink: interviewFormat === 'ONLINE' ? undefined : undefined
       });
     },
     onSuccess: () => {

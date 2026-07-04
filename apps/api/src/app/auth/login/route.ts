@@ -7,10 +7,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     
     // 1. Forward login request to NestJS Backend
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:4000';
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:7860';
     const response = await axios.post(`${backendUrl}/auth/login`, body);
     
-    const { accessToken, user } = response.data;
+    const payload = response.data?.data ?? response.data;
+    const accessToken = payload?.accessToken;
+    const user = payload?.user;
     
     // 2. Create HttpOnly cookie for the access token
     const cookie = serialize('ats_access_token', accessToken, {

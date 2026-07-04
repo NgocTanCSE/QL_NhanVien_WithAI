@@ -20,6 +20,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export default function JobsManagementPage() {
   const queryClient = useQueryClient();
@@ -28,6 +29,7 @@ export default function JobsManagementPage() {
   const [editingJob, setEditingJob] = useState<any>(null);
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [filterDept, setFilterDept] = useState<string>('ALL');
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   
   // Form State
   const [formData, setFormData] = useState({
@@ -315,11 +317,7 @@ export default function JobsManagementPage() {
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          onClick={() => {
-                            if (window.confirm('Bạn có chắc chắn muốn xóa tin tuyển dụng này?')) {
-                              deleteMutation.mutate(job.id);
-                            }
-                          }}
+                          onClick={() => setDeleteTarget(job.id)}
                           className="h-8 w-8 text-red-500/40 hover:bg-red-50 hover:text-red-500"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -466,6 +464,19 @@ export default function JobsManagementPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        title="Xóa tin tuyển dụng"
+        description="Bạn có chắc chắn muốn xóa tin tuyển dụng này? Hành động này không thể hoàn tác."
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget);
+            setDeleteTarget(null);
+          }
+        }}
+      />
     </div>
   );
 }

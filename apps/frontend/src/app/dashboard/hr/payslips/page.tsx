@@ -38,7 +38,7 @@ export default function HRPayslipsPage() {
 
   const generateMutation = useMutation({
     mutationFn: (data: { month: number, year: number }) => 
-      api.post('/payslips/generate', data),
+      api.post('/payslips/generate-monthly', data),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['admin-payslips'] });
       toast.success(res.data.message || 'Đã chốt lương thành công!');
@@ -53,8 +53,9 @@ export default function HRPayslipsPage() {
   const totals = payslips?.reduce((acc, curr) => ({
     base: acc.base + curr.baseSalary,
     net: acc.net + curr.netSalary,
-    count: acc.count + 1
-  }), { base: 0, net: 0, count: 0 });
+    count: acc.count + 1,
+    paidCount: acc.paidCount + (curr.status === 'PAID' ? 1 : 0),
+  }), { base: 0, net: 0, count: 0, paidCount: 0 });
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
@@ -78,14 +79,15 @@ export default function HRPayslipsPage() {
                ))}
              </select>
              <div className="h-4 w-px bg-[#1C1C1C]/5 mx-1" />
-             <select 
-               value={selectedYear} 
-               onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-               className="bg-transparent border-none text-[10px] font-black uppercase tracking-widest outline-none py-2 pr-2"
-             >
-               <option value={2024}>2024</option>
-               <option value={2023}>2023</option>
-             </select>
+              <select 
+                value={selectedYear} 
+                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                className="bg-transparent border-none text-[10px] font-black uppercase tracking-widest outline-none py-2 pr-2"
+              >
+                {[2026, 2025, 2024, 2023].map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
           </div>
           <Button 
             onClick={() => generateMutation.mutate({ month: selectedMonth, year: selectedYear })}
@@ -116,14 +118,18 @@ export default function HRPayslipsPage() {
                <div className="w-3/4 h-full bg-[#1C1C1C] rounded-full" />
             </div>
          </div>
-         <div className="bg-white rounded-[32px] border border-[#1C1C1C]/5 p-8 shadow-sm">
+          <div className="bg-white rounded-[32px] border border-[#1C1C1C]/5 p-8 shadow-sm">
             <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest mb-3">Trạng thái thanh toán</p>
             <div className="flex items-center justify-between">
-               <h3 className="text-2xl font-black">75%</h3>
-               <Badge className="bg-emerald-50 text-emerald-600 border-none rounded-lg text-[10px] font-black uppercase tracking-widest">On Track</Badge>
+               <h3 className="text-2xl font-black">{totals?.count ? Math.round((totals.paidCount || 0) / totals.count * 100) : 0}%</h3>
+               <Badge className={cn("border-none rounded-lg text-[10px] font-black uppercase tracking-widest",
+                 (totals?.paidCount || 0) === (totals?.count || 0) ? "bg-emerald-50 text-emerald-600" : "bg-yellow-50 text-yellow-600"
+               )}>
+                 {(totals?.paidCount || 0) === (totals?.count || 0) ? 'Hoàn thành' : 'Đang xử lý'}
+               </Badge>
             </div>
-            <p className="text-[10px] font-bold text-[#1C1C1C]/40 mt-6 italic">25/30 Nhân viên đã nhận lương</p>
-         </div>
+            <p className="text-[10px] font-bold text-[#1C1C1C]/40 mt-6 italic">{totals?.paidCount || 0}/{totals?.count || 0} Nhân viên đã nhận lương</p>
+          </div>
       </div>
 
       <div className="bg-white rounded-[40px] border border-[#1C1C1C]/5 shadow-sm overflow-hidden">

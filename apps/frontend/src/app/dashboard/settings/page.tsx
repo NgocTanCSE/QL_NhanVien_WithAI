@@ -38,6 +38,28 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'profile' | 'admin' | 'notifications' | 'security'>('profile');
   const isAdmin = authUser?.role === 'ADMIN';
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const { data: notifPrefs, refetch: refetchNotifPrefs } = useQuery<any>({
+    queryKey: ['notification-preferences'],
+    queryFn: async () => {
+      const res = await api.get('/notifications/preferences');
+      return res.data;
+    },
+    enabled: activeTab === 'notifications',
+  });
+
+  const [emailEnabled, setEmailEnabled] = useState(true);
+  const [pushEnabled, setPushEnabled] = useState(false);
+
+  useEffect(() => {
+    if (notifPrefs) {
+      setEmailEnabled(notifPrefs.emailEnabled);
+      setPushEnabled(notifPrefs.pushEnabled);
+    }
+  }, [notifPrefs]);
 
   const { data: users, refetch: refetchUsers } = useQuery<any[]>({
     queryKey: ['admin-users'],
@@ -79,6 +101,28 @@ export default function SettingsPage() {
       refetchUsers();
     } catch (err) {
       toast.error('Failed to update user');
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!newPassword || newPassword.length < 6) {
+      toast.error('Mật khẩu phải có ít nhất 6 ký tự');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('Mật khẩu xác nhận không khớp');
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      await api.put(`/users/${authUser?.id}`, { password: newPassword });
+      toast.success('Đổi mật khẩu thành công');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      toast.error('Lỗi khi đổi mật khẩu');
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -258,12 +302,12 @@ export default function SettingsPage() {
             <div className="bg-white dark:bg-[#1E1E1E] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-8 animate-in fade-in zoom-in-95">
                <div>
                   <h3 className="font-bold text-lg text-[#1C1C1C] dark:text-white">{t('settings.tab.notifications')}</h3>
-                  <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40">{t('settings.desc')}</p>
+                  <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40">Quản lý thông báo hệ thống</p>
                </div>
                <div className="space-y-4">
                   {[
-                    { key: 'settings.form.notifications.email', icon: Mail, checked: true },
-                    { key: 'settings.form.notifications.push', icon: Zap, checked: false }
+                    { key: 'settings.form.notifications.email', icon: Mail, enabled: emailEnabled, toggle: async () => { const newVal = !emailEnabled; setEmailEnabled(newVal); await api.put('/notifications/preferences', { emailEnabled: newVal }); refetchNotifPrefs(); } },
+                    { key: 'settings.form.notifications.push', icon: Zap, enabled: pushEnabled, toggle: async () => { const newVal = !pushEnabled; setPushEnabled(newVal); await api.put('/notifications/preferences', { pushEnabled: newVal }); refetchNotifPrefs(); } }
                   ].map((item) => (
                     <div key={item.key} className="flex items-center justify-between p-5 bg-[#F7F9FB] dark:bg-white/5 rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5">
                        <div className="flex items-center gap-4">
@@ -272,15 +316,18 @@ export default function SettingsPage() {
                           </div>
                           <div>
                             <span className="text-sm font-bold">{t(item.key)}</span>
-                            <p className="text-[10px] opacity-40 font-medium">Auto-sync with dashboard</p>
+                            <p className="text-[10px] opacity-40 font-medium">Tự động đồng bộ với Dashboard</p>
                           </div>
                        </div>
-                       <div className={cn(
-                          "w-10 h-5 rounded-full relative cursor-not-allowed",
-                          item.checked ? "bg-green-500" : "bg-[#1C1C1C]/10 dark:bg-white/10"
-                        )}>
-                          <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all", item.checked ? "left-[22px]" : "left-0.5")}></div>
-                       </div>
+                       <button
+                         onClick={item.toggle}
+                         className={cn(
+                           "w-10 h-5 rounded-full relative transition-all duration-300",
+                           item.enabled ? "bg-green-500" : "bg-[#1C1C1C]/10 dark:bg-white/10"
+                         )}
+                       >
+                          <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all duration-300", item.enabled ? "left-[22px]" : "left-0.5")}></div>
+                       </button>
                     </div>
                   ))}
                </div>
@@ -291,7 +338,7 @@ export default function SettingsPage() {
             <div className="bg-white dark:bg-[#1E1E1E] rounded-3xl p-8 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm space-y-8 animate-in fade-in zoom-in-95">
                <div>
                   <h3 className="font-bold text-lg text-[#1C1C1C] dark:text-white">{t('settings.tab.security')}</h3>
-                  <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40">Manage your password and active sessions</p>
+                  <p className="text-xs text-[#1C1C1C]/40 dark:text-white/40">Quản lý mật khẩu và phiên đăng nhập</p>
                </div>
                
                <div className="space-y-6">
@@ -300,12 +347,29 @@ export default function SettingsPage() {
                         <Lock className="w-4 h-4 text-primary" />
                         <span className="text-xs font-black uppercase tracking-widest opacity-60">{t('settings.form.security.password')}</span>
                      </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Input type="password" placeholder="New Password" className="h-12 bg-white dark:bg-white/5 border-none rounded-2xl px-4" />
-                        <Button className="h-12 rounded-2xl bg-[#1C1C1C] dark:bg-white text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-lg shadow-black/10">
-                          {t('settings.form.save')}
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Input
+                          type="password"
+                          placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="h-12 bg-white dark:bg-white/5 border-none rounded-2xl px-4"
+                        />
+                        <Input
+                          type="password"
+                          placeholder="Xác nhận mật khẩu mới"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="h-12 bg-white dark:bg-white/5 border-none rounded-2xl px-4"
+                        />
+                        <Button
+                          onClick={handleChangePassword}
+                          disabled={isChangingPassword || !newPassword || !confirmPassword}
+                          className="h-12 rounded-2xl bg-[#1C1C1C] dark:bg-white text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-lg shadow-black/10"
+                        >
+                          {isChangingPassword ? 'Đang lưu...' : t('settings.form.save')}
                         </Button>
-                     </div>
+                      </div>
                   </div>
 
                   <div className="p-6 bg-[#F7F9FB] dark:bg-white/5 rounded-2xl border border-[#1C1C1C]/5 dark:border-white/5">
@@ -317,9 +381,12 @@ export default function SettingsPage() {
                         <div className="flex items-center justify-between text-sm p-3 bg-white dark:bg-white/5 rounded-xl border border-black/5 dark:border-white/5">
                            <div className="flex items-center gap-3">
                               <UserCheck className="w-4 h-4 text-green-500" />
-                              <span className="font-bold">Windows • Chrome</span>
+                              <div>
+                                <span className="font-bold">{typeof navigator !== 'undefined' ? navigator.platform : 'Current Device'}</span>
+                                <p className="text-[10px] opacity-40 font-medium">Phiên hiện tại</p>
+                              </div>
                            </div>
-                           <span className="text-[10px] font-bold opacity-40">Current Session</span>
+                           <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded">Đang hoạt động</span>
                         </div>
                      </div>
                   </div>
@@ -360,6 +427,7 @@ export default function SettingsPage() {
                             <option value="ADMIN">ADMIN</option>
                             <option value="HR">HR</option>
                             <option value="INTERVIEWER">INTERVIEWER</option>
+                            <option value="EMPLOYEE">EMPLOYEE</option>
                           </select>
                         </td>
                         <td className="py-5">

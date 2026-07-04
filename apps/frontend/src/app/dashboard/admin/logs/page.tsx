@@ -51,7 +51,24 @@ export default function AuditLogsPage() {
               className="h-10 w-64 pl-10 bg-white border-[#1C1C1C]/5 rounded-xl text-xs"
             />
           </div>
-          <Button variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-xs font-bold uppercase tracking-widest px-4">
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              if (!logs?.length) return;
+              const headers = ['ID', 'User', 'Action', 'Entity', 'Entity ID', 'Created At'];
+              const rows = logs.map((log: any) => [log.id, log.userId || '', log.action, log.entity, log.entityId, log.createdAt]);
+              const csv = [headers, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'audit_logs.csv';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+            }}
+            className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-xs font-bold uppercase tracking-widest px-4"
+          >
             Xuất Báo Cáo
           </Button>
         </div>

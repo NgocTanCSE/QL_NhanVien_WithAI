@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:4000/:path*', // Proxy to NestJS Backend
+        destination: 'http://localhost:7860/:path*', // Proxy to NestJS Backend
       },
     ];
   },

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as fs from 'fs';
 import { PrismaService } from '../prisma/prisma.service';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 import { AiService } from '../ai/ai.service';
 import { StorageService } from '../storage/storage.service';
 import { MailerService } from '../mailer/mailer.service';
@@ -28,7 +29,7 @@ export class ApplicationsService {
   ) {}
 
   // Lấy danh sách theo status + RBAC
-  findAll(jobId?: string, status?: string, user?: { id: string, role: string }) {
+  findAll(jobId?: string, status?: string, user?: { id: string, role: string }, pagination?: PaginationDto) {
     const where: any = {};
     if (jobId) where.jobId = jobId;
     if (status) where.status = status;
@@ -49,8 +50,12 @@ export class ApplicationsService {
       where.candidateId = user.id;
     }
 
-    return (this.prisma as any).application.findMany({
+const page = pagination?.page ?? 1;
+    const limit = pagination?.limit ?? 20;
+    return this.prisma.application.findMany({
       where,
+      skip: (page - 1) * limit,
+      take: limit,
       include: {
         candidate: {
           select: {
@@ -71,7 +76,7 @@ export class ApplicationsService {
   }
 
   async findOne(id: string, userRole?: string) {
-    const app = await (this.prisma as any).application.findUnique({
+    const app = await this.prisma.application.findUnique({
       where: { id },
       include: {
         candidate: true,
@@ -115,7 +120,7 @@ export class ApplicationsService {
     if (!data.jobId) throw new BadRequestException('Mã công việc (jobId) không hợp lệ');
 
     // Kiểm tra job tồn tại và trạng thái
-    const job = await (this.prisma as any).jobPosting.findUnique({
+    const job = await this.prisma.jobPosting.findUnique({
       where: { id: data.jobId },
     });
     if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
@@ -151,7 +156,7 @@ export class ApplicationsService {
     }
 
     // 1. Tìm hoặc tạo Candidate
-    let candidate = await (this.prisma as any).candidate.findUnique({
+    let candidate = await this.prisma.candidate.findUnique({
       where: { email: data.email },
     });
 
@@ -175,7 +180,7 @@ export class ApplicationsService {
     }
 
     if (candidate) {
-      candidate = await (this.prisma as any).candidate.update({
+      candidate = await this.prisma.candidate.update({
         where: { id: candidate.id },
         data: {
           fullName: data.fullName,
@@ -185,7 +190,7 @@ export class ApplicationsService {
         },
       });
     } else {
-      candidate = await (this.prisma as any).candidate.create({
+      candidate = await this.prisma.candidate.create({
         data: {
           fullName: data.fullName,
           email: data.email,
@@ -198,7 +203,7 @@ export class ApplicationsService {
     }
 
     // 2. Kiểm tra trùng đơn
-    const existingApp = await (this.prisma as any).application.findUnique({
+    const existingApp = await this.prisma.application.findUnique({
       where: {
         candidateId_jobId: {
           candidateId: candidate.id,
@@ -208,7 +213,7 @@ export class ApplicationsService {
     });
     if (existingApp) {
       // Thay vì throw 409, chúng ta cập nhật timestamp và báo thành công
-      await (this.prisma as any).application.update({
+      await this.prisma.application.update({
         where: { id: existingApp.id },
         data: { lastActionAt: new Date() }
       });
@@ -223,7 +228,7 @@ export class ApplicationsService {
     }
 
     // 3. Tạo Application
-    const application = await (this.prisma as any).application.create({
+    const application = await this.prisma.application.create({
       data: {
         candidateId: candidate.id,
         jobId: data.jobId,
@@ -269,17 +274,17 @@ export class ApplicationsService {
    * 1-Click Apply dành cho ứng viên đã đăng nhập (Google/Social)
    */
   async applyWithProfile(candidateId: string, jobId: string) {
-    const job = await (this.prisma as any).jobPosting.findUnique({ where: { id: jobId } });
+    const job = await this.prisma.jobPosting.findUnique({ where: { id: jobId } });
     if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');
     if (job.status === 'CLOSED') {
       throw new BadRequestException('Vị trí này đã tuyển đủ hoặc đã dừng nhận hồ sơ.');
     }
 
-    const candidate = await (this.prisma as any).candidate.findUnique({ where: { id: candidateId } });
+    const candidate = await this.prisma.candidate.findUnique({ where: { id: candidateId } });
     if (!candidate) throw new NotFoundException('Thông tin ứng viên không tồn tại');
 
     // Kiểm tra trùng đơn
-    const existingApp = await (this.prisma as any).application.findUnique({
+    const existingApp = await this.prisma.application.findUnique({
       where: {
         candidateId_jobId: {
           candidateId,
@@ -289,7 +294,7 @@ export class ApplicationsService {
     });
     if (existingApp) {
       // Cập nhật timestamp cho đơn hiện có
-      await (this.prisma as any).application.update({
+      await this.prisma.application.update({
         where: { id: existingApp.id },
         data: { lastActionAt: new Date() }
       });
@@ -302,7 +307,7 @@ export class ApplicationsService {
       };
     }
 
-    const application = await (this.prisma as any).application.create({
+    const application = await this.prisma.application.create({
       data: {
         candidateId,
         jobId,
@@ -334,8 +339,8 @@ export class ApplicationsService {
     };
   }
 
-  async update(id: string, data: { status?: string; notes?: string; isTalentPool?: boolean }) {
-    const app = await (this.prisma as any).application.update({
+  async update(id: string, data: { status?: string; notes?: string; isTalentPool?: boolean }, userId?: string) {
+    const app = await this.prisma.application.update({
       where: { id },
       data: {
         ...data,
@@ -345,7 +350,6 @@ export class ApplicationsService {
     });
 
     if (data.status === 'REJECTED') {
-      // Gửi email từ chối (Background)
       this.mailer.sendRejectionEmail(
         app.candidate.email,
         app.candidate.fullName,
@@ -353,9 +357,8 @@ export class ApplicationsService {
       ).catch(e => console.error('Lỗi gửi email từ chối (BG):', e));
     }
 
-    // Log Action
     await this.audit.log({
-      userId: (global as any).currentUserId || null,
+      userId: userId || null,
       action: data.status ? `UPDATE_STATUS_${data.status}` : 'UPDATE_NOTES',
       entity: 'Application',
       entityId: id,
@@ -370,7 +373,7 @@ export class ApplicationsService {
   }
 
   toggleTalentPool(id: string, isTalentPool: boolean) {
-    return (this.prisma as any).application.update({
+    return this.prisma.application.update({
       where: { id },
       data: { isTalentPool },
     });
@@ -379,10 +382,9 @@ export class ApplicationsService {
   /**
    * Kích hoạt AI để phân tích hồ sơ
    */
-   async analyzeWithAi(id: string) {
+   async analyzeWithAi(id: string, userId?: string) {
     const app = await this.findOne(id);
     
-    // Gọi AI Service để tóm tắt và đánh giá
     const aiResult = await this.ai.summarizeCvForHR({
       cvUrl: app.candidate.cvUrl,
       cvBuffer: (app.candidate.cvUrl?.startsWith('database://') || app.candidate.cvBinary) 
@@ -393,18 +395,16 @@ export class ApplicationsService {
       rawText: (app.candidate.cvUrl || app.candidate.cvBinary) ? undefined : 'No CV content, please analyze based on metadata only'
     });
 
-    // Cập nhật kết quả vào DB
-    const updatedApp = await (this.prisma as any).application.update({
+    const updatedApp = await this.prisma.application.update({
       where: { id },
       data: {
-        aiMatchingScore: (Number(aiResult.overallRating) || 3) * 20, // Chuyển từ thang 5 sang thang 100, fallback về 60%
+        aiMatchingScore: (Number(aiResult.overallRating) || 3) * 20,
         aiAnalysis: aiResult as any
       }
     });
 
-    // Log Action
     await this.audit.log({
-      userId: (global as any).currentUserId || null,
+      userId: userId || null,
       action: 'AI_ANALYSIS_COMPLETED',
       entity: 'Application',
       entityId: id,
@@ -419,7 +419,7 @@ export class ApplicationsService {
    */
   async updateOfferStatus(applicationId: string, status: string) {
     // 1. Cập nhật Offer
-    const offer = await (this.prisma as any).offer.update({
+    const offer = await this.prisma.offer.update({
       where: { applicationId },
       data: { status },
       include: { application: { include: { job: true } } }
@@ -442,7 +442,7 @@ export class ApplicationsService {
        throw new BadRequestException('ID ứng viên không hợp lệ hoặc bị thiếu.');
     }
 
-    return (this.prisma as any).application.findMany({
+    return this.prisma.application.findMany({
       where: { candidateId },
       include: {
         job: {

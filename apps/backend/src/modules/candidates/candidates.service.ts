@@ -7,6 +7,17 @@ import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class CandidatesService {
+  // ... existing code ...
+  createCandidate(data: { fullName: string; email: string; phone?: string; source?: string }) {
+    return this.prisma.candidate.create({
+      data: {
+        fullName: data.fullName,
+        email: data.email,
+        phone: data.phone ?? '',
+        source: data.source ?? 'manual',
+      },
+    });
+  }
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailer: MailerService,
@@ -14,8 +25,23 @@ export class CandidatesService {
     private readonly storage: StorageService,
   ) {}
 
-  findAll(isBlacklisted?: boolean) {
-    return (this.prisma as any).candidate.findMany({
+  findAll(isBlacklisted?: boolean, page: number = 1, limit: number = 50) {
+    const where = isBlacklisted !== undefined ? { isBlacklisted } : undefined;
+    return this.prisma.candidate.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+  }
+
+  async countAll(isBlacklisted?: boolean) {
+    const where = isBlacklisted !== undefined ? { isBlacklisted } : undefined;
+    return this.prisma.candidate.count({ where });
+  }
+
+  findAllNoPagination(isBlacklisted?: boolean) {
+    return this.prisma.candidate.findMany({
       where: isBlacklisted !== undefined ? { isBlacklisted } : undefined,
       orderBy: { createdAt: 'desc' },
     });
@@ -25,7 +51,7 @@ export class CandidatesService {
     if (!id || id === 'undefined' || id === 'null') {
       return null;
     }
-    return (this.prisma as any).candidate.findUnique({ where: { id } });
+    return this.prisma.candidate.findUnique({ where: { id } });
   }
 
   /**
@@ -36,7 +62,7 @@ export class CandidatesService {
     const expires = new Date(Date.now() + 30 * 60 * 1000); // 30 phút
 
     // Tìm hoặc tạo ứng viên
-    const candidate = await (this.prisma as any).candidate.upsert({
+    const candidate = await this.prisma.candidate.upsert({
       where: { email },
       update: {
         emailVerificationToken: token,
@@ -66,7 +92,7 @@ export class CandidatesService {
    * Xác thực token từ link email
    */
   async verifyEmail(token: string) {
-    const candidate = await (this.prisma as any).candidate.findUnique({
+    const candidate = await this.prisma.candidate.findUnique({
       where: { emailVerificationToken: token },
     });
 
@@ -78,7 +104,7 @@ export class CandidatesService {
       throw new BadRequestException('Liên kết xác thực đã hết hạn.');
     }
 
-    await (this.prisma as any).candidate.update({
+    await this.prisma.candidate.update({
       where: { id: candidate.id },
       data: {
         isEmailVerified: true,
@@ -94,7 +120,7 @@ export class CandidatesService {
    * Kiểm tra trạng thái xác thực (dùng cho frontend Polling)
    */
   async checkVerificationStatus(email: string) {
-    const candidate = await (this.prisma as any).candidate.findUnique({
+    const candidate = await this.prisma.candidate.findUnique({
       where: { email },
       select: { isEmailVerified: true }
     });
@@ -102,19 +128,38 @@ export class CandidatesService {
     return { isVerified: !!candidate?.isEmailVerified };
   }
 
+  async findApplicationsByEmail(email: string) {
+    const candidate = await this.prisma.candidate.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+
+    if (!candidate) return [];
+
+    return this.prisma.application.findMany({
+      where: { candidateId: candidate.id },
+      include: {
+        job: { select: { id: true, title: true, department: true, status: true } },
+        candidate: { select: { id: true, fullName: true, email: true, phone: true, cvUrl: true, skills: true } },
+        interviews: { select: { id: true, scheduledAt: true, status: true } },
+      },
+      orderBy: { appliedAt: 'desc' },
+    });
+  }
+
   blacklist(id: string, reason: string) {
-    return (this.prisma as any).candidate.update({ where: { id }, data: { isBlacklisted: true, blacklistReason: reason } });
+    return this.prisma.candidate.update({ where: { id }, data: { isBlacklisted: true, blacklistReason: reason } });
   }
 
   unblacklist(id: string) {
-    return (this.prisma as any).candidate.update({ where: { id }, data: { isBlacklisted: false, blacklistReason: null } });
+    return this.prisma.candidate.update({ where: { id }, data: { isBlacklisted: false, blacklistReason: null } });
   }
 
   /**
    * Lấy đường dẫn tải xuống CV (Ép tải về)
    */
   async getDownloadCvUrl(id: string) {
-    const candidate = await (this.prisma as any).candidate.findUnique({
+    const candidate = await this.prisma.candidate.findUnique({
       where: { id },
       select: { cvUrl: true }
     });

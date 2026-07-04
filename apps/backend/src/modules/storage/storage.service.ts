@@ -176,10 +176,9 @@ export class StorageService implements OnModuleInit {
    */
   async downloadURLToBuffer(url: string): Promise<Buffer> {
     const protocol = url.startsWith('https') ? https : http;
-    const options = url.startsWith('https') ? { rejectUnauthorized: false } : {};
     
     return new Promise((resolve, reject) => {
-      protocol.get(url, options, (res) => {
+      protocol.get(url, (res) => {
         if (res.statusCode === 301 || res.statusCode === 302) {
           const redirectUrl = res.headers.location;
           if (redirectUrl) return this.downloadURLToBuffer(redirectUrl).then(resolve).catch(reject);
@@ -211,7 +210,7 @@ export class StorageService implements OnModuleInit {
     let errors = 0;
 
     // 1. Đồng bộ CV Ứng viên
-    const candidates = await (this.prisma as any).candidate.findMany({
+    const candidates = await this.prisma.candidate.findMany({
       where: {
         AND: [
           { cvUrl: { not: null } },
@@ -225,7 +224,7 @@ export class StorageService implements OnModuleInit {
       try {
         this.logger.debug(`🔄 Đang kéo CV cho: ${cand.fullName}...`);
         const buffer = await this.downloadURLToBuffer(cand.cvUrl);
-        await (this.prisma as any).candidate.update({
+        await this.prisma.candidate.update({
           where: { id: cand.id },
           data: {
             cvBinary: buffer,
@@ -240,7 +239,7 @@ export class StorageService implements OnModuleInit {
     }
 
     // 2. Đồng bộ Thư mời việc (Offer)
-    const offers = await (this.prisma as any).offer.findMany({
+    const offers = await this.prisma.offer.findMany({
       where: {
         AND: [
           { offerFileUrl: { not: null } },
@@ -253,7 +252,7 @@ export class StorageService implements OnModuleInit {
       try {
         this.logger.debug(`🔄 Đang kéo Offer tệp cho ID: ${offer.id}...`);
         const buffer = await this.downloadURLToBuffer(offer.offerFileUrl);
-        await (this.prisma as any).offer.update({
+        await this.prisma.offer.update({
           where: { id: offer.id },
           data: {
             offerFileBinary: buffer,

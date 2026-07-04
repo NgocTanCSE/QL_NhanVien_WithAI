@@ -98,10 +98,7 @@ export default function HREmployeesPage() {
                value={searchTerm}
                onChange={(e) => setSearchTerm(e.target.value)}
              />
-           </div>
-           <Button variant="outline" className="h-10 rounded-xl border-[#1C1C1C]/5 bg-white text-[10px] font-black uppercase tracking-widest px-4">
-             <Filter className="w-3.5 h-3.5 mr-2" /> Lọc
-           </Button>
+            </div>
         </div>
       </div>
 

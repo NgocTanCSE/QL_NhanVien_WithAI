@@ -1,15 +1,22 @@
 import type { NextConfig } from "next";
 
 const nextConfig = {
-  /* config options here */
   output: "standalone",
   transpilePackages: ["@repo/shared-types"],
-  eslint: {
-    ignoreDuringBuilds: true,
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+    ],
+    unoptimized: process.env.NODE_ENV === 'development',
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-} as any;
+
+};
 
 export default nextConfig;

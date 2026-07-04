@@ -1,67 +1,121 @@
 import { Controller, Get, Post, Put, Param, Body, UseGuards, Query, Res } from '@nestjs/common';
 import * as express from 'express';
 import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '@prisma/client';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { CandidatesService } from './candidates.service';
+import { CreateCandidateDto } from './dto/create-candidate.dto';
+import { SendVerificationDto } from './dto/send-verification.dto';
 
+@ApiTags('candidates')
 @Controller('candidates')
 export class CandidatesController {
   constructor(private readonly candidatesService: CandidatesService) {}
 
   // --- Public Endpoints (Dành cho Ứng viên) ---
 
+  @ApiOperation({ summary: 'Send verification email to candidate' })
   @Post('send-verification')
-  sendVerification(@Body() data: { email: string; fullName?: string }) {
-    return this.candidatesService.sendVerification(data.email, data.fullName);
+  sendVerification(@Body() dto: SendVerificationDto) {
+    return this.candidatesService.sendVerification(dto.email, dto.fullName);
   }
 
+  @ApiOperation({ summary: 'Verify candidate email via token' })
   @Get('verify-email')
   verifyEmail(@Query('token') token: string) {
     return this.candidatesService.verifyEmail(token);
   }
 
+  @ApiOperation({ summary: 'Check verification status of a candidate email' })
   @Get('check-status')
   checkStatus(@Query('email') email: string) {
     return this.candidatesService.checkVerificationStatus(email);
   }
 
+  @ApiOperation({ summary: 'Get applications by candidate email (public portal)' })
+  @Get('applications-by-email')
+  findApplicationsByEmail(@Query('email') email: string) {
+    return this.candidatesService.findApplicationsByEmail(email);
+  }
+
   // --- Protected Endpoints (Dành cho Admin/HR) ---
 
-  @UseGuards(AuthGuard('jwt'))
+  @ApiOperation({ summary: 'Create a new candidate (admin/HR)' })
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
+  @Post()
+  create(@Body() data: CreateCandidateDto) {
+    return this.candidatesService.createCandidate(data);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Get()
-  findAll(@Query('blacklisted') blacklisted?: string) {
+  async findAll(
+    @Query('blacklisted') blacklisted?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
     const isBlacklisted = blacklisted === 'true' ? true : blacklisted === 'false' ? false : undefined;
-    return this.candidatesService.findAll(isBlacklisted);
+    const pageNum = Math.max(1, parseInt(page || '1', 10));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit || '50', 10)));
+    const [data, total] = await Promise.all([
+      this.candidatesService.findAll(isBlacklisted, pageNum, limitNum),
+      this.candidatesService.countAll(isBlacklisted),
+    ]);
+    return { data, total, page: pageNum, limit: limitNum };
   }
 
-  @UseGuards(AuthGuard('jwt'))
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.candidatesService.findOne(id);
+  @ApiOperation({ summary: 'Export all candidates as CSV file' })
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
+  @Get('export/csv')
+  async exportCsv(@Res() res: express.Response) {
+    const candidates = await this.candidatesService.findAllNoPagination();
+    const headers = ['ID', 'Full Name', 'Email', 'Phone', 'Source', 'Blacklisted', 'Created At'];
+    const rows = candidates.map(c => [
+      c.id,
+      c.fullName,
+      c.email,
+      c.phone,
+      c.source,
+      c.blacklisted ? 'YES' : 'NO',
+      c.createdAt?.toISOString() ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="candidates.csv"');
+    return res.send(csv);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/blacklist')
   blacklist(@Param('id') id: string, @Body('reason') reason: string) {
     return this.candidatesService.blacklist(id, reason);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/unblacklist')
   unblacklist(@Param('id') id: string) {
     return this.candidatesService.unblacklist(id);
   }
 
+  @ApiOperation({ summary: "View candidate CV in the browser (authenticated)" })
+  @UseGuards(AuthGuard('jwt'))
   @Get(':id/view-cv')
   async viewCv(@Param('id') id: string, @Res() res: express.Response) {
-    console.log(`[CandidatesController] 🧐 Đang xem CV cho Candidate ID: "${id}"`);
-    
     const candidate = await this.candidatesService.findOne(id);
     if (!candidate) {
-      console.error(`[CandidatesController] ❌ Không tìm thấy Candidate với ID: "${id}"`);
       return res.status(404).send('Không tìm thấy ứng viên trong hệ thống');
     }
 
-    // NẾU LƯU TRONG DATABASE (CÁCH 2)
     if (candidate.cvUrl?.startsWith('database://') || candidate.cvBinary) {
        if (!candidate.cvBinary) {
          return res.status(404).send('Dữ liệu CV trong Database bị trống');
@@ -70,15 +124,12 @@ export class CandidatesController {
        return res.send(candidate.cvBinary);
     }
 
-    // NẾU LƯU TRÊN MÂY (BACKWARD COMPATIBILITY)
     if (!candidate.cvUrl) {
       return res.status(404).send('Không tìm thấy link CV');
     }
 
     try {
-      // NẾU LÀ ĐƯỜNG DẪN CLOUD TRỰC TIẾP, DÙNG REDIRECT ĐỂ TỐI ƯU TỐC ĐỘ (CDN)
       if (candidate.cvUrl.startsWith('http')) {
-        console.log(`[CandidatesController] 🚀 Chuyển hướng trực tiếp đến Cloud CDN để tăng tốc độ xem PDF`);
         return res.redirect(candidate.cvUrl);
       }
       
@@ -88,6 +139,8 @@ export class CandidatesController {
     }
   }
 
+  @ApiOperation({ summary: "Download candidate CV as PDF file (authenticated)" })
+  @UseGuards(AuthGuard('jwt'))
   @Get(':id/download-cv')
   async getDownloadCvUrl(@Param('id') id: string, @Res() res: express.Response) {
     const candidate = await this.candidatesService.findOne(id);
@@ -95,11 +148,9 @@ export class CandidatesController {
       return res.status(404).send('Không tìm thấy ứng viên');
     }
 
-    // Thiết lập header để tải về an toàn với ký tự tiếng Việt
     const fileName = `CV_${candidate.fullName.replace(/\s+/g, '_')}.pdf`;
     res.setHeader('Content-Disposition', `attachment; filename="${fileName.replace(/[^\x00-\x7F]/g, '')}"; filename*=UTF-8''${encodeURIComponent(fileName)}`);
 
-    // NẾU LƯU TRONG DATABASE (CÁCH 2)
     if (candidate.cvUrl?.startsWith('database://') || candidate.cvBinary) {
        if (!candidate.cvBinary) {
          return res.status(404).send('Dữ liệu CV trong Database bị trống');

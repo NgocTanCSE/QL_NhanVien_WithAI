@@ -6,6 +6,7 @@ export enum UserRole {
   ADMIN = 'ADMIN',
   HR = 'HR',
   INTERVIEWER = 'INTERVIEWER',
+  EMPLOYEE = 'EMPLOYEE',
 }
 
 export enum JobStatus {
@@ -16,9 +17,11 @@ export enum JobStatus {
 
 export enum ApplicationStatus {
   NEW = 'NEW',
+  SCREENING = 'SCREENING',
   REVIEWING = 'REVIEWING',
   INTERVIEW = 'INTERVIEW',
   OFFER = 'OFFER',
+  HIRED = 'HIRED',
   REJECTED = 'REJECTED',
 }
 
@@ -177,4 +180,29 @@ export interface RecruitmentFunnel {
 export interface SourceStats {
   source: CandidateSource;
   count: number;
+}
+
+export enum PostStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  ARCHIVED = 'ARCHIVED',
+}
+
+export enum LeaveType {
+  ANNUAL = 'ANNUAL',
+  SICK = 'SICK',
+  UNPAID = 'UNPAID',
+}
+
+export enum LeaveStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+export enum BulkJobStatus {
+  PENDING = 'PENDING',
+  PROCESSING = 'PROCESSING',
+  DONE = 'DONE',
+  FAILED = 'FAILED',
 }

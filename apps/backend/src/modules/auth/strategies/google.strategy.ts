@@ -8,36 +8,37 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   constructor(private configService: ConfigService) {
     const clientID = configService.get<string>('GOOGLE_CLIENT_ID');
     const clientSecret = configService.get<string>('GOOGLE_CLIENT_SECRET');
+    const backendUrl = configService.get<string>('BACKEND_URL') || 'http://localhost:4000';
+    const callbackURL = configService.get<string>('GOOGLE_CALLBACK_URL') || `${backendUrl}/auth/google/callback`;
 
     if (!clientID || !clientSecret) {
-      // Provide dummy values to prevent crash, but warn strongly
-      console.warn('⚠️ Google OAuth is NOT configured. ClientID or ClientSecret is missing.');
+      console.warn('Google OAuth is NOT configured. ClientID or ClientSecret is missing.');
       super({
         clientID: 'MISSING',
         clientSecret: 'MISSING',
-        callbackURL: 'http://localhost:4000/auth/google/callback',
+        callbackURL,
         scope: ['email', 'profile'],
       });
     } else {
       super({
         clientID,
         clientSecret,
-        callbackURL: configService.get<string>('GOOGLE_CALLBACK_URL') || 'http://localhost:4000/auth/google/callback',
+        callbackURL,
         scope: ['email', 'profile'],
       });
     }
   }
 
-  async validate (accessToken: string, refreshToken: string, profile: any, done: VerifyCallback): Promise<any> {
+  async validate(accessToken: string, refreshToken: string, profile: any, done: VerifyCallback): Promise<any> {
     const { name, emails, photos, id } = profile;
     const user = {
       email: emails[0].value,
       firstName: name.givenName,
       lastName: name.familyName,
       fullName: `${name.familyName} ${name.givenName}`.trim() || name.givenName,
-      picture: photos[0].value,
+      picture: photos[0]?.value,
       googleId: id,
-      accessToken
+      accessToken,
     };
     done(null, user);
   }

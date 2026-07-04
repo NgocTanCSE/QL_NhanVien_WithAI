@@ -7,17 +7,20 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { CandidateCard } from '@/components/pipeline/candidate-card';
 import { toast } from 'sonner';
-import { Loader2, Search, Filter, Plus, Briefcase, ChevronDown, Zap, Calendar as CalendarIcon } from 'lucide-react';
+import { Search, Filter, Plus, Briefcase, ChevronDown, Zap, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 
 const STAGES = [
   { id: 'NEW', title: 'Hồ sơ mới', colorClass: 'data-[state=active]:bg-gray-800 data-[state=active]:text-white' },
   { id: 'SCREENING', title: 'Sàng lọc', colorClass: 'data-[state=active]:bg-blue-600 data-[state=active]:text-white' },
+  { id: 'REVIEWING', title: 'Đang duyệt', colorClass: 'data-[state=active]:bg-indigo-600 data-[state=active]:text-white' },
   { id: 'INTERVIEW', title: 'Phỏng vấn', colorClass: 'data-[state=active]:bg-purple-600 data-[state=active]:text-white' },
   { id: 'OFFER', title: 'Mời làm việc', colorClass: 'data-[state=active]:bg-orange-500 data-[state=active]:text-white' },
   { id: 'HIRED', title: 'Đã tuyển', colorClass: 'data-[state=active]:bg-emerald-600 data-[state=active]:text-white' },
@@ -31,6 +34,9 @@ export default function PipelinePage() {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('NEW');
   const [dateFilter, setDateFilter] = useState('');
+  const [isCandidateDialogOpen, setIsCandidateDialogOpen] = useState(false);
+  const [candidateForm, setCandidateForm] = useState({ fullName: '', email: '', phone: '', source: 'DIRECT' });
+  const [candidateLoading, setCandidateLoading] = useState(false);
 
   // Fetch Jobs
   const { data: jobs } = useQuery<any[]>({
@@ -60,10 +66,24 @@ export default function PipelinePage() {
     }
   });
 
+  const handleCreateCandidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCandidateLoading(true);
+    try {
+      await api.post('/candidates', candidateForm);
+      toast.success('Đã tạo ứng viên mới');
+      setIsCandidateDialogOpen(false);
+      setCandidateForm({ fullName: '', email: '', phone: '', source: 'DIRECT' });
+    } catch (err) {
+      toast.error('Lỗi khi tạo ứng viên');
+    } finally {
+      setCandidateLoading(false);
+    }
+  };
+
   if (isLoading) return (
-    <div className="h-[60vh] flex flex-col items-center justify-center opacity-40">
-       <Loader2 className="w-12 h-12 animate-spin mb-4" />
-       <p className="text-xs font-bold uppercase tracking-widest text-[#1C1C1C]">Đang tải Pipeline...</p>
+    <div className="space-y-6">
+      <LoadingSkeleton type="list" rows={6} />
     </div>
   );
 
@@ -126,7 +146,9 @@ export default function PipelinePage() {
               />
             </div>
             
-            {/* Removed: Add Candidate Button */}
+            <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-[#1C1C1C]/40 mr-2" onClick={() => setIsCandidateDialogOpen(true)}>
+  <Plus className="w-4 h-4 mr-2" /> Thêm Ứng viên
+</Button>
 
         </div>
       </div>
@@ -185,21 +207,48 @@ export default function PipelinePage() {
                    </div>
                    <h3 className="text-sm font-bold text-[#1C1C1C]">Chưa có ứng viên nào</h3>
                    <p className="text-xs text-[#1C1C1C]/40 mt-1 uppercase tracking-widest font-bold">Giai đoạn: {stage.title}</p>
-                   <Button 
-                     onClick={() => {
-                        const fileInput = document.getElementById('pipeline-upload');
-                        if(fileInput) fileInput.click();
-                     }}
-                     className="mt-6 bg-[#1C1C1C]/5 hover:bg-[#1C1C1C]/10 text-[#1C1C1C] rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest px-6 shadow-none"
-                   >
+                    <Button 
+                      className="mt-6 bg-[#1C1C1C]/5 hover:bg-[#1C1C1C]/10 text-[#1C1C1C] rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest px-6 shadow-none"
+                    >
                       Tiếp tục tìm kiếm
-                   </Button>
+                    </Button>
                 </div>
               )}
             </TabsContent>
           );
         })}
       </Tabs>
+      {/* Add Candidate Dialog */}
+      <Dialog open={isCandidateDialogOpen} onOpenChange={setIsCandidateDialogOpen}>
+
+        <DialogContent className="sm:max-w-[500px] bg-white rounded-[24px] border-none shadow-2xl">
+          <form onSubmit={handleCreateCandidate}>
+            <DialogHeader>
+              <DialogTitle className="text-xl font-black">Thêm Ứng viên mới</DialogTitle>
+              <DialogDescription className="text-xs font-bold text-[#1C1C1C]/40 uppercase tracking-widest">
+                Nhập thông tin cơ bản; email xác thực sẽ được gửi.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-6">
+              <Input placeholder="Họ và tên" value={candidateForm.fullName} onChange={e => setCandidateForm({ ...candidateForm, fullName: e.target.value })} />
+              <Input placeholder="Email" type="email" value={candidateForm.email} onChange={e => setCandidateForm({ ...candidateForm, email: e.target.value })} />
+              <Input placeholder="Số điện thoại" value={candidateForm.phone} onChange={e => setCandidateForm({ ...candidateForm, phone: e.target.value })} />
+              <select className="h-10 bg-white border border-[#1C1C1C]/10 rounded-xl px-3" value={candidateForm.source} onChange={e => setCandidateForm({ ...candidateForm, source: e.target.value })}>
+                <option value="DIRECT">Direct</option>
+                <option value="FACEBOOK">Facebook</option>
+                <option value="LINKEDIN">LinkedIn</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={candidateLoading} className="w-full h-12 bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white rounded-xl font-bold text-xs uppercase tracking-widest">
+                {candidateLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {candidateLoading ? 'Đang tạo...' : 'Tạo ứng viên'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

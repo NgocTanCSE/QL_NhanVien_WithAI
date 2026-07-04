@@ -5,6 +5,7 @@ import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { LanguageProvider } from "@/providers/language-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,14 +26,14 @@ export const metadata: Metadata = {
   keywords: ["tuyển dụng", "ATS", "quản lý nhân sự", "HR Tech", "tìm việc làm", "hiring system"],
   authors: [{ name: "ATS Team" }],
   creator: "ATS Premium",
-  metadataBase: new URL("https://ats-recruitment.vercel.app"), // Placeholder, người dùng có thể đổi sau
+  metadataBase: new URL("https://ats-recruitment.vercel.app"),
   openGraph: {
     type: 'website',
     locale: 'vi_VN',
     url: 'https://ats-recruitment.vercel.app',
     siteName: 'ATS Recruitment Premium',
     title: 'Hệ Thống Tuyển Dụng Thông Minh - ATS Premium',
-    description: 'Nền tảng quản lý tuyển dụng (ATS) tích hợp AI dành cho doanh nghiệp chuyên nghiệp. Sắp xếp hồ sơ, phỏng vấn và quản lý nhân tài hiệu quả.',
+    description: 'Nền tảng quản lý tuyển dụng (ATS) tích hợp AI dành cho doanh nghiệp chuyên nghiệp.',
   },
   twitter: {
     card: 'summary',
@@ -56,19 +57,21 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <LanguageProvider>
-            <QueryProvider>
-              {children}
-              <Toaster />
-            </QueryProvider>
-          </LanguageProvider>
-        </ThemeProvider>
+        <ErrorBoundary>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="light"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <LanguageProvider>
+              <QueryProvider>
+                {children}
+                <Toaster />
+              </QueryProvider>
+            </LanguageProvider>
+          </ThemeProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

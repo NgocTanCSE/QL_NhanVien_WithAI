@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { 
@@ -53,6 +54,7 @@ import {
 } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toast } from 'sonner';
 
 export default function UsersPage() {
@@ -62,6 +64,8 @@ export default function UsersPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState(UserRole.HR);
+  const [confirmRoleTarget, setConfirmRoleTarget] = useState<{ id: string; nextRole: string } | null>(null);
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{ id: string; email: string } | null>(null);
 
   // Fetch staff (users model)
   const { data: users, isLoading: isLoadingUsers } = useQuery<any[]>({
@@ -138,20 +142,15 @@ export default function UsersPage() {
 
   const handleUpdateRole = (id: string, currentRole: string) => {
     if (!isAdmin) return;
-    const roles = [UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER];
+    const roles = [UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER, UserRole.EMPLOYEE];
     const currentIndex = roles.indexOf(currentRole as UserRole);
     const nextRole = roles[(currentIndex + 1) % roles.length];
-    
-    if (window.confirm(`${t('users.edit_role')} -> ${nextRole}?`)) {
-      updateRoleMutation.mutate({ id, role: nextRole });
-    }
+    setConfirmRoleTarget({ id, nextRole });
   };
 
   const handleDeleteUser = (id: string, email: string) => {
     if (!isAdmin) return;
-    if (window.confirm(`${t('users.disable')} ${email}?`)) {
-      deleteUserMutation.mutate(id);
-    }
+    setConfirmDeleteTarget({ id, email });
   };
 
   if (!isAdmin && !isHR) {
@@ -293,7 +292,7 @@ export default function UsersPage() {
                       <TableCell className="py-5 px-8">
                         <div className="flex items-center gap-4">
                            {c.avatarUrl ? (
-                             <img src={c.avatarUrl} alt="" className="w-10 h-10 rounded-2xl object-cover shadow-sm" />
+                             <Image src={c.avatarUrl} alt="" width={40} height={40} className="w-10 h-10 rounded-2xl object-cover shadow-sm" />
                            ) : (
                              <div className="w-10 h-10 rounded-2xl bg-[#F7F9FB] dark:bg-white/5 flex items-center justify-center font-bold text-[#1C1C1C]/40">
                                {c.fullName.charAt(0).toUpperCase()}
@@ -327,6 +326,35 @@ export default function UsersPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <ConfirmDialog
+        open={!!confirmRoleTarget}
+        onOpenChange={(open) => { if (!open) setConfirmRoleTarget(null); }}
+        title="Đổi vai trò"
+        description={`Bạn muốn đổi vai trò thành ${confirmRoleTarget?.nextRole}?`}
+        variant="default"
+        onConfirm={() => {
+          if (confirmRoleTarget) {
+            updateRoleMutation.mutate({ id: confirmRoleTarget.id, role: confirmRoleTarget.nextRole });
+            setConfirmRoleTarget(null);
+          }
+        }}
+        isLoading={updateRoleMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={!!confirmDeleteTarget}
+        onOpenChange={(open) => { if (!open) setConfirmDeleteTarget(null); }}
+        title="Vô hiệu hóa tài khoản"
+        description={`Bạn muốn vô hiệu hóa tài khoản ${confirmDeleteTarget?.email}?`}
+        onConfirm={() => {
+          if (confirmDeleteTarget) {
+            deleteUserMutation.mutate(confirmDeleteTarget.id);
+            setConfirmDeleteTarget(null);
+          }
+        }}
+        isLoading={deleteUserMutation.isPending}
+      />
     </div>
   );
 }
@@ -344,8 +372,4 @@ function RoleBadge({ role }: { role: string }) {
       {role}
     </Badge>
   );
-}
-
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(' ');
 }

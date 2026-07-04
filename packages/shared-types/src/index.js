@@ -1,11 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CandidateSource = exports.TestStatus = exports.OfferStatus = exports.InterviewStatus = exports.InterviewFormat = exports.ApplicationStatus = exports.JobStatus = exports.UserRole = void 0;
+exports.BulkJobStatus = exports.LeaveStatus = exports.LeaveType = exports.PostStatus = exports.CandidateSource = exports.TestStatus = exports.OfferStatus = exports.InterviewStatus = exports.InterviewFormat = exports.ApplicationStatus = exports.JobStatus = exports.UserRole = void 0;
 var UserRole;
 (function (UserRole) {
     UserRole["ADMIN"] = "ADMIN";
     UserRole["HR"] = "HR";
     UserRole["INTERVIEWER"] = "INTERVIEWER";
+    UserRole["EMPLOYEE"] = "EMPLOYEE";
 })(UserRole || (exports.UserRole = UserRole = {}));
 var JobStatus;
 (function (JobStatus) {
@@ -16,9 +17,11 @@ var JobStatus;
 var ApplicationStatus;
 (function (ApplicationStatus) {
     ApplicationStatus["NEW"] = "NEW";
+    ApplicationStatus["SCREENING"] = "SCREENING";
     ApplicationStatus["REVIEWING"] = "REVIEWING";
     ApplicationStatus["INTERVIEW"] = "INTERVIEW";
     ApplicationStatus["OFFER"] = "OFFER";
+    ApplicationStatus["HIRED"] = "HIRED";
     ApplicationStatus["REJECTED"] = "REJECTED";
 })(ApplicationStatus || (exports.ApplicationStatus = ApplicationStatus = {}));
 var InterviewFormat;
@@ -51,4 +54,29 @@ var CandidateSource;
     CandidateSource["DIRECT"] = "DIRECT";
     CandidateSource["OTHER"] = "OTHER";
 })(CandidateSource || (exports.CandidateSource = CandidateSource = {}));
+var PostStatus;
+(function (PostStatus) {
+    PostStatus["DRAFT"] = "DRAFT";
+    PostStatus["PUBLISHED"] = "PUBLISHED";
+    PostStatus["ARCHIVED"] = "ARCHIVED";
+})(PostStatus || (exports.PostStatus = PostStatus = {}));
+var LeaveType;
+(function (LeaveType) {
+    LeaveType["ANNUAL"] = "ANNUAL";
+    LeaveType["SICK"] = "SICK";
+    LeaveType["UNPAID"] = "UNPAID";
+})(LeaveType || (exports.LeaveType = LeaveType = {}));
+var LeaveStatus;
+(function (LeaveStatus) {
+    LeaveStatus["PENDING"] = "PENDING";
+    LeaveStatus["APPROVED"] = "APPROVED";
+    LeaveStatus["REJECTED"] = "REJECTED";
+})(LeaveStatus || (exports.LeaveStatus = LeaveStatus = {}));
+var BulkJobStatus;
+(function (BulkJobStatus) {
+    BulkJobStatus["PENDING"] = "PENDING";
+    BulkJobStatus["PROCESSING"] = "PROCESSING";
+    BulkJobStatus["DONE"] = "DONE";
+    BulkJobStatus["FAILED"] = "FAILED";
+})(BulkJobStatus || (exports.BulkJobStatus = BulkJobStatus = {}));
 //# sourceMappingURL=index.js.map

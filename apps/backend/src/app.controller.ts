@@ -1,6 +1,9 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { AppService } from './app.service';
 import { PrismaService } from './modules/prisma/prisma.service';
+import { RolesGuard } from './modules/auth/guards/roles.guard';
+import { Roles } from './modules/auth/decorators/roles.decorator';
 import { JobStatus, UserRole } from '@repo/db';
 import * as bcrypt from 'bcrypt';
 
@@ -16,25 +19,24 @@ export class AppController {
     return this.appService.getHello();
   }
 
-  @Get('seed-data')
+  @Post('seed-data')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN)
   async seedData() {
     try {
-      console.log('--- STARTING EMERGENCY WEB-SEED (REFACTORED) ---');
       const passwordHash = await bcrypt.hash('password123', 10);
-      
-      // Tạo Admin nếu chưa có
-      const admin = await (this.prisma as any).user.upsert({
+
+      const admin = await this.prisma.user.upsert({
         where: { email: 'admin@ats.com' },
         update: {},
-        create: { 
-          email: 'admin@ats.com', 
-          passwordHash, 
+        create: {
+          email: 'admin@ats.com',
+          passwordHash,
           role: UserRole.ADMIN,
           fullName: 'Hệ Thống Admin'
         },
       });
 
-      // Tạo 15+ Jobs đa dạng
       const jobTemplates = [
         { title: 'AI Engineering Specialist', dep: 'AI Hub' },
         { title: 'Senior Backend (NestJS)', dep: 'Engineering' },
@@ -54,7 +56,7 @@ export class AppController {
       ];
 
       for (let i = 0; i < jobTemplates.length; i++) {
-        await (this.prisma as any).jobPosting.upsert({
+        await this.prisma.jobPosting.upsert({
           where: { id: `web-seed-job-${i}` },
           update: {
              status: JobStatus.OPEN,
@@ -72,14 +74,12 @@ export class AppController {
         });
       }
 
-      console.log('--- SEED COMPLETED SUCCESSFULLY ---');
-      return { 
-        status: 'Success', 
+      return {
+        status: 'Success',
         message: 'Hệ thống đã nạp xong 15+ Jobs và tài khoản Admin mặc định!',
         hint: 'Sử dụng admin@ats.com / password123 để đăng nhập.'
       };
     } catch (e) {
-      console.error('[SEED ERROR]', e);
       return { status: 'Error', message: e.message };
     }
   }

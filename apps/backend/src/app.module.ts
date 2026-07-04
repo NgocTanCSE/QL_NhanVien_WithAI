@@ -11,6 +11,7 @@ import { EvaluationsModule } from './modules/evaluations/evaluations.module';
 import { OffersModule } from './modules/offers/offers.module';
 import { TestsModule } from './modules/tests/tests.module';
 import { AiModule } from './modules/ai/ai.module';
+import { AiQueueModule } from './modules/ai/ai-queue.module';
 import { MailerModule } from './modules/mailer/mailer.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -20,6 +21,9 @@ import { LeavesModule } from './modules/leaves/leaves.module';
 import { PayslipsModule } from './modules/payslips/payslips.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { CommentsModule } from './modules/comments/comments.module';
+import { HealthModule } from './modules/health/health.module';
+import { MonitoringModule } from './modules/monitoring/monitoring.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -49,12 +53,15 @@ import { AppService } from './app.service';
     PayslipsModule,
     AuditModule,
     NotificationsModule,
-    
+    CommentsModule,
     // Tích hợp bên ngoài
     AiModule,
+    AiQueueModule,
     MailerModule,
     StorageModule,
-  ],
+    HealthModule,
+    MonitoringModule,
+   ],
   controllers: [AppController],
   providers: [AppService],
 })

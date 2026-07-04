@@ -52,7 +52,6 @@ export class MailerService {
         },
         family: 4, // Ép buộc IPv4
         connectionTimeout: 30000,
-        tls: { rejectUnauthorized: false }
       });
     }
 
@@ -225,6 +224,32 @@ export class MailerService {
           <p>Sau quá trình xem xét kỹ lưỡng, chúng tôi rất tiếc phải thông báo rằng hồ sơ của bạn chưa phù hợp với yêu cầu hiện tại của chúng tôi.</p>
           <p>Chúng tôi sẽ lưu lại thông tin của bạn và liên hệ khi có cơ hội phù hợp hơn trong tương lai.</p>
           <p style="color: #888; font-size: 13px; margin-top: 32px;">Trân trọng,<br/>Đội ngũ Tuyển dụng</p>
+        </div>
+      `,
+    });
+  }
+
+  async sendPasswordResetEmail(to: string, resetLink: string) {
+    await this.sendMail({
+      to,
+      subject: '[ATS] Đặt lại mật khẩu',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 32px; background: #ffffff; border: 1px solid #eee; border-radius: 16px;">
+          <div style="text-align: center; margin-bottom: 32px;">
+             <h1 style="color: #1a1acb; margin: 0; font-size: 24px;">Đặt lại mật khẩu</h1>
+          </div>
+          <p style="font-size: 16px; color: #333;">Xin chào,</p>
+          <p style="font-size: 16px; color: #333; line-height: 1.6;">
+            Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản ATS Premium. Vui lòng nhấn vào nút bên dưới để tạo mật khẩu mới:
+          </p>
+          <div style="text-align: center; margin: 40px 0;">
+            <a href="${resetLink}" style="background-color: #1a1acb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Đặt lại mật khẩu</a>
+          </div>
+          <p style="font-size: 14px; color: #666; line-height: 1.6;">
+            Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này. Liên kết này sẽ hết hạn trong vòng 1 giờ.
+          </p>
+          <hr style="border: 0; border-top: 1px solid #eee; margin: 32px 0;" />
+          <p style="color: #999; font-size: 12px; text-align: center;">Đây là email tự động từ hệ thống ATS Premium.</p>
         </div>
       `,
     });

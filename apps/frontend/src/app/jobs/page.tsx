@@ -105,10 +105,10 @@ export default function JobsPage() {
                        <Briefcase className="w-4 h-4 text-[#1C1C1C]/20" /> 
                        <span className="font-medium">{salaryFormat}</span>
                      </div>
-                     <div className="flex items-center gap-2.5 text-sm text-[#949494]">
-                       <MapPin className="w-4 h-4 text-[#1C1C1C]/20" /> 
-                       <span className="font-medium">TP.Hồ Chí Minh</span>
-                     </div>
+                      <div className="flex items-center gap-2.5 text-sm text-[#949494]">
+                        <MapPin className="w-4 h-4 text-[#1C1C1C]/20" /> 
+                        <span className="font-medium">{job.department || 'Chưa cập nhật'}</span>
+                      </div>
                      <div className="flex items-center gap-2.5 text-sm text-[#949494]">
                        <Clock className="w-4 h-4 text-[#1C1C1C]/20" /> 
                        <span className="font-medium">Hạn: {formatDate(job.deadline)}</span>

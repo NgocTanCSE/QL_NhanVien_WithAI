@@ -16,7 +16,7 @@ export class AuditService {
     details?: any;
   }) {
     try {
-      return await (this.prisma as any).auditLog.create({
+      return await this.prisma.auditLog.create({
         data: {
           userId: data.userId || null,
           action: data.action,
@@ -35,7 +35,7 @@ export class AuditService {
    * Get logs for admin view
    */
   async getLogs(limit = 100) {
-    return (this.prisma as any).auditLog.findMany({
+    return this.prisma.auditLog.findMany({
       include: {
         user: { select: { email: true, fullName: true, role: true } }
       },

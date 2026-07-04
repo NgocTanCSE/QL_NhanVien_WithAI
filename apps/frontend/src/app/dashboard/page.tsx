@@ -3,6 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import { useAuth } from '@/hooks/use-auth';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
 import { 
   Briefcase, 
   Settings, 
@@ -11,7 +13,10 @@ import {
   Plus,
   Calendar,
   Zap,
-  Activity
+  Activity,
+  Users,
+  FileText,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -21,11 +26,26 @@ export default function DashboardRootPage() {
   const { isAdmin, isHR, user } = useAuth();
   const { t } = useLanguage();
 
+  const { data: stats, isLoading: loadingStats } = useQuery({
+    queryKey: ['dashboard-stats'],
+    queryFn: async () => {
+      const res = await api.get('/reports/dashboard');
+      return res.data;
+    },
+  });
+
   const quickActions = [
     { title: t('sidebar.jobs'), desc: 'Quản lý tin đăng & Ứng viên', icon: Briefcase, href: '/dashboard/jobs', color: 'bg-[#E3F5FF] dark:bg-indigo-900/40 dark:text-indigo-400', show: isHR || isAdmin },
     { title: t('sidebar.pipeline'), desc: 'Xem quy trình tuyển dụng', icon: Layers, href: '/dashboard/pipeline', iconColor: 'text-blue-500', color: 'bg-[#E5ECF6] dark:bg-blue-900/40', show: isHR || isAdmin },
     { title: t('sidebar.onboarding_hr'), desc: 'Theo dõi tiến trình', icon: Calendar, iconColor: 'text-amber-500', href: '/dashboard/hr/onboarding', color: 'bg-[#FFD384] dark:bg-amber-900/40', show: isHR || isAdmin },
     { title: t('navbar.settings'), desc: 'Cấu hình & Phân quyền', icon: Settings, iconColor: 'text-gray-500', href: '/dashboard/settings', color: 'bg-[#1C1C1C]/5 dark:bg-white/5', show: true },
+  ];
+
+  const statCards = [
+    { title: 'Tin tuyển dụng', value: stats?.totalJobs || 0, icon: Briefcase, color: 'bg-[#E3F5FF]' },
+    { title: 'Hồ sơ ứng tuyển', value: stats?.totalApplications || 0, icon: FileText, color: 'bg-[#E5ECF6]' },
+    { title: 'Phỏng vấn sắp tới', value: stats?.pendingInterviews || 0, icon: Calendar, color: 'bg-[#FFD384]' },
+    { title: 'Tổng nhân viên', value: stats?.totalUsers || 0, icon: Users, color: 'bg-[#BAEDBD]' },
   ];
 
   return (
@@ -49,6 +69,28 @@ export default function DashboardRootPage() {
               </button>
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* Stats Cards */}
+      <section>
+        <div className="flex items-center justify-between mb-6">
+           <h2 className="text-sm font-extrabold uppercase tracking-[0.2em] text-[#1C1C1C]/40 dark:text-white/40">Tổng quan hệ thống</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {statCards.map((card, i) => (
+            <div key={i} className="bg-white dark:bg-[#282828] rounded-2xl p-5 border border-[#1C1C1C]/5 dark:border-white/5 shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-[10px] font-bold text-[#1C1C1C]/40 dark:text-white/40 uppercase tracking-widest">{card.title}</p>
+                <div className={cn("w-8 h-8 rounded-xl flex items-center justify-center", card.color)}>
+                  <card.icon className="w-4 h-4 text-[#1C1C1C]" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-[#1C1C1C] dark:text-white">
+                {loadingStats ? <Loader2 className="w-5 h-5 animate-spin" /> : card.value}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

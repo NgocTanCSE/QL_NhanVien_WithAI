@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
+import Link from 'next/link';
 import { 
   Briefcase, 
   Users, 
@@ -10,10 +11,10 @@ import {
   Activity, 
   ChevronRight,
   ArrowUpRight,
-  ArrowDownRight,
-  Loader2
+  ArrowDownRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { 
   AreaChart, 
   Area, 
@@ -32,7 +33,7 @@ import {
 const COLORS = ['#1C1C1C', '#E5ECF6', '#949494', '#E3F5FF', '#FFD384'];
 
 export default function AdminDashboardPage() {
-  const { data: sysStats, isLoading } = useQuery({
+  const { data: sysStats, isLoading, error } = useQuery({
     queryKey: ['system-stats'],
     queryFn: async () => {
       const res = await api.get('/reports/system-stats');
@@ -40,7 +41,20 @@ export default function AdminDashboardPage() {
     },
   });
 
-  if (isLoading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin" /></div>;
+  if (isLoading) return <LoadingSkeleton type="stat" />;
+
+  if (error) return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-[#1C1C1C]">Quản Trị Hệ Thống</h2>
+        <p className="text-xs font-medium text-[#1C1C1C]/40 uppercase tracking-widest mt-1">Thông số vận hành & Quản lý người dùng</p>
+      </div>
+      <div className="bg-red-50 border border-red-200 rounded-[16px] p-6 text-center">
+        <p className="text-sm font-bold text-red-600">Không thể tải dữ liệu hệ thống</p>
+        <p className="text-xs text-red-500 mt-1">Vui lòng thử lại sau hoặc liên hệ quản trị viên.</p>
+      </div>
+    </div>
+  );
 
   const counts = sysStats?.counts || { jobs: 0, applications: 0, candidates: 0, interviews: 0 };
   const health = sysStats?.systemHealth || { uptime: 0, memoryUsage: 0, dbStatus: 'UNKNOWN' };
@@ -166,9 +180,9 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
               ))}
-              <button className="w-full mt-4 py-3 bg-[#F7F9FB] rounded-xl text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 hover:text-[#1C1C1C] transition-colors">
+              <Link href="/dashboard/users" className="block w-full mt-4 py-3 bg-[#F7F9FB] rounded-xl text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 hover:text-[#1C1C1C] transition-colors text-center">
                  Tất cả người dùng
-              </button>
+              </Link>
            </div>
         </div>
       </div>

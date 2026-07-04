@@ -3,12 +3,31 @@
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Mail, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
+import api from '@/lib/api';
+import { toast } from 'sonner';
 
 function VerifyPendingContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get('email') || 'email của bạn';
   const isResend = searchParams.get('resend') === 'true';
+  const [isResending, setIsResending] = useState(false);
+
+  const handleResend = async () => {
+    if (!email || email === 'email của bạn') {
+      toast.error('Không có email để gửi lại');
+      return;
+    }
+    setIsResending(true);
+    try {
+      await api.post('/candidates/send-verification', { email });
+      toast.success('Đã gửi lại email xác thực');
+    } catch {
+      toast.error('Lỗi khi gửi lại email');
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   return (
     <div className="w-full max-w-md bg-slate-900/50 backdrop-blur-xl border border-slate-800 p-8 rounded-3xl shadow-2xl z-10 text-center">
@@ -50,7 +69,13 @@ function VerifyPendingContent() {
         
         <p className="text-xs text-slate-500 mt-4">
           Nếu bạn không nhận được email sau 5 phút? 
-          <button className="text-blue-400 hover:text-blue-300 ml-1 underline transition-colors">Gửi lại</button>
+          <button 
+            onClick={handleResend}
+            disabled={isResending}
+            className="text-blue-400 hover:text-blue-300 ml-1 underline transition-colors"
+          >
+            {isResending ? 'Đang gửi...' : 'Gửi lại'}
+          </button>
         </p>
       </div>
     </div>

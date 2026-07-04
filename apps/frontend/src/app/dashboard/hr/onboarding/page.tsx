@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
+import Link from 'next/link';
 import { 
   Users, 
   CheckCircle2, 
@@ -82,7 +83,11 @@ export default function HROnboardingPage() {
         <div className="md:col-span-2 bg-white rounded-[32px] p-6 border border-[#1C1C1C]/5 flex items-center gap-6">
            <div className="flex-1">
               <h4 className="text-sm font-bold text-[#1C1C1C]">Hiệu suất hội nhập</h4>
-              <p className="text-xs text-[#1C1C1C]/40 font-medium mt-1">Thời gian trung bình hoàn thành: 2.4 ngày</p>
+              <p className="text-xs text-[#1C1C1C]/40 font-medium mt-1">
+                {onboardingData?.length 
+                  ? `${Math.round(onboardingData.filter(u => getProgress(u.onboardingTasks) === 100).length / onboardingData.length * 100)}% nhân viên đã hoàn tất`
+                  : 'Chưa có dữ liệu'}
+              </p>
            </div>
            <TrendingUp className="w-12 h-12 text-[#1C1C1C]/5" />
         </div>
@@ -145,9 +150,9 @@ export default function HROnboardingPage() {
                          </div>
                       </td>
                       <td className="px-8 py-6 text-right">
-                        <button className="h-9 px-4 rounded-xl bg-[#1C1C1C]/5 text-[#1C1C1C] text-[10px] font-bold uppercase tracking-widest hover:bg-[#1C1C1C] hover:text-white transition-all inline-flex items-center gap-2">
+                        <Link href={`/dashboard/employee/onboarding?userId=${item.id}`} className="h-9 px-4 rounded-xl bg-[#1C1C1C]/5 text-[#1C1C1C] text-[10px] font-bold uppercase tracking-widest hover:bg-[#1C1C1C] hover:text-white transition-all inline-flex items-center gap-2">
                           Xem chi tiết <ChevronRight className="w-3 h-3" />
-                        </button>
+                        </Link>
                       </td>
                     </tr>
                   )
