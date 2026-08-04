@@ -1,12 +1,13 @@
 import type { NextConfig } from 'next';
 
+const backendUrl = process.env.BACKEND_URL || 'http://localhost:7860';
+
 const nextConfig: NextConfig = {
-  /* config options here */
   async rewrites() {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:7860/:path*', // Proxy to NestJS Backend
+        destination: `${backendUrl.replace(/\/$/, '')}/:path*`,
       },
     ];
   },

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Search, MapPin, Briefcase, Clock, ArrowRight, ChevronLeft, User } from 'lucide-react';
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, formatSalary } from '@/lib/utils';
 import { Footer } from '@/components/layout/footer';
 import { PublicHeader } from '@/components/layout/public-header';
 import { formatDate } from '@/lib/date-utils';
@@ -52,7 +52,7 @@ export default function JobsPage() {
         <div className="flex flex-col items-center text-center mb-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
            <h1 className="text-4xl md:text-6xl font-bold text-[#1C1C1C] tracking-tight mb-4">Cơ Hội Nghề Nghiệp</h1>
            <p className="text-[#949494] text-lg max-w-2xl mb-10">
-             Tham gia cùng chúng tôi để tạo ra những sản phẩm thay đổi cuộc sống hàng triệu người sử dụng.
+              Tham gia cùng chúng tôi để tạo ra những sản phẩm thay đổi cuộc sống hàng triệu người sử dụng.
            </p>
            
            <div className="relative w-full max-w-xl group">
@@ -74,67 +74,61 @@ export default function JobsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            {filtered?.map((job) => {
-              const salaryFormat = job.salaryMin && job.salaryMax 
-                ? `$${job.salaryMin.toLocaleString()} - $${job.salaryMax.toLocaleString()}`
-                : 'Thỏa thuận';
-                
-              return (
-                <div key={job.id} className="snow-card flex flex-col h-full group hover:shadow-xl hover:shadow-[#1C1C1C]/5 transition-all">
-                  <div className="mb-6">
-                    <div className="flex justify-between items-start mb-4">
-                      <Badge className="bg-[#E3F5FF] text-[#1C1C1C] border-none font-bold text-[10px] px-2.5 py-1 uppercase rounded-md shadow-none hover:bg-[#E3F5FF]">
-                        {job.department}
-                      </Badge>
-                      <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#1C1C1C]/5 text-[#1C1C1C]/60 text-[10px] font-bold uppercase">
-                        <User className="w-3 h-3" /> {job._count?.applications || 0} ứng tuyển
-                      </div>
-                      {new Date(job.deadline || '').getTime() - Date.now() < 7 * 86400000 && (
-                        <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-red-50 text-red-500 text-[10px] font-bold uppercase">
-                          <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Gấp
-                        </div>
-                      )}
+            {filtered?.map((job) => (
+              <div key={job.id} className="snow-card flex flex-col h-full group hover:shadow-xl hover:shadow-[#1C1C1C]/5 transition-all">
+                <div className="mb-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <Badge className="bg-[#E3F5FF] text-[#1C1C1C] border-none font-bold text-[10px] px-2.5 py-1 uppercase rounded-md shadow-none hover:bg-[#E3F5FF]">
+                      {job.department}
+                    </Badge>
+                    <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#1C1C1C]/5 text-[#1C1C1C]/60 text-[10px] font-bold uppercase">
+                      <User className="w-3 h-3" /> {job._count?.applications || 0} ứng tuyển
                     </div>
-                    <h3 className="text-xl font-bold text-[#1C1C1C] leading-tight group-hover:text-[#1C1C1C]/70 transition-colors">
-                      {job.title}
-                    </h3>
-                  </div>
-
-                  <div className="flex-1 space-y-3 mb-8">
-                     <div className="flex items-center gap-2.5 text-sm text-[#949494]">
-                       <Briefcase className="w-4 h-4 text-[#1C1C1C]/20" /> 
-                       <span className="font-medium">{salaryFormat}</span>
-                     </div>
-                      <div className="flex items-center gap-2.5 text-sm text-[#949494]">
-                        <MapPin className="w-4 h-4 text-[#1C1C1C]/20" /> 
-                        <span className="font-medium">{job.department || 'Chưa cập nhật'}</span>
+                    {new Date(job.deadline || '').getTime() - Date.now() < 7 * 86400000 && (
+                      <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-red-50 text-red-500 text-[10px] font-bold uppercase">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Gấp
                       </div>
-                     <div className="flex items-center gap-2.5 text-sm text-[#949494]">
-                       <Clock className="w-4 h-4 text-[#1C1C1C]/20" /> 
-                       <span className="font-medium">Hạn: {formatDate(job.deadline)}</span>
-                     </div>
+                    )}
                   </div>
-
-                  <Link href={`/jobs/${job.id}`} className="mt-auto">
-                    <Button className="w-full h-11 rounded-lg border-[#1C1C1C]/10 text-[#1C1C1C] hover:bg-[#1C1C1C] hover:text-white transition-all font-bold text-xs uppercase tracking-wider" variant="outline">
-                      Chi Tiết Vai Trò
-                      <ArrowRight className="ml-2 w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                    </Button>
-                  </Link>
+                  <h3 className="text-xl font-bold text-[#1C1C1C] leading-tight group-hover:text-[#1C1C1C]/70 transition-colors">
+                    {job.title}
+                  </h3>
                 </div>
-              );
-            })}
+
+                <div className="flex-1 space-y-3 mb-8">
+                  <div className="flex items-center gap-2.5 text-sm text-[#949494]">
+                    <Briefcase className="w-4 h-4 text-[#1C1C1C]/20" /> 
+                    <span className="font-medium">{formatSalary(job.salaryMin, job.salaryMax)}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-sm text-[#949494]">
+                    <MapPin className="w-4 h-4 text-[#1C1C1C]/20" /> 
+                    <span className="font-medium">{job.department || 'Chưa cập nhật'}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-sm text-[#949494]">
+                    <Clock className="w-4 h-4 text-[#1C1C1C]/20" /> 
+                    <span className="font-medium">Hạn: {formatDate(job.deadline)}</span>
+                  </div>
+                </div>
+
+                <Link href={`/jobs/${job.id}`} className="mt-auto">
+                  <Button className="w-full h-11 rounded-lg border-[#1C1C1C]/10 text-[#1C1C1C] hover:bg-[#1C1C1C] hover:text-white transition-all font-bold text-xs uppercase tracking-wider" variant="outline">
+                    Chi Tiết Vai Trò
+                    <ArrowRight className="ml-2 w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </Link>
+              </div>
+            ))}
             
             {filtered?.length === 0 && (
               <div className="col-span-full py-32 flex flex-col items-center justify-center text-center">
                 <div className="w-16 h-16 rounded-full bg-[#1C1C1C]/5 flex items-center justify-center mb-6">
                    <Search className="w-8 h-8 text-[#1C1C1C]/20" />
-                </div>
-                <h3 className="text-xl font-bold text-[#1C1C1C] mb-2">Không tìm thấy vị trí phù hợp</h3>
-                <p className="text-[#949494] max-w-xs">Thử tìm kiếm với từ khóa khác hoặc quay lại sau nhé.</p>
-                <Button variant="link" onClick={() => setSearch('')} className="mt-4 text-[#1C1C1C] font-bold">
-                  Xóa bộ lọc
-                </Button>
+                 </div>
+                 <h3 className="text-xl font-bold text-[#1C1C1C] mb-2">Không tìm thấy vị trí phù hợp</h3>
+                 <p className="text-[#949494] max-w-xs">Thử tìm kiếm với từ khóa khác hoặc quay lại sau nhé.</p>
+                 <Button variant="link" onClick={() => setSearch('')} className="mt-4 text-[#1C1C1C] font-bold">
+                   Xóa bộ lọc
+                 </Button>
               </div>
             )}
           </div>

@@ -17,6 +17,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://ats-recruitment.vercel.app');
+
 export const metadata: Metadata = {
   title: {
     default: "ATS Premium - Hệ thống Tuyển dụng 4.0",
@@ -26,11 +28,11 @@ export const metadata: Metadata = {
   keywords: ["tuyển dụng", "ATS", "quản lý nhân sự", "HR Tech", "tìm việc làm", "hiring system"],
   authors: [{ name: "ATS Team" }],
   creator: "ATS Premium",
-  metadataBase: new URL("https://ats-recruitment.vercel.app"),
+  metadataBase: new URL(siteUrl),
   openGraph: {
     type: 'website',
     locale: 'vi_VN',
-    url: 'https://ats-recruitment.vercel.app',
+    url: siteUrl,
     siteName: 'ATS Recruitment Premium',
     title: 'Hệ Thống Tuyển Dụng Thông Minh - ATS Premium',
     description: 'Nền tảng quản lý tuyển dụng (ATS) tích hợp AI dành cho doanh nghiệp chuyên nghiệp.',

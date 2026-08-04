@@ -6,18 +6,18 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Seeding database...');
 
-  const adminEmail = 'admin@example.com';
+  const adminEmail = 'admin@ats.com';
   const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
   let admin;
   if (!existing) {
-    const defaultPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMe@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const defaultPassword = 'password123';
     const passwordHash = await bcrypt.hash(defaultPassword, 10);
     admin = await prisma.user.create({
       data: {
         email: adminEmail,
         passwordHash,
         role: UserRole.ADMIN,
-        fullName: 'Admin User',
+        fullName: 'Hệ Thống Admin'
       },
     });
     console.log('Admin user created:', adminEmail);

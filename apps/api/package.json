@@ -20,6 +20,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/cookie": "^0.6.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "eslint": "^9",
+    "eslint-config-next": "15.1.0"
   }
 }

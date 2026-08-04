@@ -33,7 +33,7 @@ WORKDIR /app
 COPY . .
 
 WORKDIR /app/apps/backend
-EXPOSE 4000
+EXPOSE 7860
 
 # Fix line endings and run entrypoint
 RUN chmod +x entrypoint.sh

@@ -164,3 +164,20 @@
   - `ai/dto/bulk-cv.dto.ts`
   - `users/dto/create-user.dto.ts`
 - [x] Added `@ApiResponse` decorators to key controllers: auth, jobs, applications, health.
+
+## Phase 18 – HF Spaces / Production Deployment Fixes (✅ Completed)
+- [x] Fixed API Dockerfile - removed unnecessary prisma generate command
+- [x] Updated API next.config.ts - dynamic rewrite URL from BACKEND_URL env
+- [x] Fixed ReactQueryDevtools - only shows in development mode
+- [x] Updated frontend metadata URL - uses NEXT_PUBLIC_SITE_URL env
+- [x] Added binary targets for prisma - includes darwin and windows for local dev
+- [x] Updated .env.example - consistent PORT 7860, added HF_SPACE_URL
+- [x] Updated sync_to_hf.yml - deploy to multiple HF Spaces
+- [x] Created Spacefiles for each service (api, backend, frontend)
+- [x] Added formatCurrency utility for Vietnamese VND currency display
+- [x] Fixed frontend jobs page - uses proper Vietnamese currency formatting
+
+## Phase 19 – Production Build Fixes (✅ In Progress)
+- [ ] Verify turbo build outputs are correctly copied
+- [ ] Ensure prisma client is properly generated for production Docker images
+- [ ] Test standalone Next.js build for both frontend and API

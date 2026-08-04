@@ -11,7 +11,6 @@ COPY packages/shared-types/package*.json ./packages/shared-types/
 RUN npm ci --prefer-offline --no-audit --no-fund --loglevel=error
 
 COPY . .
-RUN npx prisma generate --schema packages/db/prisma/schema.prisma 2>/dev/null || true
 RUN npx turbo run build --filter=@repo/api...
 
 FROM base AS installer
