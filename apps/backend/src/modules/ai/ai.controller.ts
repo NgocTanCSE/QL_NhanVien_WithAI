@@ -5,7 +5,6 @@ import { BulkCvDto } from './dto/bulk-cv.dto';
 import { SummarizeCvDto, ParseCvDto, ScoreMatchDto } from './dto/ai.dto';
 import { ApiBody, ApiTags, ApiOperation } from '@nestjs/swagger';
 import { AiService } from './ai.service';
-import { PrismaService } from '../prisma/prisma.service';
 
 @ApiTags('ai')
 @Controller('ai')
@@ -13,7 +12,6 @@ export class AiController {
   constructor(
     private readonly aiService: AiService,
     private readonly bulkCvQueue: BulkCvQueue,
-    private readonly prisma: PrismaService,
   ) {}
 
   @UseGuards(AuthGuard('jwt'))
@@ -25,13 +23,6 @@ export class AiController {
       bulkCvDto.jobs.map(item => this.bulkCvQueue.addJob(item)),
     );
     return { queuedJobIds: jobIds.map(j => (j as any).id) };
-  }
-
-  @UseGuards(AuthGuard('jwt'))
-  @ApiOperation({ summary: 'Get bulk CV job status' })
-  @Get('bulk-cv/:id')
-  async getBulkJob(@Param('id') id: string) {
-    return this.prisma.bulkCvJob.findUnique({ where: { id } });
   }
 
   @UseGuards(AuthGuard('jwt'))

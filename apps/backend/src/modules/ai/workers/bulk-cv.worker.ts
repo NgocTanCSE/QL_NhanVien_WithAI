@@ -15,7 +15,7 @@ export class BulkCvWorker implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    const redisUrl = this.config.get<string>('REDIS_URL') || 'redis://localhost:6379';
+    const redisUrl = this.config.get<string>('REDIS_URL') || 'redis://redis:6379';
     this.worker = new Worker(
       'bulk-cv',
       async job => {

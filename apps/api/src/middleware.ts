@@ -9,6 +9,8 @@ export function middleware(request: NextRequest) {
 
   if (origin && allowedOrigins.includes(origin)) {
     response.headers.set('Access-Control-Allow-Origin', origin);
+  } else if (origin && (process.env.HF_SPACE_URL || '') === origin) {
+    response.headers.set('Access-Control-Allow-Origin', origin);
   }
 
   response.headers.set('Access-Control-Allow-Credentials', 'true');

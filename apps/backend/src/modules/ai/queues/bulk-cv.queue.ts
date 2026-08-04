@@ -13,7 +13,7 @@ export class BulkCvQueue implements OnModuleInit {
   constructor(private readonly config: ConfigService) {}
 
   onModuleInit() {
-    const redisUrl = this.config.get<string>('REDIS_URL') || 'redis://localhost:6379';
+    const redisUrl = this.config.get<string>('REDIS_URL') || 'redis://redis:6379';
     this.queue = new Queue('bulk-cv', { connection: redisUrl });
   }
 

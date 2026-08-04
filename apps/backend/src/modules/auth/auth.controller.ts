@@ -56,7 +56,7 @@ export class AuthController {
   }
 
   @ApiOperation({ summary: 'Verify candidate email via token' })
-  @Get('verify-email')
+  @Get('verify')
   async verifyEmail(@Query('token') token: string, @Res() res) {
     try {
       const result = await this.authService.verifyCandidateEmail(token);

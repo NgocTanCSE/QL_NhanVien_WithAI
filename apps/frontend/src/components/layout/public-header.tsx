@@ -31,7 +31,12 @@ export function PublicHeader() {
     }
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {
+      // Ignore network errors on logout
+    }
     localStorage.removeItem('ats_user');
     localStorage.removeItem('ats_access_token');
     document.cookie = "ats_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";

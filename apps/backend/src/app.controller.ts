@@ -4,7 +4,7 @@ import { AppService } from './app.service';
 import { PrismaService } from './modules/prisma/prisma.service';
 import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { Roles } from './modules/auth/decorators/roles.decorator';
-import { JobStatus, UserRole } from '@repo/db';
+import { JobStatus, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 @Controller()

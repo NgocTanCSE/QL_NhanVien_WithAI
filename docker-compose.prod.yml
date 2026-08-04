@@ -76,6 +76,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+    command: /bin/sh /app/apps/backend/entrypoint.prod.sh
     depends_on:
       postgres:
         condition: service_healthy
@@ -123,7 +124,10 @@ services:
       BACKEND_URL: http://backend:7860
       CORS_ORIGINS: ${FRONTEND_URL:-http://localhost:3000}
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
     networks:
       - ats_prod_network
 
@@ -139,7 +143,8 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     depends_on:
-      - api
+      api:
+        condition: service_started
     networks:
       - ats_prod_network
 

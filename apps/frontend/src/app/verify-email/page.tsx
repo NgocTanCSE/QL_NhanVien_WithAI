@@ -24,7 +24,7 @@ function VerifyEmailContent() {
 
     const verify = async () => {
       try {
-        const res = await api.get(`/candidates/verify-email?token=${token}`);
+        const res = await api.get(`/auth/verify-email?token=${token}`);
         setStatus('success');
         setMessage(res.data.message || 'Xác thực email thành công!');
       } catch (err: any) {

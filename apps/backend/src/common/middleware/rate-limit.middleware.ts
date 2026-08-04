@@ -41,15 +41,14 @@ export class RateLimitMiddleware implements NestMiddleware {
           this.redis!.expire(key, this.WINDOW_SEC);
         }
         if (count > this.MAX_REQUESTS) {
-          throw new BadRequestException('Too many requests - please try again later');
+          res.status(429).json({
+            success: false,
+            error: { statusCode: 429, message: 'Too many requests - please try again later' }
+          });
+          return;
         }
         next();
-      }).catch(err => {
-        if (err instanceof BadRequestException) {
-          throw err;
-        }
-        next();
-      });
+      }).catch(() => next());
     } else {
       const now = Date.now();
       const record = this.fallbackStore.get(ip);

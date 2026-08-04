@@ -7,6 +7,7 @@ export enum UserRole {
   HR = 'HR',
   INTERVIEWER = 'INTERVIEWER',
   EMPLOYEE = 'EMPLOYEE',
+  CANDIDATE = 'CANDIDATE',
 }
 
 export enum JobStatus {

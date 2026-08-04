@@ -160,8 +160,11 @@ const page = pagination?.page ?? 1;
       where: { email: data.email },
     });
 
-    // RÀNG BUỘC XÁC THỰC EMAIL
-    if (!candidate || !candidate.isEmailVerified) {
+    // Email verification check: 
+    // - If candidate exists and is NOT Google OAuth (no googleId), must be verified
+    // - Google OAuth candidates are auto-verified by Google
+    // - New candidates (not exists) are allowed to apply and will be created
+    if (candidate && !candidate.googleId && !candidate.isEmailVerified) {
        throw new BadRequestException('Email của bạn chưa được xác thực. Vui lòng xác thực email trước khi nộp đơn.');
     }
 
@@ -270,9 +273,10 @@ const page = pagination?.page ?? 1;
     };
   }
 
-  /**
-   * 1-Click Apply dành cho ứng viên đã đăng nhập (Google/Social)
-   */
+/**
+    * 1-Click Apply dành cho ứng viên đã đăng nhập (Google/Social)
+    * Note: Email is considered verified for Google OAuth users since Google already verified it.
+    */
   async applyWithProfile(candidateId: string, jobId: string) {
     const job = await this.prisma.jobPosting.findUnique({ where: { id: jobId } });
     if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại');

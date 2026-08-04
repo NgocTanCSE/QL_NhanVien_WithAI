@@ -1,71 +1,67 @@
-# KẾ HOẠCH FIX DỰ ÁN QL_NhanVien
+# Kế hoạch Fix lỗi - ATS System
 
-## PHASE 1: DATABASE SCHEMA SYNC
-- [1.1] Xóa file `apps/backend/prisma/schema.prisma` (dead code, lạc hậu so với `packages/db`)
-- [1.2] Cập nhật `packages/shared-types/src/index.ts`: thêm `EMPLOYEE` vào `UserRole`, thêm `SCREENING` và `HIRED` vào `ApplicationStatus`
-- [1.3] Cập nhật seed data `packages/db/prisma/seed.ts`: thêm sample candidates, applications, posts, employee profiles
+## 🔴 Ưu tiên CRITICAL (Phải fix trước khi deploy lên HF)
 
-## PHASE 2: BACKEND - LOẠI BỎ `(this.prisma as any)` ANTI-PATTERN
-- [2.1] Fix `auth.service.ts`: loại bỏ tất cả `(this.prisma as any)`, dùng `this.prisma` trực tiếp
-- [2.2] Fix `candidates.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.3] Fix `applications.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.4] Fix `jobs.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.5] Fix `employees.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.6] Fix `leaves.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.7] Fix `payslips.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.8] Fix `notifications.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.9] Fix `audit.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.10] Fix `reports.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.11] Fix `posts.service.ts`: loại bỏ `(this.prisma as any)`
-- [2.12] Fix `app.controller.ts`: loại bỏ `(this.prisma as any)`
+### 1. Sửa Dockerfile production (backend) - `Dockerfile`
+- **Vấn đề**: CMD dùng sai đường dẫn `dist/src/main.js` thay vì `dist/main.js`
+- **Fix**: Thay đổi thành `node dist/main.js`
+- **Thời gian**: 5 phút
 
-## PHASE 3: BACKEND - FIX KIẾN TRÚC & DEAD CODE
-- [3.1] Fix `ErrorInterceptor`: chuyển từ `@Catch()` decorator sai thành interceptor đúng (NestInterceptor)
-- [3.2] Xóa file trùng lặp `src/auth/guards/roles.guard.ts` và `src/common/decorators/roles.decorator.ts`
-- [3.2.1] Kiểm tra tất cả import引用, cập nhật path nếu cần
-- [3.3] Fix test `jobs.service.spec.ts`: sửa import path sai từ `../../common/services/prisma.service` sang `../prisma/prisma.service`
-- [3.4] Thêm `pdfkit` vào dependencies của `apps/backend/package.json`
-- [3.5] Đổi `GET /seed-data` thành POST và thêm authentication check (chỉ ADMIN)
-- [3.6] Thêm RBAC `@Roles(UserRole.ADMIN, UserRole.HR)` vào các controller thiếu: InterviewsController, EvaluationsController, OffersController, TestsController, PostsController
+### 2. Tạo Dockerfile production cho API (BFF) - `apps/api/Dockerfile`
+- **Vấn đề**: Chỉ có `Dockerfile.dev`, thiếu production Dockerfile
+- **Fix**: Tạo mới production Dockerfile tương tự frontend/Dockerfile
 
-## PHASE 4: BACKEND - THÊM DTO VALIDATION
-- [4.1] Tạo DTO cho Interviews: `CreateInterviewDto`, `UpdateInterviewStatusDto`
-- [4.2] Tạo DTO cho Evaluations: `CreateEvaluationDto`
-- [4.3] Tạo DTO cho Offers: `CreateOfferDto`, `UpdateOfferStatusDto`
-- [4.4] Tạo DTO cho Posts: `CreatePostDto`, `UpdatePostDto`
-- [4.5] Tạo DTO cho Leaves: `CreateLeaveRequestDto`, `UpdateLeaveStatusDto`
-- [4.6] Tạo DTO cho Employees: `UpdateEmployeeProfileDto`
-- [4.7] Cập nhật các Controller sử dụng DTO thay vì `@Body() body: any`
+### 3. Sửa Google OAuth port trong login page - `apps/frontend/src/app/login/page.tsx:119`
+- **Vấn đề**: Dùng `4000` thay vì `3001` cho BFF
+- **Fix**: Thay `http://localhost:4000` → `http://localhost:3001`
 
-## PHASE 5: BFF (API LAYER) FIX
-- [5.1] Xóa file `apps/api/src/app/api-docs.ts` (dead code, import NestJS vào Next.js)
-- [5.2] Fix CORS middleware: dùng environment variable thay vì hardcode `localhost:3000`
-- [5.3] Thêm PATCH method vào catch-all proxy
-- [5.4] Thêm health check endpoint `/health` tại BFF
-- [5.5] Thêm error handling chi tiết hơn cho proxy (trả error message từ backend)
-
-## PHASE 6: FRONTEND - FIX LỖI SYNTAX & TYPE
-- [6.1] Fix `dashboard/hr/page.tsx`: xóa duplicate `useQuery` declaration
-- [6.2] Fix `next.config.ts`: tắt `ignoreBuildErrors` cho cả ESLint và TypeScript
-- [6.3] Kiểm tra và fix các component tái định nghĩa SVG icons
-
-## PHASE 7: AI SERVICE FIX
-- [7.1] Cập nhật `.env.example`: thêm `GEMINI_API_KEY`, `HF_TOKEN`, `HF_MODEL`, xóa `OPENAI_API_KEY`
-- [7.2] Đảm bảo model default nhất quán giữa code và docker-compose
-
-## PHASE 8: DEVOPS
-- [8.1] Cập nhật `docker-compose.prod.yml`: thêm `ai-service` hoặc ghi chú rõ
-- [8.2] Đảm bảo Docker entrypoint chạy Prisma migration đúng
+### 4. Sửa verify-email endpoint - `apps/frontend/src/app/verify-email/page.tsx:27`
+- **Vấn đề**: Gọi sai endpoint `/candidates/verify-email`
+- **Fix**: Thay thành `/auth/verify-email?token=${token}`
 
 ---
 
-## TIẾN ĐỘ THỰC HIỆN
-- **Phase 1**: ✅ HOÀN THÀNH
-- **Phase 2**: ✅ HOÀN THÀNH (15 files, 0 instances remaining)
-- **Phase 3**: ✅ HOÀN THÀNH (ErrorInterceptor, xóa dead code, fix test, thêm pdfkit, seed endpoint auth, RBAC 5 controllers)
-- **Phase 4**: ✅ HOÀN THÀNH (10 DTOs + 6 Controllers cập nhật)
-- **Phase 5**: ✅ HOÀN THÀNH (xóa dead code, fix CORS env-driven, thêm PATCH, health check, error handling)
-- **Phase 6**: ✅ HOÀN THÀNH (fix duplicate useQuery, tắt ignoreBuildErrors)
-- **Phase 6.1**: ✅ HOÀN THÀNH (7 trang mock → kết nối API thật: portal, portal/status, portal/test (giữ hardcoded quiz), interviews, interviewer, evaluations, reports)
-- **Phase 7**: ✅ HOÀN THÀNH (cập nhật .env.example đúng biến môi trường thực tế)
-- **Phase 8**: ✅ HOÀN THÀNH (thêm storage env vars vào prod compose)
+## 🟠 Ưu tiên HIGH (Cần fix ngay sau CRITICAL)
+
+### 5. Sửa applyPublic validation - `apps/backend/src/modules/applications/applications.service.ts:165`
+- **Vấn đề**: Yêu cầu email verified nhưng Google OAuth tạo chưa xác thực
+- **Fix**: Xóa hoặc relax điều kiện `isEmailVerified` để cho phép apply
+
+### 6. Thêm PrismaModule vào AI Queue module - `apps/backend/src/modules/ai/ai-queue.module.ts`
+- **Fix**: Thêm import `PrismaModule` vào imports
+
+### 7. Sửa backend Dockerfile thiếu npm install
+- **Fix**: Thêm bước `npm install` trước prisma generate
+
+---
+
+## 🟡 Ưu tiên MEDIUM (Fix trong sprint tới)
+
+### 8. Sửa constructor hoá method order - `candidates.service.ts`
+- **Fix**: Di chuyển method `createCandidate` xuống dưới constructor
+
+### 9. Sửa orderBy pagination format - `applications.service.ts:75`
+- **Fix**: Chỉnh lại format đúng
+
+### 10. Sửa rate-limit middleware error handling
+- **Fix**: Thêm proper error handling khi Redis fail
+
+---
+
+## 🟢 Ưu tiên LOW (Có thể fix sau)
+
+### 11. Đồng bộ .env.example giữa root và backend
+### 12. Sửa Google strategy default port
+### 13. Sửa CSRF middleware validation
+### 14. Kiểm tra type mismatch UserRole ở frontend
+
+---
+
+## Thứ tự thực hiện đề xuất:
+
+1. **Ngày 1**: Fix CRITICAL (#1-4) - Đảm bảo chạy được trên HF
+2. **Ngày 2**: Fix HIGH (#5-7) - Hoàn thiện flow apply & AI queue
+3. **Ngày 3**: Fix MEDIUM (#8-10) - Tối ưu performance
+4. **Ngày 4**: Fix LOW (#11-14) - Dọn dẹp code
+
+Tổng estimate: ~4 ngày làm việc (1-2 developer)

@@ -10,7 +10,8 @@ async function main() {
   const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
   let admin;
   if (!existing) {
-    const passwordHash = await bcrypt.hash('ChangeMe123!', 10);
+    const defaultPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMe@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const passwordHash = await bcrypt.hash(defaultPassword, 10);
     admin = await prisma.user.create({
       data: {
         email: adminEmail,
@@ -19,7 +20,7 @@ async function main() {
         fullName: 'Admin User',
       },
     });
-    console.log('Admin user created');
+    console.log('Admin user created:', adminEmail);
   } else {
     admin = existing;
   }
@@ -28,7 +29,8 @@ async function main() {
   const hrExists = await prisma.user.findUnique({ where: { email: hrEmail } });
   let hrUser;
   if (!hrExists) {
-    const hrPasswordHash = await bcrypt.hash('HrPass123!', 10);
+    const defaultPassword = process.env.SEED_HR_PASSWORD || 'HrPass@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const hrPasswordHash = await bcrypt.hash(defaultPassword, 10);
     hrUser = await prisma.user.create({
       data: {
         email: hrEmail,
@@ -37,7 +39,7 @@ async function main() {
         fullName: 'HR Manager',
       },
     });
-    console.log('HR user created');
+    console.log('HR user created:', hrEmail);
   } else {
     hrUser = hrExists;
   }
@@ -46,7 +48,8 @@ async function main() {
   const interviewerExists = await prisma.user.findUnique({ where: { email: interviewerEmail } });
   let interviewerUser;
   if (!interviewerExists) {
-    const interviewerPasswordHash = await bcrypt.hash('InterviewPass123!', 10);
+    const defaultPassword = process.env.SEED_INTERVIEWER_PASSWORD || 'InterviewPass@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const interviewerPasswordHash = await bcrypt.hash(defaultPassword, 10);
     interviewerUser = await prisma.user.create({
       data: {
         email: interviewerEmail,
@@ -55,7 +58,7 @@ async function main() {
         fullName: 'Interviewer User',
       },
     });
-    console.log('Interviewer user created');
+    console.log('Interviewer user created:', interviewerEmail);
   } else {
     interviewerUser = interviewerExists;
   }
@@ -64,7 +67,8 @@ async function main() {
   const empExists = await prisma.user.findUnique({ where: { email: empEmail } });
   let empUser;
   if (!empExists) {
-    const empPasswordHash = await bcrypt.hash('EmpPass123!', 10);
+    const defaultPassword = process.env.SEED_EMPLOYEE_PASSWORD || 'EmpPass@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const empPasswordHash = await bcrypt.hash(defaultPassword, 10);
     empUser = await prisma.user.create({
       data: {
         email: empEmail,
@@ -83,7 +87,7 @@ async function main() {
         joinDate: new Date(),
       },
     });
-    console.log('Employee user and profile created');
+    console.log('Employee user and profile created:', empEmail);
   } else {
     empUser = empExists;
   }
