@@ -1,0 +1,1428 @@
+' =============================================================================
+' PlantUML — ATS Recruitment Premium Platform (HRMind)
+' Comprehensive Enterprise UML Architecture Documentation
+' 
+' Master Diagrams:
+'   1. container-diagram (C4 Level 2)
+'   2. backend-module-dependency (Component Architecture)
+'   3. ai-service-components (FastAPI Microservice)
+'   4. entity-relationship-diagram (Prisma ORM 20+ Models)
+'   5. deployment-diagram (Docker & Infrastructure Topology)
+'   6. usecase-overall (Recruitment & HR Actors)
+'   7. frontend-architecture (Next.js 15 App Router & Shadcn UI)
+'   8. seq-cv-parsing-matching (AI CV Extraction & JD Matching)
+'   9. seq-auth-google (Google OAuth & BFF JWT Flow)
+'  10. seq-interview-evaluation (Interview & Scorecard Flow)
+'  11. seq-leave-approval (Employee Leave & Payslip Flow)
+'  12. state-application-pipeline (Kanban State Machine)
+'  13. state-leave-request (Leave Request State Machine)
+'  14. pipeline-bulk-cv-processing (Bulk ZIP CV Ingestion Pipeline)
+' =============================================================================
+
+' =============================================================================
+' 1. C4 CONTAINER DIAGRAM
+' =============================================================================
+@startuml container-diagram
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 40
+
+skinparam package {
+  BackgroundColor #F8F9FA
+  BorderColor #5F6368
+  FontColor #202124
+  FontStyle bold
+  FontSize 12
+}
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1A73E8
+  FontColor #202124
+  FontSize 11
+}
+
+skinparam database {
+  BackgroundColor #E8F0FE
+  BorderColor #1967D2
+  FontColor #174EA6
+  FontSize 11
+}
+
+skinparam queue {
+  BackgroundColor #FEE2E2
+  BorderColor #DC2626
+  FontColor #991B1B
+  FontSize 11
+}
+
+skinparam cloud {
+  BackgroundColor #FEF7E0
+  BorderColor #F9AB00
+  FontColor #B06000
+  FontSize 11
+}
+
+title Container Diagram - ATS Recruitment Premium Platform (C4 Level 2)
+
+package "Client Layer" as CLIENTS #FAFAFA {
+  component "Recruiter & Admin Portal\n[Next.js 15, React 19, Shadcn UI]\n• Kanban Pipeline, HR Analytics, Scorecard\n• Port: 3000" as WEB_ADMIN #FEFCE8
+  component "Public Career Site & Guest Apply\n[Next.js 15 App Router, Tailwind CSS]\n• Job Board, Quick Apply, Candidate Status" as WEB_CANDIDATE #FEFCE8
+  component "Employee Mobile Web / PWA\n[Responsive Next.js Viewport]\n• Leave Requests, Payslip Viewer, Onboarding" as MOBILE_APP #FEFCE8
+}
+
+package "BFF & Gateway Layer" as BFF_LAYER #F1F5F9 {
+  component "BFF API Proxy & Session Gateway\n[Next.js API Routes (apps/api)]\n• HttpOnly Cookie Auth Manager\n• CSRF Protection & Rate Limiting\n• Port: 3001" as BFF #EFF6FF
+}
+
+package "Application Core Containers" as APP_LAYER #FFFFFF {
+  component "ATS Backend Core Microservice\n[NestJS, Node.js 20, TypeScript]\n• 23 Domain Modules & REST Controllers\n• RBAC Engine (ADMIN, HR, INTERVIEWER, EMPLOYEE)\n• BullMQ Job Producers & Storage Manager\n• Swagger API Docs (:7860/api-docs)\n• Port: 7860 (Internal 4000)" as BACKEND #EFF6FF
+
+  component "HRMind AI Microservice\n[FastAPI, Python 3.11, Uvicorn]\n• CV Text Extraction (PDF/DOCX)\n• Semantic Matching Engine (0-100% Score)\n• Dual Provider Fallback Chain\n• Port: 5000" as AI_SERVICE #FFF7ED
+}
+
+package "Data & Storage Persistence Layer" as DATA_LAYER #F8FAFC {
+  database "PostgreSQL Database\n[Supabase / Postgres 16]\n• 20 Prisma Entities & Migrations\n• User, Candidate, Application, Interview\n• Connection Pooling via Direct & Session URLs\n• Port: 5432" as POSTGRES
+
+  queue "Redis In-Memory Store & BullMQ\n[Redis 7.2 Alpine]\n• Async CV Extraction Jobs Queue\n• Rate Limiter Cache & Token Blacklist\n• Port: 6379" as REDIS
+
+  database "Object Storage / Local Storage\n[AWS S3 / Supabase Storage / Local]\n• Candidate CVs (PDF/DOCX), Avatars\n• Generated Offer Letters & Payslips" as STORAGE
+}
+
+package "External SaaS & AI Providers" as EXT_SERVICES #FEF7E0 {
+  cloud "Google Gemini 2.0 Flash Lite\n(Primary AI Reasoning & JD Match)" as GEMINI_API
+  cloud "HuggingFace Inference API\n(Fallback: Qwen2.5-7B-Instruct)" as HF_API
+  cloud "Google OAuth 2.0\n(Social Single Sign-On)" as GOOGLE_AUTH
+  cloud "SMTP Mail Service (Nodemailer)\n(Offer Letters, Interview Invites)" as SMTP_SERVICE
+}
+
+' Relationships
+WEB_ADMIN --> BFF : HTTPS / REST & Cookies
+WEB_CANDIDATE --> BFF : Public Job Browsing & Guest Apply
+MOBILE_APP --> BFF : Employee Self-Service Requests
+
+BFF --> BACKEND : Proxied API Calls (x-csrf-token, Bearer Token)
+
+BACKEND --> POSTGRES : Prisma ORM CRUD (TCP 5432)
+BACKEND --> REDIS : Push Bulk CV Jobs (BullMQ)
+REDIS --> BACKEND : Worker Pool Consume Job
+BACKEND --> AI_SERVICE : HTTP REST POST /score-match, /parse-cv (Port 5000)
+BACKEND --> STORAGE : Upload/Download CV Documents
+BACKEND --> SMTP_SERVICE : Send Notification Emails
+BACKEND --> GOOGLE_AUTH : Verify OAuth Tokens
+
+AI_SERVICE --> GEMINI_API : Primary AI Prompt Analysis
+AI_SERVICE --> HF_API : Automatic Fallback on Rate-Limit/Error
+@enduml
+
+' =============================================================================
+' 2. BACKEND MODULE DEPENDENCY DIAGRAM
+' =============================================================================
+@startuml backend-module-dependency
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 35
+
+title Backend Module Dependency Architecture - NestJS Core (23 Modules)
+
+package "Core Infrastructure Modules" as INFRA_PKG #F1F5F9 {
+  component "AppModule\n[Root Bootstrap]" as APP_MOD #E2E8F0
+  component "PrismaModule\n[PrismaService DB Client]" as PRISMA_MOD #DBEAFE
+  component "HealthModule & MonitoringModule\n[Terminus Healthcheck, Metrics]" as HEALTH_MOD #F3F4F6
+  component "StorageModule\n[Multer, File Uploads, S3/Local]" as STORAGE_MOD #F3F4F6
+  component "MailerModule\n[Nodemailer Email Service]" as MAILER_MOD #F3F4F6
+  component "AuditModule\n[AuditLog Interceptor]" as AUDIT_MOD #F3F4F6
+}
+
+package "Security & Identity Subsystem" as AUTH_PKG #EFF6FF {
+  component "AuthModule\n• JwtStrategy, GoogleOAuthStrategy\n• BruteForceProtectionService\n• RolesGuard (ADMIN, HR, EMP...)" as AUTH_MOD #BFDBFE
+  component "UsersModule\n• User Profile Management\n• Role & Permission Sync" as USERS_MOD #BFDBFE
+}
+
+package "ATS Recruitment & Pipeline Subsystem" as ATS_PKG #ECFDF5 {
+  component "CandidatesModule\n• Profile, Skills, Blacklist check" as CANDIDATES_MOD #A7F3D0
+  component "JobsModule\n• JobPosting CRUD, Headcount tracking" as JOBS_MOD #A7F3D0
+  component "ApplicationsModule\n• Kanban Pipeline Stage Transitions\n• CV Processing Dispatcher" as APPS_MOD #6EE7B7
+  component "InterviewsModule\n• Schedule, Calendar, Assignments" as INTERVIEWS_MOD #A7F3D0
+  component "EvaluationsModule\n• Scorecard Rubrics & Final Ranking" as EVALS_MOD #A7F3D0
+  component "OffersModule\n• Offer Letter Generation, Status" as OFFERS_MOD #A7F3D0
+  component "TestsModule\n• Online Assessment & Quizzes" as TESTS_MOD #A7F3D0
+}
+
+package "Employee Self-Service (ESS) Subsystem" as ESS_PKG #FEFCE8 {
+  component "EmployeesModule\n• EmployeeProfile, Departments" as EMPLOYEES_MOD #FDE047
+  component "LeavesModule\n• LeaveRequest Workflow & Balances" as LEAVES_MOD #FEF08A
+  component "PayslipsModule\n• Monthly Payroll & Tax Breakdowns" as PAYSLIPS_MOD #FEF08A
+}
+
+package "AI Intelligence & Analytics Subsystem" as AI_PKG #FFF7ED {
+  component "AiModule\n• BullMQ Queue Client\n• HTTP Gateway to FastAPI Engine\n• Matching Score Sync" as AI_MOD #FED7AA
+  component "ReportsModule\n• Recruitment Funnel & Source Analytics" as REPORTS_MOD #FFEDD5
+  component "NotificationsModule\n• In-app Alerts & Preferences" as NOTIF_MOD #FFEDD5
+  component "PostsModule & CommentsModule\n• Internal Communication Feed" as FEED_MOD #FFEDD5
+}
+
+APP_MOD --> AUTH_MOD
+APP_MOD --> APPS_MOD
+APP_MOD --> ESS_PKG
+APP_MOD --> AI_PKG
+
+AUTH_MOD ..> USERS_MOD : authenticate
+AUTH_MOD ..> PRISMA_MOD : query user credentials
+USERS_MOD ..> PRISMA_MOD
+
+APPS_MOD --> CANDIDATES_MOD : links candidate
+APPS_MOD --> JOBS_MOD : links job
+APPS_MOD --> AI_MOD : triggers score matching
+APPS_MOD --> INTERVIEWS_MOD : moves to interview
+APPS_MOD --> OFFERS_MOD : generates offer on hire
+APPS_MOD ..> PRISMA_MOD
+
+INTERVIEWS_MOD --> EVALS_MOD : records feedback
+EVALS_MOD ..> PRISMA_MOD
+OFFERS_MOD --> MAILER_MOD : sends offer email
+
+EMPLOYEES_MOD --> LEAVES_MOD : validates leave balance
+LEAVES_MOD --> NOTIF_MOD : notifies manager
+PAYSLIPS_MOD --> EMPLOYEES_MOD : reads salary config
+PAYSLIPS_MOD ..> PRISMA_MOD
+
+AI_MOD ..> STORAGE_MOD : reads CV file
+AI_MOD ..> PRISMA_MOD : updates matchScore
+REPORTS_MOD ..> PRISMA_MOD : aggregate metrics
+@enduml
+
+' =============================================================================
+' 3. AI SERVICE INTERNAL COMPONENTS
+' =============================================================================
+@startuml ai-service-components
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype ortho
+
+title HRMind AI Microservice Internal Architecture (FastAPI :5000)
+
+package "API Routing & Security Layer" #F8FAFC {
+  component "FastAPI Core App\n[title: 'HRMind AI Microservice']" as FASTAPI_APP #EFF6FF
+  component "API Key Auth Guard\n[X-API-Key Header Validator]" as AUTH_GUARD #EFF6FF
+  component "In-Memory Rate Limiter\n[30 req / 60s per client IP]" as RATE_LIMITER #FEE2E2
+  FASTAPI_APP --> AUTH_GUARD
+  FASTAPI_APP --> RATE_LIMITER
+}
+
+package "AI Processing Endpoints" #F0FDF4 {
+  component "CV Parser Router\n• POST /parse-cv\n• Text cleaning & field extraction" as PARSE_ROUTER #DCFCE7
+  component "JD Matching Scorer Router\n• POST /score-match\n• Multi-dimensional matching (0-100%)" as SCORE_ROUTER #DCFCE7
+  component "CV Summary & Skills Router\n• POST /summarize-cv\n• Highlights, red flags, questions" as SUMMARY_ROUTER #DCFCE7
+  component "Quiz Question Generator Router\n• POST /generate-questions\n• Behavioral & technical test questions" as QUIZ_ROUTER #DCFCE7
+  component "Health & Diagnostics Router\n• GET /healthz & GET /metrics" as HEALTH_ROUTER #DCFCE7
+}
+
+FASTAPI_APP --> PARSE_ROUTER
+FASTAPI_APP --> SCORE_ROUTER
+FASTAPI_APP --> SUMMARY_ROUTER
+FASTAPI_APP --> QUIZ_ROUTER
+FASTAPI_APP --> HEALTH_ROUTER
+
+package "Intelligence & Fallback Pipeline" #FFF7ED {
+  component "Fallback Chain Orchestrator\n[Exponential Backoff 1.0s, Max 3 Retries]" as ORCHESTRATOR #FED7AA
+  component "Prompt Template Engine\n• Strict JSON schema output enforcement\n• Skill extraction & experience alignment" as PROMPT_ENG #FED7AA
+  component "Dual LLM Provider Client" as LLM_CLIENT #FDBA74 {
+    component "Primary Provider:\nGoogle Gemini 2.0 Flash Lite\n[httpx async client]" as GEMINI_PROVIDER #FFFFFF
+    component "Secondary Fallback Provider:\nHuggingFace Inference API\n[Qwen/Qwen2.5-7B-Instruct]" as HF_PROVIDER #FFFFFF
+  }
+  component "LRU Result Cache & Cost Tracker\n• In-Memory TTL Cache (24h)\n• Daily Token & Cost Accumulator" as CACHE_COST #FED7AA
+}
+
+PARSE_ROUTER --> ORCHESTRATOR
+SCORE_ROUTER --> ORCHESTRATOR
+SUMMARY_ROUTER --> ORCHESTRATOR
+QUIZ_ROUTER --> ORCHESTRATOR
+
+ORCHESTRATOR --> CACHE_COST : check cached match
+ORCHESTRATOR --> PROMPT_ENG : format prompts
+PROMPT_ENG --> LLM_CLIENT : invoke prompt
+GEMINI_PROVIDER .down.> HF_PROVIDER : trigger fallback on HTTP 429/500/timeout
+LLM_CLIENT --> CACHE_COST : record token usage & save cache
+@enduml
+
+' =============================================================================
+' 4. ENTITY RELATIONSHIP DIAGRAM (ERD)
+' =============================================================================
+@startuml entity-relationship-diagram
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 10
+skinparam roundCorner 6
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classFontSize 10
+skinparam classAttributeFontSize 9
+
+title Entity Relationship Diagram (ERD) - Prisma Schema (ATS Platform)
+
+package "Identity & Access Control" #EFF6FF {
+  class User {
+    + String id [PK]
+    + String email [Unique]
+    + String passwordHash
+    + String googleId [Unique]
+    + UserRole role
+    + String fullName
+    + Boolean isActive
+    + DateTime createdAt
+  }
+
+  enum UserRole {
+    ADMIN
+    HR
+    INTERVIEWER
+    EMPLOYEE
+  }
+}
+
+package "Talent Pool & Sourcing" #ECFDF5 {
+  class Candidate {
+    + String id [PK]
+    + String fullName
+    + String email [Unique]
+    + String phone
+    + String cvUrl
+    + Json skills
+    + Decimal expectedSalary
+    + CandidateSource source
+    + Boolean isBlacklisted
+    + Boolean isEmailVerified
+    + DateTime createdAt
+  }
+
+  enum CandidateSource {
+    DIRECT
+    LINKEDIN
+    REFERRAL
+    TOPCV
+    FACEBOOK
+    OTHER
+  }
+}
+
+package "Recruitment Core & Pipeline" #F0FDF4 {
+  class JobPosting {
+    + String id [PK]
+    + String title
+    + String description
+    + Decimal salaryMin
+    + Decimal salaryMax
+    + String department
+    + Int headcount
+    + Int hiredCount
+    + JobStatus status
+    + Boolean isFeatured
+    + DateTime deadline
+    + String createdById [FK]
+  }
+
+  enum JobStatus {
+    DRAFT
+    PUBLISHED
+    CLOSED
+    ARCHIVED
+  }
+
+  class Application {
+    + String id [PK]
+    + String candidateId [FK]
+    + String jobPostingId [FK]
+    + ApplicationStage stage
+    + Float matchingScore
+    + Json aiAnalysis
+    + String cvUrl
+    + String rejectionReason
+    + DateTime appliedAt
+  }
+
+  enum ApplicationStage {
+    APPLIED
+    SCREENING
+    INTERVIEW
+    TEST
+    OFFER
+    HIRED
+    REJECTED
+  }
+
+  class BulkCvJob {
+    + String id [PK]
+    + String jobPostingId [FK]
+    + String uploadedById [FK]
+    + String zipUrl
+    + Int totalFiles
+    + Int processedFiles
+    + Int successCount
+    + Int failedCount
+    + BulkJobStatus status
+  }
+}
+
+package "Interview, Assessment & Evaluation" #FFF7ED {
+  class Interview {
+    + String id [PK]
+    + String applicationId [FK]
+    + DateTime scheduledAt
+    + Int durationMinutes
+    + InterviewType type
+    + InterviewStatus status
+    + String meetingLink
+    + String location
+  }
+
+  class InterviewerAssignment {
+    + String id [PK]
+    + String interviewId [FK]
+    + String userId [FK]
+    + Boolean isLead
+  }
+
+  class Evaluation {
+    + String id [PK]
+    + String interviewId [FK]
+    + String evaluatorId [FK]
+    + Float technicalScore
+    + Float cultureScore
+    + Float englishScore
+    + Recommendation recommendation
+    + String comments
+  }
+
+  class Offer {
+    + String id [PK]
+    + String applicationId [FK]
+    + Decimal salary
+    + DateTime startDate
+    + DateTime expiresAt
+    + OfferStatus status
+    + String letterUrl
+  }
+
+  class AssessmentTest {
+    + String id [PK]
+    + String applicationId [FK]
+    + String testTitle
+    + Int totalScore
+    + Int passingScore
+    + Json answers
+  }
+}
+
+package "Employee Self-Service & Operations" #FEFCE8 {
+  class EmployeeProfile {
+    + String id [PK]
+    + String userId [FK, Unique]
+    + String employeeCode [Unique]
+    + String department
+    + String position
+    + DateTime joinedDate
+    + Decimal baseSalary
+    + Int leaveBalance
+  }
+
+  class LeaveRequest {
+    + String id [PK]
+    + String userId [FK]
+    + LeaveType type
+    + DateTime startDate
+    + DateTime endDate
+    + Float totalDays
+    + LeaveStatus status
+    + String approvedById [FK]
+  }
+
+  class Payslip {
+    + String id [PK]
+    + String userId [FK]
+    + Int month
+    + Int year
+    + Decimal baseSalary
+    + Decimal allowances
+    + Decimal deductions
+    + Decimal netSalary
+    + PayslipStatus status
+  }
+
+  class OnboardingTask {
+    + String id [PK]
+    + String userId [FK]
+    + String title
+    + String description
+    + DateTime dueDate
+    + Boolean isCompleted
+  }
+
+  class AuditLog {
+    + String id [PK]
+    + String userId [FK]
+    + String action
+    + String entity
+    + String entityId
+    + Json details
+    + DateTime createdAt
+  }
+}
+
+' Relations
+User ||--o{ JobPosting : "creates"
+User ||--o{ InterviewerAssignment : "assigned to"
+User ||--o{ Evaluation : "evaluates"
+User ||--o| EmployeeProfile : "has profile"
+User ||--o{ LeaveRequest : "submits"
+User ||--o{ Payslip : "receives"
+User ||--o{ AuditLog : "triggers"
+
+Candidate ||--o{ Application : "submits"
+JobPosting ||--o{ Application : "receives"
+JobPosting ||--o{ BulkCvJob : "bulk batch"
+
+Application ||--o{ Interview : "has"
+Application ||--o{ Evaluation : "scored by"
+Application ||--o| Offer : "receives"
+Application ||--o{ AssessmentTest : "takes"
+
+Interview ||--o{ InterviewerAssignment : "conducted by"
+Interview ||--o{ Evaluation : "produces"
+@enduml
+
+' =============================================================================
+' 5. DEPLOYMENT TOPOLOGY DIAGRAM
+' =============================================================================
+@startuml deployment-diagram
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype ortho
+
+title Production & Container Deployment Topology (Docker Compose)
+
+node "Production Host Server (Ubuntu 22.04 LTS / Cloud VM)" as HOST {
+  
+  node "Docker Virtual Network: ats-network (Bridge)" as NET {
+    
+    package "Ingress & Edge Proxy" {
+      component "Nginx Reverse Proxy Container\n[Alpine Linux]\n• Port 80 / 443 SSL Termination\n• Path /api/proxy → BFF Container\n• Path / → Frontend Container" as NGINX_CONT #EFF6FF
+    }
+
+    package "Presentation Pods" {
+      component "Frontend Web Container\n[Node 20 Alpine - Next.js Standalone]\n• Next.js App Router (Port: 3000)" as FRONTEND_CONT #FEFCE8
+      component "BFF API Proxy Container\n[Node 20 Alpine - apps/api]\n• Port: 3001" as BFF_CONT #EFF6FF
+    }
+
+    package "Backend Application Pods" {
+      component "ATS Core Backend Container\n[NestJS Production Multi-stage Build]\n• Swagger UI, REST Controllers, BullMQ Workers\n• Port: 7860 (Internal 4000)" as BACKEND_CONT #EFF6FF
+
+      component "HRMind AI Engine Container\n[Python 3.11 Slim - FastAPI + Uvicorn]\n• Dual LLM Orchestration, CV Parsing\n• Port: 5000" as AI_CONT #FFF7ED
+    }
+
+    package "Persistence & Messaging Pods" {
+      database "PostgreSQL 16 Container\n• Volume: postgres_data → /var/lib/postgresql/data\n• Port: 5432" as PG_CONT #E8F0FE
+      queue "Redis 7.2 Alpine Container\n• Volume: redis_data → /data\n• BullMQ Job Store & Rate Limiter\n• Port: 6379" as REDIS_CONT #FEE2E2
+    }
+  }
+}
+
+cloud "External Cloud Services" as CLOUD_SVCS #FEF7E0 {
+  component "Google Cloud AI (Gemini 2.0 API)" as EXT_GEMINI
+  component "HuggingFace API (Inference Endpoint)" as EXT_HF
+  component "Google Identity Platform (OAuth 2.0)" as EXT_GOOGLE
+}
+
+NGINX_CONT --> FRONTEND_CONT : Reverse Proxy HTTP :3000
+NGINX_CONT --> BFF_CONT : Reverse Proxy HTTP :3001
+BFF_CONT --> BACKEND_CONT : Internal Network :7860
+BACKEND_CONT --> PG_CONT : Prisma Pool :5432
+BACKEND_CONT --> REDIS_CONT : Redis Client :6379
+BACKEND_CONT --> AI_CONT : HTTP POST :5000
+BACKEND_CONT --> EXT_GOOGLE : Token Validation
+AI_CONT --> EXT_GEMINI : HTTPS TLS Outbound
+AI_CONT --> EXT_HF : HTTPS TLS Outbound
+@enduml
+
+' =============================================================================
+' 6. OVERALL USE CASE DIAGRAM
+' =============================================================================
+@startuml usecase-overall
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype polyline
+
+title Overall System Use Cases - ATS Recruitment Premium Platform
+
+left to right direction
+
+actor "HR Recruiter" as HR #EFF6FF
+actor "Admin / Executive" as ADMIN #FEE2E2
+actor "Interviewer" as INTERVIEWER #FEFCE8
+actor "Candidate / Guest" as CANDIDATE #ECFDF5
+actor "Employee" as EMPLOYEE #FFF7ED
+actor "HRMind AI Engine" as AI_ACTOR #FDF2F8
+
+rectangle "ATS Recruitment Platform Boundary" {
+  
+  package "Job Sourcing & Applications" {
+    usecase "Post & Manage Job Openings" as UC_JOB_POST
+    usecase "Browse Jobs & Guest Apply" as UC_APPLY
+    usecase "Batch Upload CVs (ZIP Extraction)" as UC_BATCH_CV
+    usecase "Track Application Status" as UC_TRACK_APP
+  }
+
+  package "AI Screening & Assessment" {
+    usecase "Automatic CV Information Extraction" as UC_PARSE_CV
+    usecase "JD Semantic Match Scoring (0-100%)" as UC_AI_SCORE
+    usecase "Conduct Online Assessment Quiz" as UC_ONLINE_TEST
+  }
+
+  package "Kanban Pipeline & Interviews" {
+    usecase "Manage Kanban Drag & Drop Board" as UC_KANBAN
+    usecase "Schedule Interview & Send Calendar Link" as UC_SCHEDULE_INT
+    usecase "Fill Interview Scorecard & Evaluation" as UC_SCORECARD
+    usecase "Issue Offer Letter & Final Decision" as UC_OFFER
+  }
+
+  package "Employee Self-Service (ESS)" {
+    usecase "Submit Leave Request" as UC_LEAVE_REQ
+    usecase "Approve / Reject Leave" as UC_LEAVE_APPROVE
+    usecase "View Monthly Payslip & Tax" as UC_VIEW_PAYSLIP
+    usecase "Complete Onboarding Checklists" as UC_ONBOARD
+  }
+
+  package "System Analytics & Security" {
+    usecase "View HR Funnel & Recruitment Analytics" as UC_ANALYTICS
+    usecase "Manage RBAC, Privacy Mode & Audit Logs" as UC_SECURITY
+  }
+}
+
+CANDIDATE --> UC_APPLY
+CANDIDATE --> UC_TRACK_APP
+CANDIDATE --> UC_ONLINE_TEST
+
+HR --> UC_JOB_POST
+HR --> UC_BATCH_CV
+HR --> UC_KANBAN
+HR --> UC_SCHEDULE_INT
+HR --> UC_OFFER
+HR --> UC_ANALYTICS
+
+INTERVIEWER --> UC_SCORECARD
+INTERVIEWER --> UC_SCHEDULE_INT
+
+ADMIN --> UC_SECURITY
+ADMIN --> UC_ANALYTICS
+ADMIN --> UC_JOB_POST
+
+EMPLOYEE --> UC_LEAVE_REQ
+EMPLOYEE --> UC_VIEW_PAYSLIP
+EMPLOYEE --> UC_ONBOARD
+HR --> UC_LEAVE_APPROVE
+
+UC_BATCH_CV ..> UC_PARSE_CV : <<include>>
+UC_APPLY ..> UC_PARSE_CV : <<include>>
+UC_PARSE_CV ..> UC_AI_SCORE : <<include>>
+
+AI_ACTOR --> UC_PARSE_CV
+AI_ACTOR --> UC_AI_SCORE
+@enduml
+
+' =============================================================================
+' 7. FRONTEND CLIENT ARCHITECTURE DIAGRAM
+' =============================================================================
+@startuml frontend-architecture
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype ortho
+
+title Frontend Client Architecture (Next.js 15 App Router & Shadcn UI)
+
+package "Presentation & View Layer (React 19 Server & Client Components)" #FAFAFA {
+  component "ATS Kanban Board View\n[@hello-pangea/dnd / DnD Kit]\n• Drag-and-drop Candidate Cards\n• Stage Transition Optimistic Updates" as KANBAN_VIEW #FEFCE8
+  component "Candidate Detail & Scorecard View\n• PDF CV Viewer (react-pdf)\n• AI Matching Score Breakdown Radar\n• Interviewer Rubrics Evaluation Form" as SCORECARD_VIEW #FEFCE8
+  component "HR Analytics & Funnel Dashboard\n• Recharts Conversion Funnel\n• Source Sourcing Pie Chart & Time-to-Hire" as ANALYTICS_VIEW #FEFCE8
+  component "Employee Portal (ESS Views)\n• Leave Calendar, Payslip Slip Sheet\n• Onboarding Checklist Progress Bar" as ESS_VIEW #FEFCE8
+  component "Career Public Site\n• Responsive Job Filter & Guest Apply Modal" as CAREER_VIEW #FEFCE8
+}
+
+package "Client State Management & Data Fetching" #EFF6FF {
+  component "TanStack React Query v5\n• Automatic Cache Invalidation (5 min staleTime)\n• Mutations for Drag-and-drop Status Sync\n• Optimistic UI Rollback on Error" as REACT_QUERY #DBEAFE
+  component "AuthContext & Privacy Context\n• User Role State (ADMIN, HR, INTERVIEWER)\n• Salary Masking Toggle (Privacy Mode)" as CONTEXT_LAYER #DBEAFE
+}
+
+package "Shared UI & Design System (@repo/ui)" #ECFDF5 {
+  component "Shadcn UI & Tailwind CSS\n• Dialog, Sheet, Button, Tabs, Badge\n• Lucide React Icons, Toaster (Sonner)" as SHADCN_COMP #A7F3D0
+}
+
+package "API Client & Network Gateway" #FFF7ED {
+  component "Axios / Fetch Client Instance\n• Base URL: /api/proxy (Next.js BFF)\n• Automatically includes Credentials (HttpOnly Cookie)\n• CSRF Header Interceptor (x-csrf-token)" as HTTP_CLIENT #FED7AA
+}
+
+KANBAN_VIEW --> REACT_QUERY
+SCORECARD_VIEW --> REACT_QUERY
+ANALYTICS_VIEW --> REACT_QUERY
+ESS_VIEW --> REACT_QUERY
+CAREER_VIEW --> REACT_QUERY
+
+KANBAN_VIEW --> SHADCN_COMP
+SCORECARD_VIEW --> SHADCN_COMP
+
+REACT_QUERY --> HTTP_CLIENT
+CONTEXT_LAYER --> HTTP_CLIENT
+@enduml
+
+' =============================================================================
+' 8. SEQUENCE: CV PARSING & AI MATCHING
+' =============================================================================
+@startuml seq-cv-parsing-matching
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Candidate Application & AI CV Matching Pipeline
+
+actor "Candidate / Recruiter" as USER #EFF6FF
+participant "Next.js Frontend" as FE #FEFCE8
+participant "Next.js BFF Layer" as BFF #EFF6FF
+participant "NestJS Backend" as BE #EFF6FF
+queue "Redis BullMQ Queue" as QUEUE #FEE2E2
+participant "FastAPI AI Service" as AI #FFF7ED
+database "PostgreSQL DB" as DB #E8F0FE
+participant "Gemini / HF AI Cloud" as LLM #FEF7E0
+
+USER -> FE: Upload CV (PDF/DOCX) & Submit Application
+FE -> BFF: POST /api/proxy/applications (Multipart Form)
+BFF -> BE: POST /applications (Forward payload)
+
+activate BE
+BE -> BE: Validate file extension & mime type (< 10MB)
+BE -> DB: INSERT INTO applications (status = 'APPLIED')
+BE -> QUEUE: addJob('process-cv', { applicationId, cvUrl, jobId })
+BE --> BFF: 201 Created (Application received)
+deactivate BE
+
+BFF --> FE: 201 Created
+FE --> USER: Display Success & "AI Analysis in progress..."
+
+== Asynchronous AI Worker Processing ==
+
+QUEUE -> BE: Consumer picks up 'process-cv' job
+activate BE
+BE -> DB: SELECT * FROM job_postings WHERE id = jobId
+DB --> BE: Return Job Requirements & JD Text
+
+BE -> AI: POST /score-match { cvUrl, jdText, candidateSkills }
+activate AI
+AI -> AI: Download & Parse CV text buffer
+
+alt Cache Hit
+  AI -> AI: Check In-Memory Cache (hash(cv + jd))
+else Cache Miss
+  AI -> LLM: Invoke Gemini 2.0 Flash Lite (Prompt + JD + CV)
+  alt Gemini Succeeded
+    LLM --> AI: Return JSON { matchingScore: 88, strengths: [...], gaps: [...] }
+  else Gemini Rate-limited (429)
+    AI -> LLM: Fallback to HuggingFace (Qwen2.5-7B)
+    LLM --> AI: Return Fallback Analysis JSON
+  end
+  AI -> AI: Store Result in Cache & Update Cost Tracker
+end
+
+AI --> BE: 200 OK { matchingScore: 88, analysis: {...} }
+deactivate AI
+
+BE -> DB: UPDATE applications SET matchingScore = 88, aiAnalysis = {...}
+BE -> DB: INSERT INTO notifications (userId, message: 'AI scored candidate 88%')
+deactivate BE
+
+FE -> BFF: GET /api/proxy/applications/:id (Polling / Refresh)
+BFF -> BE: Forward GET request
+BE -> DB: SELECT application with AI analysis
+DB --> BE: Return application data
+BE --> BFF: Return 200 OK
+BFF --> FE: Return updated data
+FE --> USER: Show 88% Match Badge & Skills Breakdown on Kanban
+@enduml
+
+' =============================================================================
+' 9. SEQUENCE: AUTHENTICATION & GOOGLE OAUTH FLOW
+' =============================================================================
+@startuml seq-auth-google
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Google OAuth 2.0 & BFF HttpOnly Cookie Authentication
+
+actor "User (HR / Employee)" as USER #EFF6FF
+participant "Next.js Browser" as FE #FEFCE8
+participant "Next.js BFF (:3001)" as BFF #EFF6FF
+participant "NestJS Backend (:7860)" as BE #EFF6FF
+database "PostgreSQL" as DB #E8F0FE
+participant "Google Identity Platform" as GOOGLE #FEF7E0
+
+USER -> FE: Clicks "Sign In with Google"
+FE -> BE: GET /auth/google (Redirect)
+BE -> GOOGLE: Redirect to OAuth Consent Screen
+GOOGLE --> USER: Displays Account Selection & Permissions
+
+USER -> GOOGLE: Confirms Consent
+GOOGLE -> BE: GET /auth/google/callback?code=AUTH_CODE
+
+activate BE
+BE -> GOOGLE: Exchange AUTH_CODE for Profile & Email
+GOOGLE --> BE: Return { email, name, picture, googleId }
+
+BE -> DB: SELECT * FROM users WHERE email = profile.email
+alt User Exists
+  BE -> DB: UPDATE users SET googleId = profile.googleId, avatarUrl = ...
+else User Does Not Exist
+  BE -> DB: INSERT INTO users (email, fullName, role = 'HR', googleId, ...)
+end
+DB --> BE: Return User Entity
+
+BE -> BE: Sign JWT Access Token (expiresIn: 15m)\n& Refresh Token (expiresIn: 7d)
+BE --> FE: Redirect to /auth/callback?token=JWT_TOKEN
+deactivate BE
+
+FE -> BFF: POST /api/auth/session { token }
+activate BFF
+BFF -> BFF: Set HttpOnly Cookie (ats_token, SameSite=Strict, Secure)
+BFF --> FE: 200 OK { user: { email, role, fullName } }
+deactivate BFF
+
+FE -> FE: Save non-sensitive user profile in AuthContext
+FE --> USER: Redirect to Dashboard (/admin/kanban)
+@enduml
+
+' =============================================================================
+' 10. SEQUENCE: INTERVIEW EVALUATION & OFFER LETTER
+' =============================================================================
+@startuml seq-interview-evaluation
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Interview Scorecard Evaluation & Offer Issuance
+
+actor "Interviewer" as INTERVIEWER #EFF6FF
+actor "HR Manager" as HR #FEFCE8
+participant "Next.js Frontend" as FE #FEFCE8
+participant "NestJS Backend" as BE #EFF6FF
+database "PostgreSQL DB" as DB #E8F0FE
+participant "Mailer Service" as MAIL #FFF7ED
+actor "Candidate" as CANDIDATE #ECFDF5
+
+INTERVIEWER -> FE: Submits Scorecard Rubric\n(Technical: 9/10, Culture: 8/10, Rec: STRONG_HIRE)
+FE -> BE: POST /evaluations { interviewId, technicalScore, cultureScore, recommendation }
+
+activate BE
+BE -> DB: INSERT INTO evaluations (...)
+BE -> DB: UPDATE interviews SET status = 'COMPLETED'
+BE -> DB: UPDATE applications SET stage = 'OFFER'
+BE --> FE: 201 Created (Evaluation Saved)
+deactivate BE
+
+FE --> INTERVIEWER: Show Confirmation Alert
+
+== HR Reviews & Issues Formal Offer ==
+
+HR -> FE: Navigates to Application -> Generates Offer Letter
+FE -> BE: POST /offers { applicationId, salary: 25000000, startDate: '2026-10-01' }
+
+activate BE
+BE -> DB: INSERT INTO offers (applicationId, salary, status = 'PENDING', ...)
+BE -> BE: Generate Signed Offer PDF Document
+BE -> MAIL: Send Offer Email with PDF Attachment & Acceptance Link
+activate MAIL
+MAIL -> CANDIDATE: Email: "Offer of Employment - Welcome to ATS Team"
+deactivate MAIL
+BE --> FE: 201 Created (Offer Sent)
+deactivate BE
+
+FE --> HR: Kanban Card Moves to "OFFER_SENT"
+@enduml
+
+' =============================================================================
+' 11. SEQUENCE: EMPLOYEE LEAVE APPROVAL & PAYSLIP SYNC
+' =============================================================================
+@startuml seq-leave-approval
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Employee Leave Request Workflow & Payroll Integration
+
+actor "Employee" as EMP #EFF6FF
+actor "HR / Approver" as HR #FEFCE8
+participant "Next.js Frontend" as FE #FEFCE8
+participant "NestJS Backend" as BE #EFF6FF
+database "PostgreSQL DB" as DB #E8F0FE
+
+EMP -> FE: Submit Leave Request (Annual Leave, 2 Days)
+FE -> BE: POST /leaves { type: 'ANNUAL', startDate, endDate, totalDays: 2 }
+
+activate BE
+BE -> DB: SELECT leaveBalance FROM employee_profiles WHERE userId = empId
+DB --> BE: Return leaveBalance: 12 days
+BE -> BE: Validate totalDays (2) <= leaveBalance (12)
+BE -> DB: INSERT INTO leave_requests (status = 'PENDING', totalDays = 2, ...)
+BE -> DB: INSERT INTO notifications (userId = hrId, title = 'New Leave Request')
+BE --> FE: 201 Created
+deactivate BE
+
+FE --> EMP: Leave status displayed as "PENDING APPROVAL"
+
+== HR Approval Phase ==
+
+HR -> FE: Open Pending Leave Requests List
+FE -> BE: PATCH /leaves/:id/approve
+activate BE
+BE -> DB: UPDATE leave_requests SET status = 'APPROVED', approvedById = hrId
+BE -> DB: UPDATE employee_profiles SET leaveBalance = leaveBalance - 2 WHERE userId = empId
+BE -> DB: INSERT INTO notifications (userId = empId, title = 'Leave Approved')
+BE --> FE: 200 OK
+deactivate BE
+
+FE --> HR: Updated to "APPROVED"
+
+== End-of-Month Payroll Calculation Sync ==
+
+BE -> DB: SELECT approved leave_requests for Month
+DB --> BE: 0 unpaid leaves, 2 paid annual leaves
+BE -> DB: INSERT INTO payslips (userId, baseSalary, deductions = 0, netSalary, status = 'DRAFT')
+@enduml
+
+' =============================================================================
+' 12. STATE MACHINE: RECRUITMENT PIPELINE LIFECYCLE
+' =============================================================================
+@startuml state-application-pipeline
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title State Machine - Candidate Application Pipeline Lifecycle
+
+[*] --> APPLIED : Candidate applies or CV bulk uploaded
+
+state APPLIED #EFF6FF : Initial submission\nCV uploaded to storage\nBullMQ extraction job queued
+
+state SCREENING #FFF7ED : AI semantic matching computed\nRecruiter reviews profile\nSkills match verified
+
+state TEST #FEFCE8 : Online assessment test assigned\nQuiz answers submitted\nAuto-graded
+
+state INTERVIEW #E0E7FF : Interview rounds scheduled\nInterviewers assigned\nScorecard rubrics completed
+
+state OFFER #FEF08A : Offer terms negotiated\nOffer letter generated & sent\nAwaiting candidate response
+
+state HIRED #DCFCE7 : Candidate accepted offer\nConverted to EmployeeProfile\nOnboarding tasks created
+
+state REJECTED #FEE2E2 : Rejection email sent\nReason logged for compliance\nBlacklist evaluated if fraud
+
+APPLIED --> SCREENING : AI score completed
+APPLIED --> REJECTED : Auto-filtered (Blacklisted)
+
+SCREENING --> TEST : Send technical quiz
+SCREENING --> INTERVIEW : Direct invite to interview
+SCREENING --> REJECTED : Profile does not match JD
+
+TEST --> INTERVIEW : Passed assessment score
+TEST --> REJECTED : Failed test threshold
+
+INTERVIEW --> OFFER : Positive recommendation
+INTERVIEW --> REJECTED : Interviewers consensus reject
+
+OFFER --> HIRED : Candidate signs contract
+OFFER --> REJECTED : Candidate declines offer
+
+HIRED --> [*]
+REJECTED --> [*]
+@enduml
+
+' =============================================================================
+' 13. STATE MACHINE: LEAVE REQUEST LIFECYCLE
+' =============================================================================
+@startuml state-leave-request
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title State Machine - Employee Leave Request Lifecycle
+
+[*] --> PENDING : Employee submits request
+
+state PENDING #FEFCE8 : Awaiting Manager/HR review\nLeave balance pre-checked
+
+state APPROVED #DCFCE7 : Manager approved\nLeave balance decremented\nCalendar event created
+
+state REJECTED #FEE2E2 : Manager rejected with note\nLeave balance unchanged
+
+state CANCELLED #F3F4F6 : Employee withdrew request\nPrior to start date
+
+PENDING --> APPROVED : HR / Manager Approves
+PENDING --> REJECTED : HR / Manager Rejects
+PENDING --> CANCELLED : Employee cancels
+
+APPROVED --> CANCELLED : Manager cancels prior to date\n(Restores balance)
+
+APPROVED --> [*]
+REJECTED --> [*]
+CANCELLED --> [*]
+@enduml
+
+' =============================================================================
+' 14. ACTIVITY FLOW: BULK CV PROCESSING PIPELINE
+' =============================================================================
+@startuml pipeline-bulk-cv-processing
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Activity / Pipeline: Bulk ZIP CV Ingestion & Parallel AI Processing
+
+start
+
+:HR Recruiter selects Job and uploads ZIP Archive;
+:Backend receives ZIP & creates BulkCvJob record (Status = PENDING);
+
+partition "Validation & Extraction" {
+  if (Valid ZIP and Total Files <= 100?) then (yes)
+    :Extract PDF & DOCX files to Temporary Storage;
+    :Calculate total valid candidate files;
+    :Update BulkCvJob (status = PROCESSING, totalFiles = N);
+  else (no)
+    :Flag BulkCvJob as FAILED;
+    :Return Error to User;
+    stop
+  endif
+}
+
+partition "BullMQ Async Queue & Parallel Workers" {
+  while (More files in ZIP?) is (yes)
+    :Enqueue Job 'process-single-cv' into Redis BullMQ;
+  endwhile (no)
+
+  fork
+    :Worker 1 consumes CV;
+    :Extract raw text;
+  fork again
+    :Worker 2 consumes CV;
+    :Extract raw text;
+  fork again
+    :Worker 3 consumes CV;
+    :Extract raw text;
+  end fork
+}
+
+partition "AI Microservice Evaluation" {
+  :Send CV text + Job JD to FastAPI AI Service;
+  :Gemini 2.0 Flash Lite extracts structured JSON;
+  note right
+    Extracts: Name, Email, Phone,
+    Skills, Years of Exp,
+    Matching Score (0-100)
+  end note
+
+  if (Gemini succeeds?) then (yes)
+    :Parse JSON response;
+  else (no - 429/Timeout)
+    :Call HuggingFace Qwen2.5 Fallback;
+    :Parse Fallback response;
+  endif
+}
+
+partition "Database Persistence & Notification" {
+  :Find or create Candidate by Email;
+  :Insert Application linked to Job with matchingScore;
+  :Increment BulkCvJob.processedFiles and successCount;
+  
+  if (All files in batch processed?) then (yes)
+    :Update BulkCvJob (status = COMPLETED);
+    :Send In-App Notification to Recruiter;
+    :Broadcast WebSocket update to Kanban Board;
+  else (no)
+  endif
+}
+
+stop
+@enduml
+
+' =============================================================================
+' 15. SEQUENCE: ONLINE ASSESSMENT & QUIZ EVALUATION
+' =============================================================================
+@startuml seq-online-assessment
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Candidate Online Assessment Quiz & Automated Grading
+
+actor "Candidate" as CANDIDATE #EFF6FF
+participant "Assessment Portal (Next.js)" as FE #FEFCE8
+participant "NestJS Backend (:7860)" as BE #EFF6FF
+participant "FastAPI AI Engine (:5000)" as AI #FFF7ED
+database "PostgreSQL DB" as DB #E8F0FE
+actor "HR Recruiter" as HR #FEFCE8
+
+CANDIDATE -> FE: Access /assessments/:token (Opens Quiz Link)
+FE -> BE: GET /assessments/session/:token
+activate BE
+BE -> DB: Validate token & fetch AssessmentTest + QuizQuestions
+DB --> BE: Return 20 Questions (MCQ + Code Snippets, TimeLimit: 45m)
+BE --> FE: 200 OK (Questions Payload)
+deactivate BE
+
+FE -> FE: Start Countdown Timer (45:00)\nEnable Anti-Cheat Fullscreen & Tab Switch Listeners
+CANDIDATE -> FE: Answers Questions & Clicks "Submit Test"
+
+FE -> BE: POST /assessments/submit { testId, answers: [...] }
+activate BE
+BE -> BE: Auto-grade Multiple Choice Questions (15 / 20)
+
+== AI Grading of Open-Ended / Coding Questions ==
+BE -> AI: POST /score-quiz-answer { questions: [...], candidateAnswers: [...] }
+activate AI
+AI -> AI: Evaluate Semantic Correctness & Syntax via Gemini/HF
+AI --> BE: 200 OK { scores: [8/10, 9/10...], totalAiScore: 35/40 }
+deactivate AI
+
+BE -> BE: Calculate Composite Score: 85% (Passing Score: 70%)
+BE -> DB: UPDATE assessment_tests SET totalScore = 85, isPassed = true
+BE -> DB: UPDATE applications SET stage = 'INTERVIEW'
+BE -> DB: INSERT INTO notifications (userId = hrId, title: 'Candidate Passed Quiz (85%)')
+BE --> FE: 200 OK { score: 85, result: 'PASSED' }
+deactivate BE
+
+FE --> CANDIDATE: Display Results Screen: "Congratulations! You passed."
+FE --> HR: Real-Time Kanban Card moves to "INTERVIEW" stage
+@enduml
+
+' =============================================================================
+' 16. SEQUENCE: CANDIDATE TO EMPLOYEE CONVERSION & ONBOARDING
+' =============================================================================
+@startuml seq-candidate-to-employee-onboarding
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Candidate to Employee Conversion & Automated Onboarding Workflow
+
+actor "Candidate" as CANDIDATE #EFF6FF
+participant "Candidate Portal (Next.js)" as FE #FEFCE8
+participant "NestJS Backend (:7860)" as BE #EFF6FF
+database "PostgreSQL DB" as DB #E8F0FE
+participant "Mailer Service" as MAIL #FFF7ED
+actor "HR Specialist" as HR #FEFCE8
+
+CANDIDATE -> FE: Clicks "Accept Formal Offer"
+FE -> BE: POST /offers/:id/accept
+activate BE
+
+BE -> DB: UPDATE offers SET status = 'ACCEPTED'
+BE -> DB: UPDATE applications SET stage = 'HIRED'
+BE -> DB: SELECT * FROM candidates WHERE id = application.candidateId
+DB --> BE: Return Candidate Profile (Name, Email, Phone, CV)
+
+== Employee Provisioning Phase ==
+
+BE -> BE: Generate unique employeeCode: 'EMP-' + YYYYMM + '-' + seq
+BE -> DB: INSERT INTO users (email = candidate.email, role = 'EMPLOYEE', isActive = true)
+BE -> DB: INSERT INTO employee_profiles\n(userId, employeeCode, department = 'Engineering', position = 'Frontend Dev',\nbaseSalary = offer.salary, leaveBalance = 12, joinDate = offer.startDate)
+
+== Automated Onboarding Task Assignment ==
+
+BE -> DB: INSERT INTO onboarding_tasks\n(userId, title: 'Submit Identity & Degree Documents', dueDate = now + 3d)\n(userId, title: 'Sign Labor Contract & NDA', dueDate = now + 5d)\n(userId, title: 'IT Asset & Laptop Handover', dueDate = now + 7d)\n(userId, title: 'Complete Company Culture & Security Training', dueDate = now + 14d)
+
+BE -> MAIL: Send Welcome Email to Employee with Login Credentials & First Day Instructions
+BE -> DB: INSERT INTO notifications (userId = hrId, title: 'New Hire Onboarded: ' + candidate.fullName)
+BE --> FE: 200 OK (Offer Accepted & Profile Created)
+deactivate BE
+
+FE --> CANDIDATE: Display "Welcome to Team! Redirecting to Employee Portal..."
+FE --> HR: Real-Time Notification & Onboarding Progress Checklist Activated
+@enduml
+
+' =============================================================================
+' 17. SEQUENCE: MONTHLY PAYROLL GENERATION & PAYSLIP
+' =============================================================================
+@startuml seq-monthly-payroll-payslip
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Automated Monthly Payroll Calculation & Payslip Issuance
+
+actor "HR / Payroll Officer" as HR #EFF6FF
+participant "HR Dashboard (Next.js)" as FE #FEFCE8
+participant "NestJS Backend (:7860)" as BE #EFF6FF
+database "PostgreSQL DB" as DB #E8F0FE
+actor "Employee" as EMP #ECFDF5
+
+HR -> FE: Navigates to Payroll -> Clicks "Calculate Monthly Payroll for Month 08/2026"
+FE -> BE: POST /payslips/generate-monthly { month: 8, year: 2026 }
+activate BE
+
+BE -> DB: SELECT * FROM employee_profiles WHERE userId IN (SELECT id FROM users WHERE isActive = true)
+DB --> BE: Return 50 Active Employees
+
+loop For each active Employee
+  BE -> DB: SELECT * FROM leave_requests WHERE userId = empId AND status = 'APPROVED'\nAND startDate >= '2026-08-01' AND endDate <= '2026-08-31'
+  DB --> BE: Return Leaves (e.g. 1 Paid Annual Leave, 1 Unpaid Leave)
+
+  BE -> BE: Compute Work Days in Month: 22 Days
+  BE -> BE: Calculate Unpaid Leave Deduction: (baseSalary / 22) * unpaidDays
+  BE -> BE: Calculate Statutory Social & Health Insurance (10.5% baseSalary)
+  BE -> BE: Calculate Progressive Personal Income Tax (PIT)
+  BE -> BE: NetSalary = baseSalary + allowances - deductions - PIT
+
+  BE -> DB: INSERT INTO payslips\n(userId, month = 8, year = 2026, baseSalary, allowances, deductions, netSalary, status = 'DRAFT')
+end
+
+BE --> FE: 200 OK { totalCalculated: 50, totalPayrollVND: 1250000000 }
+deactivate BE
+
+FE --> HR: Renders Payroll Summary Table with Breakdowns
+HR -> FE: Reviews Discrepancies & Clicks "Approve & Publish Payslips"
+
+FE -> BE: POST /payslips/publish-batch { month: 8, year: 2026 }
+activate BE
+BE -> DB: UPDATE payslips SET status = 'PUBLISHED' WHERE month = 8 AND year = 2026
+BE -> DB: INSERT INTO notifications (users = all_active, title: 'Your Payslip for August 2026 is ready!')
+BE --> FE: 200 OK (Published)
+deactivate BE
+
+EMP -> FE: Logs in -> Clicks "My Payslips" -> Views Secure Payslip
+FE -> BE: POST /payslips/:id/view
+BE -> DB: UPDATE payslips SET status = 'VIEWED', viewedAt = now()
+BE --> FE: 200 OK (Payslip PDF Stream)
+FE --> EMP: Renders Secure Payslip Slip Sheet (Base: 25M, PIT: 1.8M, Net: 20.6M)
+@enduml
+
+' =============================================================================
+' 18. STATE MACHINE: EMPLOYEE LIFECYCLE MANAGEMENT
+' =============================================================================
+@startuml state-employee-lifecycle
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title State Machine - Comprehensive Employee Organization Lifecycle
+
+[*] --> HIRED : Candidate accepts job offer
+
+state HIRED #EFF6FF : Employee record provisioned\nCredentials issued\nOnboarding tasks assigned
+
+state PROBATION #FEFCE8 : 2-month probationary period\nChecklist tasks in progress\nInitial KPI evaluation
+
+state ACTIVE #DCFCE7 : Official permanent employee\nFull benefits & annual leave balance\nEnrolled in monthly payroll
+
+state ON_LEAVE #FFF7ED : Maternity, military or prolonged sick leave\nPayroll suspended or adjusted
+
+state PROMOTED #E0E7FF : Performance review completed\nSalary adjustment & role upgrade\nProfile updated
+
+state OFFBOARDING #FED7AA : Resignation notice submitted\nHandover checklists & asset return\nExit interview scheduled
+
+state TERMINATED #FEE2E2 : Contract ended / Resignation finalized\nAccount deactivated & system access revoked
+
+HIRED --> PROBATION : Day 1 Start Date
+PROBATION --> ACTIVE : Probation evaluation passed (Score >= 80%)
+PROBATION --> TERMINATED : Probation failed / Not suitable
+
+ACTIVE --> ON_LEAVE : Prolonged leave approved (> 30 days)
+ON_LEAVE --> ACTIVE : Returns to duty
+
+ACTIVE --> PROMOTED : Annual appraisal cycle
+PROMOTED --> ACTIVE : Role transition complete
+
+ACTIVE --> OFFBOARDING : Employee submits resignation / Company layoffs
+OFFBOARDING --> TERMINATED : Assets returned & final severance settled
+
+TERMINATED --> [*]
+@enduml
+
+' =============================================================================
+' 19. STATE MACHINE: MONTHLY PAYSLIP LIFECYCLE
+' =============================================================================
+@startuml state-payslip-lifecycle
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title State Machine - Monthly Payslip & Payroll Reconciliation Lifecycle
+
+[*] --> DRAFT : Triggered by 'POST /payslips/generate-monthly'
+
+state DRAFT #EFF6FF : Automated computation\nWorking days & leave deductions calculated\nStatutory insurance & PIT deducted
+
+state PENDING_HR_REVIEW #FEFCE8 : HR Specialist audits anomalies\nOvertime & bonus adjustments entered
+
+state APPROVED #E0E7FF : Chief Accountant / HR Director signs off\nPayroll locked for edits
+
+state PUBLISHED #DCFCE7 : Pushed to Employee Self-Service Portal\nNotification sent to employee mobile/web
+
+state VIEWED #ECFDF5 : Employee opened & verified payslip\nTimestamp recorded for compliance
+
+state DISPUTED #FEE2E2 : Employee flagged discrepancy\n(e.g. incorrect unpaid leave deduction)
+
+DRAFT --> PENDING_HR_REVIEW : Computation complete
+PENDING_HR_REVIEW --> APPROVED : Discrepancies cleared
+APPROVED --> PUBLISHED : Dispatched to portal
+PUBLISHED --> VIEWED : Employee opens payslip
+PUBLISHED --> DISPUTED : Employee submits salary query
+
+DISPUTED --> PENDING_HR_REVIEW : HR reviews dispute & recalculates
+VIEWED --> [*]
+@enduml
+
+' =============================================================================
+' 20. COMPONENT: PRIVACY MODE & GRANULAR RBAC ARCHITECTURE
+' =============================================================================
+@startuml component-privacy-mode-rbac
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam linetype ortho
+
+title Privacy Mode & Granular Sensitive Data Masking Architecture
+
+package "Presentation & View Layer" #FAFAFA {
+  component "PrivacyModeToggle Component\n• Global Eye Icon Toggle in Header\n• Persists state in localStorage" as TOGGLE_COMP #FEFCE8
+  component "SalaryMaskFormatter Component\n• Formats: '25,000,000 VND' → '****** VND'\n• Masked Bank Account: '**** **** 1234'" as MASK_COMP #FEFCE8
+  component "Employee Table & Kanban Cards\n• Listens to isPrivacyMode state\n• Conditionally masks salary tags" as UI_TABLES #FEFCE8
+}
+
+package "Client Context Layer" #EFF6FF {
+  component "PrivacyContext & usePrivacyMode Hook\n• Boolean isPrivacyMode: true / false\n• Auto-activates on non-private display / window blur" as PRIVACY_CTX #DBEAFE
+  component "AuthContext & Role Guard\n• Evaluates UserRole: ADMIN, HR, INTERVIEWER, EMPLOYEE\n• Interviewers strictly prohibited from salary fields" as AUTH_CTX #DBEAFE
+}
+
+package "Backend RBAC & Audit Enforcement (:7860)" #FFF7ED {
+  component "RolesGuard (@Roles decorator)\n• Enforces endpoint-level permissions" as ROLES_GUARD #FED7AA
+  component "SalaryFieldInterceptor\n• Strips baseSalary from JSON response\nif user.role == 'INTERVIEWER' or 'CANDIDATE'" as SALARY_INTERCEPT #FED7AA
+  component "AuditLogService\n• Logs sensitive data access events\n• (action: 'VIEW_SALARY_UNMASKED', userId, timestamp)" as AUDIT_LOG #FED7AA
+}
+
+TOGGLE_COMP --> PRIVACY_CTX : toggle()
+UI_TABLES --> MASK_COMP
+UI_TABLES --> PRIVACY_CTX : reads isPrivacyMode
+UI_TABLES --> AUTH_CTX : verifies permissions
+
+AUTH_CTX --> ROLES_GUARD : Sends JWT Bearer Token
+ROLES_GUARD --> SALARY_INTERCEPT
+SALARY_INTERCEPT --> AUDIT_LOG : Record audit trail
+@enduml
+
+' =============================================================================
+' 21. SEQUENCE: INTERNAL COMMUNICATION FEED & NOTIFICATIONS
+' =============================================================================
+@startuml seq-internal-communication-feed
+!theme plain
+autonumber
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam shadowing false
+
+title Sequence: Internal Enterprise Communication Feed & Real-time Notifications
+
+actor "HR / Executive" as HR #EFF6FF
+participant "Company Feed Portal (Next.js)" as FE #FEFCE8
+participant "NestJS Backend (:7860)" as BE #EFF6FF
+database "PostgreSQL DB" as DB #E8F0FE
+actor "Employees" as EMP #ECFDF5
+
+HR -> FE: Create Announcement ("New Hybrid Working Policy & Public Holiday Schedule")
+FE -> BE: POST /posts { title, content, category: 'ANNOUNCEMENT', status: 'PUBLISHED' }
+
+activate BE
+BE -> DB: INSERT INTO posts (authorId = hrId, title, content, status = 'PUBLISHED')
+DB --> BE: Return Post #POST-882
+
+BE -> DB: SELECT id FROM users WHERE isActive = true AND id != hrId
+DB --> BE: Return 85 Employee IDs
+
+loop Batch Notification Dispatch
+  BE -> DB: Batch INSERT INTO notifications\n(userId, type = 'ANNOUNCEMENT', message = 'New company post from HR', targetId = 'POST-882')
+end
+
+BE --> FE: 201 Created (Post Published)
+deactivate BE
+
+FE --> HR: Post displayed on Live Company Feed
+
+== Employee Interaction Phase ==
+
+EMP -> FE: Sees Notification Bell Badge (1) -> Opens Post #POST-882
+FE -> BE: GET /posts/POST-882
+BE -> DB: SELECT post with author & comments
+DB --> BE: Return Post Details & Comments
+BE --> FE: 200 OK
+
+EMP -> FE: Submits Comment ("Great policy! Thanks HR team.")
+FE -> BE: POST /posts/POST-882/comments { content: 'Great policy! Thanks HR team.' }
+activate BE
+BE -> DB: INSERT INTO comments (postId = 'POST-882', userId = empId, content = '...')
+BE -> DB: INSERT INTO notifications (userId = hrId, message = 'Employee commented on your post')
+BE --> FE: 201 Created
+deactivate BE
+
+FE --> EMP: Comment appears instantly in thread
+@enduml
+
