@@ -84,3 +84,34 @@
 - [ ] FE build xanh
 - [ ] Commit "feat(rust): foundation api+web"
 - [ ] Review trước Round 2 (nếu lệch contract → fix trước khi mở rộng)
+
+---
+
+# TODO — Rust port round 2 (BE domain wave 1 + FE public/auth)
+
+> Plan: tasks/plan-rust.md §5 · Contract: docs/rust/api-contract.md
+> Model: `ifm/IFM/K2-Horizon-375B-A23B`. KHÔNG sửa file ngoài owner; KHÔNG commit.
+
+## R2-A1 — jobs/candidates/applications/comments/storage
+Files: `apps/rust-api/src/modules/{jobs,candidates,applications,comments,storage}.rs`
+- [ ] jobs 8 endpoint (public list/detail; HR list/create/update/close; seed data)
+- [ ] candidates 11 (CRUD, blacklist, verify send, applications-by-email, check-status, export CSV RAW, view-cv RAW, download-cv RAW)
+- [ ] applications 10 (public apply multipart PDF magic-bytes+unlink; apply-with-profile; my; list HR filter status/jobId; detail; update evaluationScore; status; offer-status; analyze AI gọi scoreMatch)
+- [ ] comments 3 (list/create/delete own)
+- [ ] storage 1 (admin sync — trả message như TS)
+- Gate: `cargo check` 0; smoke curl các route chính; không sửa TS
+
+## R2-A2 — interviews/evaluations/offers/tests
+Files: `apps/rust-api/src/modules/{interviews,evaluations,offers,tests}.rs`
+- [ ] interviews 6 (list staff-only, detail, create+mail log, update, status, delete)
+- [ ] evaluations 5 (create/list/average/update/delete)
+- [ ] offers 6 (list/create/detail/view RAW/status/delete) — ACCEPTED: transaction tạo User EMPLOYEE (password random) + EmployeeProfile EMP-XXXX retry + OnboardingTask 4 + application HIRED; tempPassword chỉ trả HR/ADMIN
+- [ ] tests 6 (create HR; findByApplication staff; GET /tests/{id} public; quiz categories/questions KHÔNG correctAnswer; submit chấm server-side từ answers; duration=30)
+- Gate: `cargo check` 0; smoke curl; không sửa TS
+
+## R2-A3 — FE public/auth + portal
+Files: `apps/rust-web/**`
+- [ ] Port UI kit (button/card/input/label/badge/toast/skeleton/progress) bằng plain CSS tokens (không cần Tailwind build), layout public
+- [ ] Pages thật: `/`, `/jobs`, `/jobs/:id` + form apply, `/login` (đã có), `/forgot-password`, `/reset-password`, `/verify-email`, `/auth/callback`, `/auth/verify-pending`, `/portal`, `/portal/test` (query test/category, server chấm), `/portal/status`, `/cookies`, `/privacy`, `/terms`
+- [ ] Gọi API thật qua api client; hiển thị loading/error/empty
+- Gate: `trunk build` PASS; không Next
