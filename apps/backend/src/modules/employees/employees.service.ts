@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -11,16 +11,20 @@ export class EmployeesService {
       where: { id: userId },
       include: {
         employeeProfile: true,
-      }
+      },
     });
-    
+
     if (!user) {
       // Chỉ in lỗi ra console nếu không phải là CANDIDATE (vì Candidate không nằm trong bảng User)
       // fetch profile cho Candidate là bình thường khi họ đăng nhập portal.
-      this.logger.debug(`[Info] No User record found for ID ${userId}. Checking if it is a Candidate...`);
-      
-      const candidate = await this.prisma.candidate.findUnique({ where: { id: userId } });
-      
+      this.logger.debug(
+        `[Info] No User record found for ID ${userId}. Checking if it is a Candidate...`,
+      );
+
+      const candidate = await this.prisma.candidate.findUnique({
+        where: { id: userId },
+      });
+
       if (candidate) {
         return {
           id: candidate.id,
@@ -33,15 +37,17 @@ export class EmployeesService {
             position: 'Ứng viên',
             baseSalary: 0,
             address: '',
-            notes: 'Hồ sơ ứng viên tự phục vụ'
-          }
+            notes: 'Hồ sơ ứng viên tự phục vụ',
+          },
         };
       }
-      
-      this.logger.error(`[ERROR] User/Candidate with ID ${userId} not found in database!`);
+
+      this.logger.error(
+        `[ERROR] User/Candidate with ID ${userId} not found in database!`,
+      );
       return null;
     }
-    
+
     // Nếu chưa có profile (VD: Candidate mới đăng nhập), trả về object user kèm profile rỗng thay vì gây lỗi null ở frontend
     return {
       ...user,
@@ -50,8 +56,8 @@ export class EmployeesService {
         position: 'N/A',
         baseSalary: 0,
         address: '',
-        notes: ''
-      }
+        notes: '',
+      },
     };
   }
 
@@ -66,7 +72,7 @@ export class EmployeesService {
         bankAccount: data.bankAccount,
         taxCode: data.taxCode,
         address: data.address,
-        notes: data.notes || data.intro
+        notes: data.notes || data.intro,
       },
       create: {
         userId,
@@ -78,14 +84,14 @@ export class EmployeesService {
         bankAccount: data.bankAccount,
         taxCode: data.taxCode,
         address: data.address,
-        notes: data.notes || data.intro
-      }
+        notes: data.notes || data.intro,
+      },
     });
 
     if (data.fullName) {
       await this.prisma.user.update({
         where: { id: userId },
-        data: { fullName: data.fullName }
+        data: { fullName: data.fullName },
       });
     }
 
@@ -96,14 +102,18 @@ export class EmployeesService {
   async getOnboardingTasks(userId: string) {
     return this.prisma.onboardingTask.findMany({
       where: { userId },
-      orderBy: { createdAt: 'asc' }
+      orderBy: { createdAt: 'asc' },
     });
   }
 
-  async toggleOnboardingTask(userId: string, taskId: string, isCompleted: boolean) {
+  async toggleOnboardingTask(
+    userId: string,
+    taskId: string,
+    isCompleted: boolean,
+  ) {
     return this.prisma.onboardingTask.update({
       where: { id: taskId, userId }, // Ensure task belongs to user
-      data: { isCompleted }
+      data: { isCompleted },
     });
   }
 
@@ -114,14 +124,27 @@ export class EmployeesService {
 
   async setupInitialOnboarding(userId: string) {
     const tasks = [
-      { title: '1. Cập nhật thông tin cá nhân', description: 'Điền đầy đủ thông tin ngân hàng, MST, địa chỉ vào mục Hồ sơ' },
-      { title: '2. Tham gia nhóm Chat nội bộ', description: 'Gia nhập nhóm Zalo/Teams của công ty' },
-      { title: '3. Đọc hướng dẫn văn hoá công ty', description: 'Tham khảo tài liệu trên bảng tin nội bộ' },
-      { title: '4. Cài đặt chữ ký Email', description: 'Thiết lập chữ ký Email chuẩn theo nhận diện thương hiệu' }
+      {
+        title: '1. Cập nhật thông tin cá nhân',
+        description:
+          'Điền đầy đủ thông tin ngân hàng, MST, địa chỉ vào mục Hồ sơ',
+      },
+      {
+        title: '2. Tham gia nhóm Chat nội bộ',
+        description: 'Gia nhập nhóm Zalo/Teams của công ty',
+      },
+      {
+        title: '3. Đọc hướng dẫn văn hoá công ty',
+        description: 'Tham khảo tài liệu trên bảng tin nội bộ',
+      },
+      {
+        title: '4. Cài đặt chữ ký Email',
+        description: 'Thiết lập chữ ký Email chuẩn theo nhận diện thương hiệu',
+      },
     ];
-    
+
     await this.prisma.onboardingTask.createMany({
-      data: tasks.map(t => ({ ...t, userId }))
+      data: tasks.map((t) => ({ ...t, userId })),
     });
     return { success: true, message: 'Đã thiết lập quy trình nhận việc' };
   }
@@ -130,28 +153,28 @@ export class EmployeesService {
     return this.prisma.user.findMany({
       where: {
         role: { in: ['EMPLOYEE', 'HR'] },
-        onboardingTasks: { some: {} }
+        onboardingTasks: { some: {} },
       },
       select: {
         id: true,
         email: true,
         fullName: true,
-        onboardingTasks: true
-      }
+        onboardingTasks: true,
+      },
     });
   }
 
   // --- QUẢN TRỊ (ADMIN/HR) ---
-  
+
   async getAllEmployees() {
     return this.prisma.user.findMany({
       where: {
-        role: { in: ['EMPLOYEE', 'HR', 'INTERVIEWER'] }
+        role: { in: ['EMPLOYEE', 'HR', 'INTERVIEWER'] },
       },
       include: {
-        employeeProfile: true
+        employeeProfile: true,
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -162,7 +185,7 @@ export class EmployeesService {
     if (fullName) {
       await this.prisma.user.update({
         where: { id },
-        data: { fullName }
+        data: { fullName },
       });
     }
 
@@ -172,24 +195,28 @@ export class EmployeesService {
       update: {
         department: profileData.department,
         position: profileData.position,
-        baseSalary: profileData.baseSalary ? parseFloat(profileData.baseSalary) : undefined,
+        baseSalary: profileData.baseSalary
+          ? parseFloat(profileData.baseSalary)
+          : undefined,
         bankAccount: profileData.bankAccount,
         taxCode: profileData.taxCode,
         address: profileData.address,
-        notes: profileData.notes
+        notes: profileData.notes,
       },
       create: {
         userId: id,
         employeeCode: profileData.employeeCode || `EMP-${Date.now()}`,
         department: profileData.department || '',
         position: profileData.position || '',
-        baseSalary: profileData.baseSalary ? parseFloat(profileData.baseSalary) : 0,
+        baseSalary: profileData.baseSalary
+          ? parseFloat(profileData.baseSalary)
+          : 0,
         joinDate: new Date(),
         bankAccount: profileData.bankAccount,
         taxCode: profileData.taxCode,
         address: profileData.address,
-        notes: profileData.notes
-      }
+        notes: profileData.notes,
+      },
     });
   }
 }

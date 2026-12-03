@@ -34,7 +34,9 @@ describe('OffersService', () => {
 
   describe('findAll', () => {
     it('should return paginated offers', async () => {
-      mockPrisma.offer.findMany.mockResolvedValue([{ id: '1', salaryOffered: 5000 }]);
+      mockPrisma.offer.findMany.mockResolvedValue([
+        { id: '1', salaryOffered: 5000 },
+      ]);
       const result = await service.findAll(1, 10);
       expect(result).toHaveLength(1);
       expect(mockPrisma.offer.findMany).toHaveBeenCalledWith(
@@ -53,7 +55,10 @@ describe('OffersService', () => {
 
   describe('findOne', () => {
     it('should return offer by applicationId', async () => {
-      mockPrisma.offer.findUnique.mockResolvedValue({ id: '1', applicationId: 'app1' });
+      mockPrisma.offer.findUnique.mockResolvedValue({
+        id: '1',
+        applicationId: 'app1',
+      });
       const result = await service.findOne('app1');
       expect(result.applicationId).toBe('app1');
     });
@@ -61,15 +66,25 @@ describe('OffersService', () => {
 
   describe('create', () => {
     it('should create a new offer', async () => {
-      mockPrisma.offer.create.mockResolvedValue({ id: '1', applicationId: 'app1', salaryOffered: 5000 });
-      const result = await service.create({ applicationId: 'app1', salaryOffered: 5000 });
+      mockPrisma.offer.create.mockResolvedValue({
+        id: '1',
+        applicationId: 'app1',
+        salaryOffered: 5000,
+      });
+      const result = await service.create({
+        applicationId: 'app1',
+        salaryOffered: 5000,
+      });
       expect(result.salaryOffered).toBe(5000);
     });
   });
 
   describe('updateStatus', () => {
     it('should update offer status', async () => {
-      mockPrisma.offer.update.mockResolvedValue({ id: '1', status: 'ACCEPTED' });
+      mockPrisma.offer.update.mockResolvedValue({
+        id: '1',
+        status: 'ACCEPTED',
+      });
       const result = await service.updateStatus('app1', 'ACCEPTED');
       expect(result.status).toBe('ACCEPTED');
     });
@@ -78,7 +93,9 @@ describe('OffersService', () => {
   describe('remove', () => {
     it('should throw NotFoundException when offer does not exist', async () => {
       mockPrisma.offer.findUnique.mockResolvedValue(null);
-      await expect(service.remove('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should delete offer successfully', async () => {

@@ -25,9 +25,14 @@ import { UpdatePostDto } from './dto/update-post.dto';
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
-  @ApiOperation({ summary: 'List published posts with optional status filter and pagination' })
+  @ApiOperation({
+    summary: 'List published posts with optional status filter and pagination',
+  })
   @Get()
-  findAll(@Query('status') status?: string, @Query() pagination?: PaginationDto) {
+  findAll(
+    @Query('status') status?: string,
+    @Query() pagination?: PaginationDto,
+  ) {
     const page = pagination?.page ?? undefined;
     const limit = pagination?.limit ?? undefined;
     return this.postsService.findAll(status || 'PUBLISHED', page, limit);

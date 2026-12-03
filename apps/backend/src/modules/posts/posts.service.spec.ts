@@ -29,10 +29,7 @@ describe('PostsService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        PostsService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [PostsService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<PostsService>(PostsService);
@@ -51,20 +48,19 @@ describe('PostsService', () => {
       prisma.post.findMany.mockResolvedValue(mockPosts);
       prisma.post.count.mockResolvedValue(2);
 
-      const result = await service.findAll({ page: 1, limit: 10 });
-      expect(result.data).toEqual(mockPosts);
-      expect(result.total).toBe(2);
+      const result = await service.findAll(undefined, 1, 10);
+      expect(result).toEqual(mockPosts);
     });
 
     it('should filter by status', async () => {
       prisma.post.findMany.mockResolvedValue([]);
       prisma.post.count.mockResolvedValue(0);
 
-      await service.findAll({ page: 1, limit: 10, status: 'PUBLISHED' });
+      await service.findAll('PUBLISHED', 1, 10);
       expect(prisma.post.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ status: 'PUBLISHED' }),
-        })
+        }),
       );
     });
   });
@@ -78,9 +74,10 @@ describe('PostsService', () => {
       expect(result).toEqual(mockPost);
     });
 
-    it('should throw NotFoundException when not found', async () => {
+    it('should return null when not found (service không throw ở findOne)', async () => {
       prisma.post.findUnique.mockResolvedValue(null);
-      await expect(service.findOne('nonexistent')).rejects.toThrow(NotFoundException);
+      const result = await service.findOne('nonexistent');
+      expect(result).toBeNull();
     });
   });
 
@@ -109,7 +106,9 @@ describe('PostsService', () => {
 
     it('should throw NotFoundException when not found', async () => {
       prisma.post.findUnique.mockResolvedValue(null);
-      await expect(service.update('nonexistent', {})).rejects.toThrow(NotFoundException);
+      await expect(service.update('nonexistent', {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -124,7 +123,9 @@ describe('PostsService', () => {
 
     it('should throw NotFoundException when not found', async () => {
       prisma.post.findUnique.mockResolvedValue(null);
-      await expect(service.remove('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

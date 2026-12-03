@@ -17,7 +17,11 @@ export class CreateUserDto {
   @IsOptional()
   password?: string;
 
-  @ApiPropertyOptional({ description: 'Vai trò', enum: UserRole, default: UserRole.HR })
+  @ApiPropertyOptional({
+    description: 'Vai trò',
+    enum: UserRole,
+    default: UserRole.HR,
+  })
   @IsEnum(UserRole)
   @IsOptional()
   role?: UserRole;

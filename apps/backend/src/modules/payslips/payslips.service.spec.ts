@@ -71,11 +71,11 @@ describe('PayslipsService', () => {
     it('should filter by month and year', async () => {
       prisma.payslip.findMany.mockResolvedValue([]);
 
-      await service.findAll({ month: 1, year: 2024 });
+      await service.findAll('1', '2024');
       expect(prisma.payslip.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ month: 1, year: 2024 }),
-        })
+          where: expect.objectContaining({ month: 1, year: 2024 }) as object,
+        }),
       );
     });
   });
@@ -93,7 +93,7 @@ describe('PayslipsService', () => {
       };
       prisma.payslip.create.mockResolvedValue(mockPayslip);
 
-      const result = await service.create({
+      const result = await service.createPayslip({
         userId: 'user-1',
         month: 1,
         year: 2024,
@@ -105,16 +105,23 @@ describe('PayslipsService', () => {
 
   describe('markAsViewed', () => {
     it('should mark payslip as viewed', async () => {
-      prisma.payslip.findUnique.mockResolvedValue({ id: '1', status: 'DRAFT' });
-      prisma.payslip.update.mockResolvedValue({ id: '1', status: 'PAID' });
+      prisma.payslip.update.mockResolvedValue({ id: '1', isViewed: true });
 
       const result = await service.markAsViewed('1');
-      expect(result.status).toBe('PAID');
+      expect(result.isViewed).toBe(true);
+      expect(prisma.payslip.update).toHaveBeenCalledWith({
+        where: { id: '1' },
+        data: { isViewed: true },
+      });
     });
 
-    it('should throw NotFoundException when not found', async () => {
-      prisma.payslip.findUnique.mockResolvedValue(null);
-      await expect(service.markAsViewed('nonexistent')).rejects.toThrow(NotFoundException);
+    it('should propagate Prisma error when payslip not found', async () => {
+      prisma.payslip.update.mockRejectedValue(
+        new NotFoundException('Payslip not found'),
+      );
+      await expect(service.markAsViewed('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

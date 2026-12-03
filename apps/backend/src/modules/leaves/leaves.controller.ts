@@ -7,7 +7,7 @@ import {
   Body,
   Query,
   UseGuards,
-  Request
+  Request,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { PaginationDto } from '../../common/dto/pagination.dto';
@@ -37,25 +37,38 @@ export class LeavesController {
     return this.leavesService.getLeaveBalance(req.user.id);
   }
 
-  @ApiOperation({ summary: "Create a new leave request" })
+  @ApiOperation({ summary: 'Create a new leave request' })
   @Post()
   createRequest(@Body() dto: CreateLeaveRequestDto, @Request() req: any) {
-    return this.leavesService.createLeaveRequest(req.user.id, dto);
+    // type là optional trong DTO — service mặc định 'ANNUAL'
+    return this.leavesService.createLeaveRequest(req.user.id, {
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      reason: dto.reason,
+      type: dto.type ?? 'ANNUAL',
+    });
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
-  @ApiOperation({ summary: "List all leave requests (HR/Admin)" })
+  @ApiOperation({ summary: 'List all leave requests (HR/Admin)' })
   @Get('all')
-  findAllForAdmin(@Query('status') status?: string, @Query() pagination?: PaginationDto) {
+  findAllForAdmin(
+    @Query('status') status?: string,
+    @Query() pagination?: PaginationDto,
+  ) {
     return this.leavesService.findAllForAdmin(status, pagination);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
-  @ApiOperation({ summary: "Update leave request status (HR/Admin)" })
+  @ApiOperation({ summary: 'Update leave request status (HR/Admin)' })
   @Put(':id/status')
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateLeaveStatusDto, @Request() req: any) {
+  updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateLeaveStatusDto,
+    @Request() req: any,
+  ) {
     return this.leavesService.updateLeaveStatus(id, dto.status, req.user?.id);
   }
 }

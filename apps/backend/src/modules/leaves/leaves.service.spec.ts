@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LeavesService } from './leaves.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 
 describe('LeavesService', () => {
   let service: LeavesService;
@@ -27,10 +27,7 @@ describe('LeavesService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        LeavesService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [LeavesService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<LeavesService>(LeavesService);
@@ -40,24 +37,30 @@ describe('LeavesService', () => {
     expect(service).toBeDefined();
   });
 
-  describe('findMyLeaves', () => {
+  describe('findAllByUser', () => {
     it('should return leave requests for user', async () => {
       const mockLeaves = [
-        { id: '1', userId: 'user-1', startDate: new Date(), endDate: new Date(), status: 'PENDING' },
+        {
+          id: '1',
+          userId: 'user-1',
+          startDate: new Date(),
+          endDate: new Date(),
+          status: 'PENDING',
+        },
       ];
       prisma.leaveRequest.findMany.mockResolvedValue(mockLeaves);
 
-      const result = await service.findMyLeaves('user-1');
+      const result = await service.findAllByUser('user-1');
       expect(result).toEqual(mockLeaves);
       expect(prisma.leaveRequest.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { userId: 'user-1' },
-        })
+        }),
       );
     });
   });
 
-  describe('findAll', () => {
+  describe('findAllForAdmin', () => {
     it('should return all leave requests', async () => {
       const mockLeaves = [
         { id: '1', userId: 'user-1', status: 'PENDING' },
@@ -65,23 +68,23 @@ describe('LeavesService', () => {
       ];
       prisma.leaveRequest.findMany.mockResolvedValue(mockLeaves);
 
-      const result = await service.findAll();
+      const result = await service.findAllForAdmin();
       expect(result).toEqual(mockLeaves);
     });
 
     it('should filter by status', async () => {
       prisma.leaveRequest.findMany.mockResolvedValue([]);
 
-      await service.findAll({ status: 'PENDING' });
+      await service.findAllForAdmin('PENDING');
       expect(prisma.leaveRequest.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ status: 'PENDING' }),
-        })
+          where: expect.objectContaining({ status: 'PENDING' }) as object,
+        }),
       );
     });
   });
 
-  describe('create', () => {
+  describe('createLeaveRequest', () => {
     it('should create leave request', async () => {
       const mockLeave = {
         id: '1',
@@ -94,8 +97,7 @@ describe('LeavesService', () => {
       };
       prisma.leaveRequest.create.mockResolvedValue(mockLeave);
 
-      const result = await service.create({
-        userId: 'user-1',
+      const result = await service.createLeaveRequest('user-1', {
         startDate: '2024-01-01',
         endDate: '2024-01-02',
         reason: 'Vacation',
@@ -105,29 +107,37 @@ describe('LeavesService', () => {
     });
   });
 
-  describe('updateStatus', () => {
+  describe('updateLeaveStatus', () => {
     it('should update leave status', async () => {
-      prisma.leaveRequest.findUnique.mockResolvedValue({ id: '1', status: 'PENDING' });
-      prisma.leaveRequest.update.mockResolvedValue({ id: '1', status: 'APPROVED' });
+      prisma.leaveRequest.findUnique.mockResolvedValue({
+        id: '1',
+        status: 'PENDING',
+      });
+      prisma.leaveRequest.update.mockResolvedValue({
+        id: '1',
+        status: 'APPROVED',
+      });
 
-      const result = await service.updateStatus('1', 'APPROVED');
+      const result = await service.updateLeaveStatus('1', 'APPROVED');
       expect(result.status).toBe('APPROVED');
     });
 
     it('should throw NotFoundException when not found', async () => {
       prisma.leaveRequest.findUnique.mockResolvedValue(null);
-      await expect(service.updateStatus('nonexistent', 'APPROVED')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateLeaveStatus('nonexistent', 'APPROVED'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
-  describe('getBalance', () => {
+  describe('getLeaveBalance', () => {
     it('should return leave balance', async () => {
-      prisma.leaveRequest.count.mockResolvedValue(2);
+      prisma.leaveRequest.findMany.mockResolvedValue([]);
 
-      const result = await service.getBalance('user-1');
-      expect(result).toHaveProperty('totalDays');
-      expect(result).toHaveProperty('usedDays');
-      expect(result).toHaveProperty('remainingDays');
+      const result = await service.getLeaveBalance('user-1');
+      expect(result).toHaveProperty('total');
+      expect(result).toHaveProperty('used');
+      expect(result).toHaveProperty('remaining');
     });
   });
 });

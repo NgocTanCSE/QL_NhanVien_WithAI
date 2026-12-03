@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
@@ -10,7 +14,7 @@ export class LeavesService {
   async findAllByUser(userId: string) {
     return this.prisma.leaveRequest.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -19,26 +23,26 @@ export class LeavesService {
     const page = pagination?.page ?? 1;
     const limit = pagination?.limit ?? 20;
     return this.prisma.leaveRequest.findMany({
-      where: status ? { status } : undefined,
+      where: status ? { status: status as any } : undefined,
       skip: (page - 1) * limit,
       take: limit,
       include: {
         user: {
           select: { fullName: true, email: true },
-        }
+        },
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
   /** Lấy số ngày phép còn lại (Giải lập đơn giản: 12 ngày/năm - số ngày đã nghỉ) */
   async getLeaveBalance(userId: string) {
     const approvedLeaves = await this.prisma.leaveRequest.findMany({
-      where: { 
-        userId, 
-        status: 'APPROVED',
-        type: 'ANNUAL'
-      }
+      where: {
+        userId,
+        status: 'APPROVED' as any,
+        type: 'ANNUAL' as any,
+      },
     });
 
     let usedDays = 0;
@@ -50,20 +54,25 @@ export class LeavesService {
       usedDays += diffDays;
     }
 
-    const currentYear = new Date().getFullYear();
+    // currentYear không dùng (allowance cố định 12 ngày) — bỏ biến
     const annualAllowance = 12; // Cố định 12 ngày phép 1 năm
-    
+
     return {
       total: annualAllowance,
       used: usedDays,
-      remaining: Math.max(annualAllowance - usedDays, 0)
+      remaining: Math.max(annualAllowance - usedDays, 0),
     };
   }
 
   /** Employee: Nộp đơn xin phép mới */
-  async createLeaveRequest(userId: string, data: { startDate: string, endDate: string, reason: string, type: string }) {
+  async createLeaveRequest(
+    userId: string,
+    data: { startDate: string; endDate: string; reason: string; type: string },
+  ) {
     if (new Date(data.startDate) > new Date(data.endDate)) {
-      throw new BadRequestException('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu');
+      throw new BadRequestException(
+        'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu',
+      );
     }
 
     return this.prisma.leaveRequest.create({
@@ -72,9 +81,9 @@ export class LeavesService {
         startDate: new Date(data.startDate),
         endDate: new Date(data.endDate),
         reason: data.reason,
-        type: data.type || 'ANNUAL',
-        status: 'PENDING'
-      }
+        type: (data.type || 'ANNUAL') as any,
+        status: 'PENDING' as any,
+      },
     });
   }
 
@@ -86,9 +95,9 @@ export class LeavesService {
     return this.prisma.leaveRequest.update({
       where: { id },
       data: {
-        status,
+        status: status as any,
         ...(approvedById && { approvedById }),
-      }
+      },
     });
   }
 }

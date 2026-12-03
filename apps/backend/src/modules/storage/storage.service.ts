@@ -1,4 +1,4 @@
-import { Injectable, Logger, InternalServerErrorException, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { extname } from 'path';
@@ -17,7 +17,7 @@ export class StorageService implements OnModuleInit {
 
   constructor(
     private readonly config: ConfigService,
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
   ) {
     // --- Supabase Config ---
     let supabaseUrl = this.config.get<string>('SUPABASE_URL', '').trim();
@@ -26,31 +26,38 @@ export class StorageService implements OnModuleInit {
       supabaseUrl = `https://${supabaseUrl}${hasDomain ? '' : '.supabase.co'}`;
     }
     supabaseUrl = supabaseUrl.replace(/\/$/, '');
-    const supabaseKey = (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY', '').trim()
-      || this.config.get<string>('SUPABASE_ANON_KEY', '').trim());
-    
+    const supabaseKey =
+      this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY', '').trim() ||
+      this.config.get<string>('SUPABASE_ANON_KEY', '').trim();
+
     // Đảm bảo lấy đúng tên bucket từ ENV (Người dùng dùng 'CVS' viết hoa hoặc 'cvs' viết thường)
     const rawBucket = this.config.get<string>('SUPABASE_BUCKET') || 'CVS';
-    this.bucketName = rawBucket; 
+    this.bucketName = rawBucket;
 
     if (supabaseUrl && supabaseKey) {
       try {
         this.supabase = createClient(supabaseUrl, supabaseKey, {
-          auth: { persistSession: false }
+          auth: { persistSession: false },
         });
         this.publicUrl = `${supabaseUrl}/storage/v1/object/public/${this.bucketName}`;
-        this.logger.log(`✅ Storage: Supabase Cloud enabled -> ${supabaseUrl} [Bucket: ${this.bucketName}]`);
+        this.logger.log(
+          `✅ Storage: Supabase Cloud enabled -> ${supabaseUrl} [Bucket: ${this.bucketName}]`,
+        );
       } catch (err) {
-        this.logger.error(`❌ Storage: Lỗi khởi tạo Supabase Client: ${err.message}`);
+        this.logger.error(
+          `❌ Storage: Lỗi khởi tạo Supabase Client: ${err.message}`,
+        );
       }
     }
 
     if (!this.supabase) {
-      this.logger.warn('⚠️ Storage: Chế độ lữu trữ Cloud chưa được kích hoạt. Hệ thống sẽ dùng Database nội bộ.');
+      this.logger.warn(
+        '⚠️ Storage: Chế độ lữu trữ Cloud chưa được kích hoạt. Hệ thống sẽ dùng Database nội bộ.',
+      );
     }
   }
 
-  async onModuleInit() {
+  onModuleInit() {
     // NGỪNG ĐỒNG BỘ TỰ ĐỘNG KHI KHỞI ĐỘNG (Để tránh lỗi fetch failed do nghẽn mạng)
     this.logger.log('📡 [Storage] Hệ thống lưu trữ đã sẵn sàng.');
   }
@@ -58,15 +65,21 @@ export class StorageService implements OnModuleInit {
   /**
    * Helper để thực hiện retry các thao tác mạng
    */
-  private async withRetry<T>(fn: () => Promise<T>, attempts: number = 3): Promise<T> {
+  private async withRetry<T>(
+    fn: () => Promise<T>,
+    attempts: number = 3,
+  ): Promise<T> {
     for (let i = 0; i < attempts; i++) {
-       try {
-         return await fn();
-       } catch (e) {
-         if (i === attempts - 1) throw e;
-         this.logger.warn(`Lỗi thao tác (lần ${i+1}/${attempts}), đang thử lại...`, e.message);
-         await new Promise(resolve => setTimeout(resolve, 1000));
-       }
+      try {
+        return await fn();
+      } catch (e) {
+        if (i === attempts - 1) throw e;
+        this.logger.warn(
+          `Lỗi thao tác (lần ${i + 1}/${attempts}), đang thử lại...`,
+          e.message,
+        );
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
     }
     throw new Error('Đã hết lượt thử lại');
   }
@@ -78,14 +91,14 @@ export class StorageService implements OnModuleInit {
   private sanitizeFilename(filename: string): string {
     const ext = extname(filename);
     const baseName = filename.substring(0, filename.length - ext.length);
-    
+
     const sanitized = baseName
       .normalize('NFD') // Tách dấu
       .replace(/[\u0300-\u036f]/g, '') // Xóa dấu
       .replace(/[đĐ]/g, 'd')
       .replace(/[^a-zA-Z0-9]/g, '_') // Thay ký tự lạ bằng _
       .replace(/_+/g, '_'); // Tránh nhiều dấu __ liên tiếp
-      
+
     return `${sanitized}${ext || '.pdf'}`;
   }
 
@@ -105,7 +118,10 @@ export class StorageService implements OnModuleInit {
         return await this.uploadBufferToSupabase(buffer, safeName, mimeType);
       }
     } catch (err) {
-      this.logger.error(`❌ Lỗi tải lên Cloud [${safeName}]: ${err.message}`, err.stack);
+      this.logger.error(
+        `❌ Lỗi tải lên Cloud [${safeName}]: ${err.message}`,
+        err.stack,
+      );
     }
 
     // FALLBACK: LƯU VÀO DATABASE NẾU CLOUD LỖI
@@ -116,7 +132,11 @@ export class StorageService implements OnModuleInit {
   /**
    * Upload từ Buffer
    */
-  async uploadBuffer(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
+  async uploadBuffer(
+    buffer: Buffer,
+    originalName: string,
+    mimeType: string,
+  ): Promise<string> {
     const safeName = this.sanitizeFilename(originalName);
     try {
       if (this.supabase) {
@@ -124,27 +144,36 @@ export class StorageService implements OnModuleInit {
         return await this.uploadBufferToSupabase(buffer, safeName, mimeType);
       }
     } catch (err) {
-      this.logger.error(`❌ Lỗi tải lên Cloud (Buffer) [${safeName}]: ${err.message}`);
+      this.logger.error(
+        `❌ Lỗi tải lên Cloud (Buffer) [${safeName}]: ${err.message}`,
+      );
     }
-    
-    this.logger.warn(`💾 Đang nạp CV (Buffer) vào Database (Fallback): ${safeName}`);
+
+    this.logger.warn(
+      `💾 Đang nạp CV (Buffer) vào Database (Fallback): ${safeName}`,
+    );
     return `database://${safeName}`;
   }
 
-  private async uploadBufferToSupabase(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
-    if (!this.supabase) throw new Error('Cấu hình lưu trữ không khả dụng (Supabase missing)');
-    
-    const ext = extname(originalName) || '.pdf';
+  private async uploadBufferToSupabase(
+    buffer: Buffer,
+    originalName: string,
+    mimeType: string,
+  ): Promise<string> {
+    if (!this.supabase)
+      throw new Error('Cấu hình lưu trữ không khả dụng (Supabase missing)');
+
+    // (ext unused — filename tự sinh bằng sanitizeFilename ở dưới)
     // Đảm bảo tên file trên cloud cũng "sạch"
     const filename = `cv_${Date.now()}_${randomUUID().slice(0, 4)}_${this.sanitizeFilename(originalName)}`;
 
     return await this.withRetry(async () => {
       const { error } = await (this.supabase as any).storage
         .from(this.bucketName)
-        .upload(filename, buffer, { 
-          contentType: mimeType, 
+        .upload(filename, buffer, {
+          contentType: mimeType,
           upsert: false,
-          cacheControl: '3600'
+          cacheControl: '3600',
         });
 
       if (error) {
@@ -158,12 +187,12 @@ export class StorageService implements OnModuleInit {
   /** Lấy public URL từ filename */
   getPublicUrl(filename: string): string {
     if (!filename) return '';
-    
+
     let url = filename;
     if (!url.startsWith('http')) {
       // Nếu là path database://, trả về nguyên bản để controller xử lý stream
       if (url.startsWith('database://')) return url;
-      
+
       url = this.publicUrl ? `${this.publicUrl}/${filename}` : filename;
     }
 
@@ -176,21 +205,28 @@ export class StorageService implements OnModuleInit {
    */
   async downloadURLToBuffer(url: string): Promise<Buffer> {
     const protocol = url.startsWith('https') ? https : http;
-    
+
     return new Promise((resolve, reject) => {
-      protocol.get(url, (res) => {
-        if (res.statusCode === 301 || res.statusCode === 302) {
-          const redirectUrl = res.headers.location;
-          if (redirectUrl) return this.downloadURLToBuffer(redirectUrl).then(resolve).catch(reject);
-        }
-        if (res.statusCode !== 200) {
-          return reject(new Error(`Tải xuống thất bại với code: ${res.statusCode}`));
-        }
-        const chunks: any[] = [];
-        res.on('data', (chunk) => chunks.push(chunk));
-        res.on('end', () => resolve(Buffer.concat(chunks)));
-        res.on('error', (err) => reject(err));
-      }).on('error', (err) => reject(err));
+      protocol
+        .get(url, (res) => {
+          if (res.statusCode === 301 || res.statusCode === 302) {
+            const redirectUrl = res.headers.location;
+            if (redirectUrl) {
+              this.downloadURLToBuffer(redirectUrl).then(resolve, reject);
+              return;
+            }
+          }
+          if (res.statusCode !== 200) {
+            return reject(
+              new Error(`Tải xuống thất bại với code: ${res.statusCode}`),
+            );
+          }
+          const chunks: any[] = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () => resolve(Buffer.concat(chunks)));
+          res.on('error', (err) => reject(err));
+        })
+        .on('error', (err) => reject(err));
     });
   }
 
@@ -203,8 +239,10 @@ export class StorageService implements OnModuleInit {
    * "SIÊU ĐỒNG BỘ": Quét mọi tệp đang ở Đám mây và kéo về lưu trữ nội bộ Database
    */
   async syncAllFiles() {
-    this.logger.log('🚀 BẮT ĐẦU SIÊU ĐỒNG BỘ: Đang kéo toàn bộ tệp từ Cloud về Database...');
-    
+    this.logger.log(
+      '🚀 BẮT ĐẦU SIÊU ĐỒNG BỘ: Đang kéo toàn bộ tệp từ Cloud về Database...',
+    );
+
     let candidatesMigrated = 0;
     let offersMigrated = 0;
     let errors = 0;
@@ -215,9 +253,9 @@ export class StorageService implements OnModuleInit {
         AND: [
           { cvUrl: { not: null } },
           { cvUrl: { not: { startsWith: 'database://' } } },
-          { cvBinary: null }
-        ]
-      }
+          { cvBinary: null },
+        ],
+      },
     });
 
     for (const cand of candidates) {
@@ -228,12 +266,14 @@ export class StorageService implements OnModuleInit {
           where: { id: cand.id },
           data: {
             cvBinary: buffer,
-            cvUrl: `database://${cand.fullName.replace(/\s+/g, '_')}_CV.pdf`
-          }
+            cvUrl: `database://${cand.fullName.replace(/\s+/g, '_')}_CV.pdf`,
+          },
         });
         candidatesMigrated++;
       } catch (err) {
-        this.logger.error(`❌ Lỗi đồng bộ CV cho candidate ${cand.id}: ${err.message}`);
+        this.logger.error(
+          `❌ Lỗi đồng bộ CV cho candidate ${cand.id}: ${err.message}`,
+        );
         errors++;
       }
     }
@@ -241,11 +281,8 @@ export class StorageService implements OnModuleInit {
     // 2. Đồng bộ Thư mời việc (Offer)
     const offers = await this.prisma.offer.findMany({
       where: {
-        AND: [
-          { offerFileUrl: { not: null } },
-          { offerFileBinary: null }
-        ]
-      }
+        AND: [{ offerFileUrl: { not: null } }, { offerFileBinary: null }],
+      },
     });
 
     for (const offer of offers) {
@@ -256,8 +293,8 @@ export class StorageService implements OnModuleInit {
           where: { id: offer.id },
           data: {
             offerFileBinary: buffer,
-            offerFileUrl: `database://Offer_${offer.id}.pdf`
-          }
+            offerFileUrl: `database://Offer_${offer.id}.pdf`,
+          },
         });
         offersMigrated++;
       } catch (err) {
@@ -266,13 +303,15 @@ export class StorageService implements OnModuleInit {
       }
     }
 
-    this.logger.log(`🏁 HOÀN TẤT SIÊU ĐỒNG BỘ: Đã cứu ${candidatesMigrated} CVs và ${offersMigrated} Offers về Database.`);
-    
+    this.logger.log(
+      `🏁 HOÀN TẤT SIÊU ĐỒNG BỘ: Đã cứu ${candidatesMigrated} CVs và ${offersMigrated} Offers về Database.`,
+    );
+
     return {
       candidatesMigrated,
       offersMigrated,
       errors,
-      message: `Hệ thống đã kéo thành công ${candidatesMigrated + offersMigrated} tệp tin về lưu trữ nội bộ an toàn.`
+      message: `Hệ thống đã kéo thành công ${candidatesMigrated + offersMigrated} tệp tin về lưu trữ nội bộ an toàn.`,
     };
   }
 
@@ -284,32 +323,37 @@ export class StorageService implements OnModuleInit {
 
     return new Promise((resolve, reject) => {
       this.logger.debug(`[Proxy] Streaming file from: ${url}`);
-      
-      protocol.get(url, (remoteRes) => {
-        if (remoteRes.statusCode === 301 || remoteRes.statusCode === 302) {
-          // Xử lý chuyển hướng cơ bản (Redirect)
-          const redirectUrl = remoteRes.headers.location;
-          if (redirectUrl) {
-            this.logger.debug(`[Proxy] Following redirect to: ${redirectUrl}`);
-            return this.streamFileFromUrl(redirectUrl, res).then(resolve).catch(reject);
+
+      protocol
+        .get(url, (remoteRes) => {
+          if (remoteRes.statusCode === 301 || remoteRes.statusCode === 302) {
+            // Xử lý chuyển hướng cơ bản (Redirect)
+            const redirectUrl = remoteRes.headers.location;
+            if (redirectUrl) {
+              this.logger.debug(
+                `[Proxy] Following redirect to: ${redirectUrl}`,
+              );
+              this.streamFileFromUrl(redirectUrl, res).then(resolve, reject);
+              return;
+            }
           }
-        }
 
-        if (remoteRes.statusCode !== 200) {
-          const errorMsg = `Remote storage returned ${remoteRes.statusCode} for ${url}`;
-          this.logger.error(errorMsg);
-          reject(new Error(errorMsg));
-          return;
-        }
+          if (remoteRes.statusCode !== 200) {
+            const errorMsg = `Remote storage returned ${remoteRes.statusCode} for ${url}`;
+            this.logger.error(errorMsg);
+            reject(new Error(errorMsg));
+            return;
+          }
 
-        const contentType = remoteRes.headers['content-type'] || 'application/pdf';
-        res.set('Content-Type', contentType);
-        remoteRes.pipe(res);
+          const contentType =
+            remoteRes.headers['content-type'] || 'application/pdf';
+          res.set('Content-Type', contentType);
+          remoteRes.pipe(res);
 
-        remoteRes.on('end', () => resolve());
-        remoteRes.on('error', (err) => reject(err));
-      }).on('error', (err) => reject(err));
+          remoteRes.on('end', () => resolve());
+          remoteRes.on('error', (err) => reject(err));
+        })
+        .on('error', (err) => reject(err));
     });
   }
 }
-

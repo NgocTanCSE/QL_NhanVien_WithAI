@@ -30,10 +30,7 @@ describe('ReportsService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ReportsService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [ReportsService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<ReportsService>(ReportsService);
@@ -51,6 +48,7 @@ describe('ReportsService', () => {
       prisma.interview.count.mockResolvedValue(3);
       prisma.user.count.mockResolvedValue(8);
       prisma.application.groupBy.mockResolvedValue([]);
+      prisma.candidate.groupBy.mockResolvedValue([]); // sourceStats -> []
 
       const result = await service.getDashboard();
       expect(result).toHaveProperty('totalApplications');

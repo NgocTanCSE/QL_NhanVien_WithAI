@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
@@ -15,14 +25,25 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Roles(UserRole.ADMIN, UserRole.HR)
-  @ApiOperation({ summary: 'List users with optional pagination (ADMIN/HR only)' })
+  @ApiOperation({
+    summary: 'List users with optional pagination (ADMIN/HR only)',
+  })
   @Get()
-  findAll(@Query('page') page?: number, @Query('limit') limit?: number) { return this.usersService.findAll(page, limit); }
+  findAll(@Query('page') page?: number, @Query('limit') limit?: number) {
+    return this.usersService.findAll(page, limit);
+  }
 
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new user (ADMIN only)' })
   @Post()
-  create(@Body() body: CreateUserDto) { return this.usersService.create(body); }
+  create(@Body() body: CreateUserDto) {
+    return this.usersService.create({
+      email: body.email,
+      password: body.password ?? 'Welcome@123',
+      role: body.role,
+      fullName: body.fullName,
+    });
+  }
 
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a user by ID (ADMIN only)' })
@@ -34,5 +55,7 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a user by ID (ADMIN only)' })
   @Delete(':id')
-  remove(@Param('id') id: string) { return this.usersService.remove(id); }
+  remove(@Param('id') id: string) {
+    return this.usersService.remove(id);
+  }
 }

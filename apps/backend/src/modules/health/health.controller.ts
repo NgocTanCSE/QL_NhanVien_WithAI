@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
+import { config } from '../../config';
 
 @ApiTags('health')
 @Controller('health')
@@ -15,8 +16,12 @@ export class HealthController {
     const startTime = Date.now();
 
     try {
-      await this.prisma.$queryRaw('SELECT 1');
-      checks.database = { status: 'ok', latency: `${Date.now() - startTime}ms` };
+      // $queryRaw nhận template Sql — truyền string trực tiếp phải ép kiểu
+      await this.prisma.$queryRaw('SELECT 1' as any);
+      checks.database = {
+        status: 'ok',
+        latency: `${Date.now() - startTime}ms`,
+      };
     } catch (err) {
       checks.database = { status: 'error', message: (err as Error).message };
     }
@@ -35,8 +40,8 @@ export class HealthController {
       formatted: this.formatUptime(process.uptime()),
     };
 
-    checks.environment = process.env.NODE_ENV || 'development';
-    checks.version = process.env.npm_package_version || '1.0.0';
+    checks.environment = config.nodeEnv;
+    checks.version = config.version;
 
     const allOk = Object.values(checks).every(
       (c: any) => c.status === 'ok' || typeof c.status === 'undefined',
@@ -51,7 +56,7 @@ export class HealthController {
 
   @ApiOperation({ summary: 'Liveness probe' })
   @Get('z')
-  async live() {
+  live() {
     return { status: 'ok', live: true, timestamp: new Date().toISOString() };
   }
 

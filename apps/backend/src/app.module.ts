@@ -32,12 +32,12 @@ import { AppService } from './app.service';
   imports: [
     // Load biến môi trường toàn cục từ .env
     ConfigModule.forRoot({ isGlobal: true }),
-    
+
     // Core
     PrismaModule,
     AuthModule,
     UsersModule,
-    
+
     // Business Logic
     JobsModule,
     CandidatesModule,
@@ -61,7 +61,7 @@ import { AppService } from './app.service';
     StorageModule,
     HealthModule,
     MonitoringModule,
-   ],
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

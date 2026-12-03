@@ -6,7 +6,7 @@ import {
   Param,
   Body,
   UseGuards,
-  Request
+  Request,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
@@ -45,14 +45,20 @@ export class EmployeesController {
   toggleOnboardingTask(
     @Request() req: any,
     @Param('id') id: string,
-    @Body('isCompleted') isCompleted: boolean
+    @Body('isCompleted') isCompleted: boolean,
   ) {
-    return this.employeesService.toggleOnboardingTask(req.user.id, id, isCompleted);
+    return this.employeesService.toggleOnboardingTask(
+      req.user.id,
+      id,
+      isCompleted,
+    );
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get onboarding tasks for all employees (HR/Admin)' })
+  @ApiOperation({
+    summary: 'Get onboarding tasks for all employees (HR/Admin)',
+  })
   @Get('all-onboarding')
   getAllOnboarding() {
     return this.employeesService.getAllOnboarding();
@@ -60,7 +66,9 @@ export class EmployeesController {
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Initialize onboarding for a specific employee (HR/Admin)' })
+  @ApiOperation({
+    summary: 'Initialize onboarding for a specific employee (HR/Admin)',
+  })
   @Post(':id/setup-onboarding')
   setupOnboarding(@Param('id') id: string) {
     return this.employeesService.setupInitialOnboarding(id);
@@ -78,7 +86,10 @@ export class EmployeesController {
   @Roles(UserRole.HR, UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin update of employee profile (HR/Admin)' })
   @Put('admin/:id')
-  adminUpdateProfile(@Param('id') id: string, @Body() dto: UpdateEmployeeProfileDto) {
+  adminUpdateProfile(
+    @Param('id') id: string,
+    @Body() dto: UpdateEmployeeProfileDto,
+  ) {
     return this.employeesService.adminUpdateProfile(id, dto);
   }
 }

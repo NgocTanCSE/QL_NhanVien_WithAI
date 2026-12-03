@@ -18,11 +18,15 @@ export class ReportsService {
       jobId: job.id,
       jobTitle: job.title,
       newCount: job.applications.filter((a) => a.status === 'NEW').length,
-      screeningCount: job.applications.filter((a) => a.status === 'SCREENING' || a.status === 'REVIEWING').length,
-      interviewCount: job.applications.filter((a) => a.status === 'INTERVIEW').length,
+      screeningCount: job.applications.filter(
+        (a) => a.status === 'SCREENING' || a.status === 'REVIEWING',
+      ).length,
+      interviewCount: job.applications.filter((a) => a.status === 'INTERVIEW')
+        .length,
       offerCount: job.applications.filter((a) => a.status === 'OFFER').length,
       hiredCount: job.applications.filter((a) => a.status === 'HIRED').length,
-      rejectedCount: job.applications.filter((a) => a.status === 'REJECTED').length,
+      rejectedCount: job.applications.filter((a) => a.status === 'REJECTED')
+        .length,
       total: job.applications.length,
     }));
   }
@@ -33,24 +37,29 @@ export class ReportsService {
       by: ['source'],
       _count: { source: true },
     });
-    return candidates.map((c: any) => ({ source: c.source, count: c._count.source }));
+    return candidates.map((c: any) => ({
+      source: c.source,
+      count: c._count.source,
+    }));
   }
 
   /** Dashboard tổng quan */
   async getDashboard() {
     const [
-      totalJobs, 
-      totalCandidates, 
-      totalApplications, 
+      totalJobs,
+      totalCandidates,
+      totalApplications,
       pendingInterviews,
       totalUsers,
       sourceStats,
-      statusStats
+      statusStats,
     ] = await Promise.all([
       this.prisma.jobPosting.count({ where: { status: 'OPEN' } }),
       this.prisma.candidate.count(),
       this.prisma.application.count(),
-      this.prisma.interview.count({ where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } } }),
+      this.prisma.interview.count({
+        where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } },
+      }),
       this.prisma.user.count(),
       this.prisma.candidate.groupBy({
         by: ['source'],
@@ -72,29 +81,35 @@ export class ReportsService {
 
       const [monthApps, monthInterviews] = await Promise.all([
         this.prisma.application.count({
-          where: { appliedAt: { gte: d, lt: nextMonth } }
+          where: { appliedAt: { gte: d, lt: nextMonth } },
         }),
         this.prisma.interview.count({
-          where: { scheduledAt: { gte: d, lt: nextMonth } }
-        })
+          where: { scheduledAt: { gte: d, lt: nextMonth } },
+        }),
       ]);
 
       trendData.push({
         name: monthName,
         applications: monthApps,
-        interviews: monthInterviews
+        interviews: monthInterviews,
       });
     }
 
-    return { 
-      totalJobs, 
-      totalCandidates, 
-      totalApplications, 
-      pendingInterviews, 
+    return {
+      totalJobs,
+      totalCandidates,
+      totalApplications,
+      pendingInterviews,
       totalUsers,
-      sourceDist: sourceStats.map((s: any) => ({ name: s.source, value: s._count.source })),
-      statusDist: statusStats.map((s: any) => ({ name: s.status, value: s._count.status })),
-      trendData
+      sourceDist: sourceStats.map((s: any) => ({
+        name: s.source,
+        value: s._count.source,
+      })),
+      statusDist: statusStats.map((s: any) => ({
+        name: s.status,
+        value: s._count.status,
+      })),
+      trendData,
     };
   }
 
@@ -106,7 +121,7 @@ export class ReportsService {
       totalApplications,
       totalCandidates,
       totalInterviews,
-      latestUsers
+      latestUsers,
     ] = await Promise.all([
       this.prisma.user.groupBy({
         by: ['role'],
@@ -119,24 +134,27 @@ export class ReportsService {
       this.prisma.user.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
-        select: { id: true, email: true, role: true, createdAt: true }
-      })
+        select: { id: true, email: true, role: true, createdAt: true },
+      }),
     ]);
 
     return {
-      roleDistribution: roleDistribution.map((r: any) => ({ role: r.role, count: r._count.role })),
+      roleDistribution: roleDistribution.map((r: any) => ({
+        role: r.role,
+        count: r._count.role,
+      })),
       counts: {
         jobs: totalJobs,
         applications: totalApplications,
         candidates: totalCandidates,
-        interviews: totalInterviews
+        interviews: totalInterviews,
       },
       latestUsers,
       systemHealth: {
         uptime: process.uptime(),
         memoryUsage: process.memoryUsage().heapUsed,
-        dbStatus: 'CONNECTED'
-      }
+        dbStatus: 'CONNECTED',
+      },
     };
   }
 }

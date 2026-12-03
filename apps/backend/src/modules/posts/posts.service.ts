@@ -6,15 +6,15 @@ export class PostsService {
   constructor(private readonly prisma: PrismaService) {}
 
   findAll(status?: string, page: number = 1, limit: number = 20) {
-return this.prisma.post.findMany({
-        where: status ? { status } : undefined,
-        skip: (page - 1) * limit,
-        take: limit,
-        include: {
-          author: { select: { id: true, email: true, fullName: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      });
+    return this.prisma.post.findMany({
+      where: status ? { status: status as any } : undefined,
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        author: { select: { id: true, email: true, fullName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   findOne(id: string) {
@@ -40,7 +40,7 @@ return this.prisma.post.findMany({
         content: data.content,
         excerpt: data.excerpt,
         category: data.category ?? 'announcement',
-        status: data.status ?? 'DRAFT',
+        status: (data.status ?? 'DRAFT') as any,
         authorId: data.authorId,
         publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
       },
@@ -54,7 +54,10 @@ return this.prisma.post.findMany({
       where: { id },
       data: {
         ...data,
-        publishedAt: data.status === 'PUBLISHED' && !post.publishedAt ? new Date() : undefined,
+        publishedAt:
+          data.status === 'PUBLISHED' && !post.publishedAt
+            ? new Date()
+            : undefined,
       },
     });
   }

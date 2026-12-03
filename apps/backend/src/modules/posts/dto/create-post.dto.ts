@@ -1,4 +1,11 @@
-import { IsString, IsOptional, IsEnum, ValidatorConstraint, ValidatorConstraintInterface, Validate } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  Validate,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 @ValidatorConstraint({ name: 'NoScriptTags', async: false })
@@ -32,7 +39,10 @@ export class CreatePostDto {
   @IsOptional()
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Trạng thái', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] })
+  @ApiPropertyOptional({
+    description: 'Trạng thái',
+    enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'],
+  })
   @IsEnum(['DRAFT', 'PUBLISHED', 'ARCHIVED'])
   @IsOptional()
   status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
