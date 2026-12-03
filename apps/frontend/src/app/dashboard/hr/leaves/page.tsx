@@ -6,10 +6,8 @@ import {
   CalendarCheck, 
   CheckCircle2, 
   XCircle, 
-  Clock, 
-  Search,
+  Clock,
   User,
-  MoreVertical,
   Calendar,
   Loader2,
   Inbox
@@ -29,8 +27,7 @@ export default function HRLeavesPage() {
     queryFn: async () => {
       const res = await api.get('/leaves/all', { params: { status: filterStatus || undefined } });
       return res.data;
-    },
-  });
+    } });
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string, status: string }) => 
@@ -110,7 +107,7 @@ export default function HRLeavesPage() {
              <p className="text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest">Không có đơn nghỉ phép nào trong mục này</p>
           </div>
         ) : leaves.map((leave) => (
-          <div key={leave.id} className="bg-white rounded-[24px] border border-[#1C1C1C]/5 p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-8 group hover:shadow-xl hover:shadow-indigo-500/5 transition-all">
+          <div key={leave.id} className="bg-card rounded-[24px] border border-border p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-8 group hover:shadow-md transition-all">
             <div className="flex items-start gap-6">
               <div className="w-12 h-12 rounded-[18px] bg-[#E5ECF6] flex items-center justify-center shrink-0">
                 <User className="w-6 h-6 text-[#1C1C1C]/30" />
@@ -132,7 +129,7 @@ export default function HRLeavesPage() {
                    </div>
                 </div>
                 <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 text-[11px] font-medium leading-relaxed max-w-md">
-                   "{leave.reason}"
+                   &quot;{leave.reason}&quot;
                 </div>
               </div>
             </div>

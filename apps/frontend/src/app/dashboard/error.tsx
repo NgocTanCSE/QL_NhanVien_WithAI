@@ -6,8 +6,7 @@ import { AlertTriangle, RefreshCcw } from 'lucide-react';
 
 export default function DashboardError({
   error,
-  reset,
-}: {
+  reset }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {

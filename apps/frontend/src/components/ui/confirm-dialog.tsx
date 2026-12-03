@@ -6,8 +6,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle } from 'lucide-react';
 
@@ -32,8 +31,7 @@ export function ConfirmDialog({
   cancelText = 'Huy',
   variant = 'danger',
   onConfirm,
-  isLoading = false,
-}: ConfirmDialogProps) {
+  isLoading = false }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px] bg-white rounded-[24px] border-none shadow-2xl">

@@ -1,4 +1,15 @@
-import { IsString, IsEnum, IsNumber, IsOptional, IsDateString, Min, Max, IsInt, ValidatorConstraint, ValidatorConstraintInterface, Validate } from 'class-validator';
+import {
+  IsString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsDateString,
+  Min,
+  IsInt,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  Validate,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { JobStatus } from '@prisma/client';
 
@@ -39,17 +50,26 @@ export class CreateJobDto {
   @Min(1)
   headcount: number;
 
-  @ApiProperty({ description: 'Hạn chót tuyển dụng (yyyy-mm-dd)', required: false })
+  @ApiProperty({
+    description: 'Hạn chót tuyển dụng (yyyy-mm-dd)',
+    required: false,
+  })
   @IsOptional()
   @IsDateString()
   deadline?: string;
 
-  @ApiProperty({ description: 'Mô tả công việc (hỗ trợ HTML, tối đa 50000 ký tự)' })
+  @ApiProperty({
+    description: 'Mô tả công việc (hỗ trợ HTML, tối đa 50000 ký tự)',
+  })
   @IsString()
   @Validate(NoScriptTagsConstraint)
   description: string;
 
-  @ApiProperty({ description: 'Trạng thái công việc', enum: JobStatus, default: JobStatus.OPEN })
+  @ApiProperty({
+    description: 'Trạng thái công việc',
+    enum: JobStatus,
+    default: JobStatus.OPEN,
+  })
   @IsEnum(JobStatus)
   status: JobStatus = JobStatus.OPEN;
 }

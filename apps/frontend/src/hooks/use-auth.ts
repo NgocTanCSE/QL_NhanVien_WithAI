@@ -23,9 +23,40 @@ export function useAuth() {
         setUser(JSON.parse(storedUser));
       } catch (e) {
         console.error('Failed to parse user from localStorage', e);
+        localStorage.removeItem('ats_user');
       }
     }
-    setLoading(false);
+
+    // Server là source of truth: đồng bộ user/role từ GET /auth/me (không để localStorage
+    // quyết định role). Chỉ gọi khi CÓ phiên cached — tránh 401 ở trang công khai làm
+    // interceptor đá ra /login?unauthorized=1.
+    const syncFromServer = async () => {
+      try {
+        const res = await api.get('/auth/me');
+        const serverUser: User = {
+          id: res.data.id,
+          email: res.data.email,
+          role: res.data.role };
+        setUser(serverUser);
+        localStorage.setItem('ats_user', JSON.stringify(serverUser));
+      } catch (err: any) {
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          // Token không còn hợp lệ → clear cache, không giữ role cũ từ localStorage
+          localStorage.removeItem('ats_user');
+          setUser(null);
+        }
+        // Lỗi mạng/khác → giữ user cache; 401/403 còn lại do interceptor xử lý redirect
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (storedUser && typeof window !== 'undefined') {
+      syncFromServer();
+    } else {
+      setLoading(false);
+    }
   }, []);
 
   const logout = async () => {
@@ -39,7 +70,6 @@ export function useAuth() {
     setUser(null);
     window.location.href = '/login';
   };
-
 
   return {
     user,

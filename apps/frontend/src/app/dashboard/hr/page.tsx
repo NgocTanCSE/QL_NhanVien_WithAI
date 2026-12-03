@@ -4,15 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { 
-  Briefcase, 
-  FileText, 
+import { FileText, 
   CalendarCheck, 
   UserCheck, 
   Plus, 
   ArrowUpRight, 
   ArrowDownRight,
-  Sparkles,
   Users,
   Receipt,
   Upload,
@@ -25,7 +22,6 @@ import {
   BarChart, 
   Bar, 
   XAxis, 
-  YAxis, 
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
@@ -38,13 +34,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-const COLORS = ['#1C1C1C', '#E5ECF6', '#949494', '#E3F5FF', '#FFD384', '#BAEDBD'];
+// COLORS palette không còn dùng (biểu đồ HR đổi sang bảng màu động) = ['#1C1C1C', '#E5ECF6', '#949494', '#E3F5FF', '#FFD384', '#BAEDBD'];
 
 export default function HRDashboardPage() {
   const { data: stats, isLoading } = useQuery({
@@ -52,23 +47,21 @@ export default function HRDashboardPage() {
     queryFn: async () => {
       const res = await api.get('/reports/dashboard');
       return res.data;
-    },
-  });
+    } });
 
   const { data: recentApps, refetch: refetchApps } = useQuery({
     queryKey: ['recent-applications'],
     queryFn: async () => {
       const res = await api.get('/applications', { params: { status: 'NEW' } });
       return res.data.slice(0, 5); // Lấy 5 hồ sơ mới nhất
-    },
-  });
+    } });
 
   const handleUpdateStatus = async (id: string, status: string) => {
     try {
       await api.put(`/applications/${id}/status`, { status });
       toast.success('Cập nhật trạng thái thành công');
       refetchApps();
-    } catch (err) {
+    } catch {
       toast.error('Lỗi khi cập nhật trạng thái');
     }
   };
@@ -78,15 +71,15 @@ export default function HRDashboardPage() {
       toast.error('Không có dữ liệu để xuất CSV');
       return;
     }
-    const headers = ['Tên Ứng viên', 'Email', 'Vị trí', 'AI Match %'];
-    const rows = recentApps.map((app: any) => [
+    const headers: string[] = ['Tên Ứng viên', 'Email', 'Vị trí', 'AI Match %'];
+    const rows: string[][] = recentApps.map((app: any) => [
       app.candidate.fullName,
       app.candidate.email,
       app.job.title,
       `${app.aiMatchingScore}%`,
     ]);
     const csvContent = [headers, ...rows]
-      .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .map(row => row.map((v: string) => `"${String(v).replace(/"/g, '""')}"`).join(','))
       .join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -116,12 +109,11 @@ export default function HRDashboardPage() {
         description: jobForm.description,
         headcount: Number(jobForm.headcount || 1),
         deadline: jobForm.deadline || null,
-        status: 'OPEN',
-      });
+        status: 'OPEN' });
       toast.success('Đã đăng tin tuyển dụng mới');
       setIsJobDialogOpen(false);
       setJobForm({ title: '', department: '', salaryMin: '', salaryMax: '', description: '', headcount: '1', deadline: '' });
-    } catch (err) {
+    } catch {
       toast.error('Lỗi khi tạo tin tuyển dụng');
     }
   };
@@ -140,7 +132,7 @@ export default function HRDashboardPage() {
       toast.success('Đã gửi phân tích CV thành công');
       setIsBulkDialogOpen(false);
       setBulkForm({ cvText: '', jobDescription: '' });
-    } catch (err) {
+    } catch {
       toast.error('Lỗi khi gửi phân tích CV');
     } finally {
       setBulkLoading(false);
@@ -197,7 +189,7 @@ export default function HRDashboardPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                        <div className="space-y-2">
-                          <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Lương Min ($)</Label>
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Lương Min (VND)</Label>
                           <Input 
                             type="number" 
                             placeholder="1500" 
@@ -207,7 +199,7 @@ export default function HRDashboardPage() {
                           />
                        </div>
                        <div className="space-y-2">
-                          <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Lương Max ($)</Label>
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Lương Max (VND)</Label>
                           <Input 
                             type="number" 
                             placeholder="3000" 
@@ -329,7 +321,7 @@ export default function HRDashboardPage() {
 
       {/* HRIS Navigation Shortcuts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-         <Link href="/dashboard/users" className="group p-8 bg-white rounded-[32px] border border-[#1C1C1C]/5 shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 transition-all flex flex-col items-center text-center">
+         <Link href="/dashboard/users" className="group p-8 bg-card rounded-[32px] border border-border shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center">
             <div className="w-14 h-14 rounded-[20px] bg-indigo-50 flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
                <Users className="w-7 h-7" />
             </div>

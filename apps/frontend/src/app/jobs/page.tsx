@@ -8,9 +8,9 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Search, MapPin, Briefcase, Clock, ArrowRight, ChevronLeft, User } from 'lucide-react';
+import { Search, MapPin, Briefcase, Clock, ArrowRight, User } from 'lucide-react';
 import { useState } from 'react';
-import { cn, formatSalary } from '@/lib/utils';
+import { formatSalary } from '@/lib/utils';
 import { Footer } from '@/components/layout/footer';
 import { PublicHeader } from '@/components/layout/public-header';
 import { formatDate } from '@/lib/date-utils';
@@ -35,8 +35,7 @@ export default function JobsPage() {
     queryFn: async () => {
       const res = await api.get('/jobs/public');
       return res.data;
-    },
-  });
+    } });
 
   const filtered = jobs?.filter(job => 
     job.title.toLowerCase().includes(search.toLowerCase()) || 

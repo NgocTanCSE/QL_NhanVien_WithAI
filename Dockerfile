@@ -16,6 +16,9 @@ COPY packages/shared-types/package*.json ./packages/shared-types/
 # Install dependencies for building
 RUN npm ci --prefer-offline --no-audit --no-fund --loglevel=error
 
+# Copy source before build (kept after npm ci so dependency layer stays cached)
+COPY . .
+
 # Build backend before pruning
 RUN cd apps/backend && npm run build
 RUN npx prisma generate --schema packages/db/prisma/schema.prisma

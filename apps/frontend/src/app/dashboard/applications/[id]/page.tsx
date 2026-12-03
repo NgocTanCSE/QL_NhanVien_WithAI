@@ -7,29 +7,29 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
-  CardDescription
-} from '@/components/ui/card';
+  CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import {
   Mail,
   Phone,
-  Calendar,
   FileText,
   Send,
-  User,
   Star,
   Zap,
   ShieldCheck,
   MessageSquare,
-  Clock,
   ExternalLink,
   ChevronRight,
   ArrowLeft,
-  CheckCircle2
+  CheckCircle2,
+  Plus,
+  Copy,
+  ClipboardList,
+  XCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -56,8 +56,7 @@ export default function ApplicationDetailPage() {
       const res = await api.get(`/comments/application/${id}`);
       return res.data;
     },
-    enabled: !!id,
-  });
+    enabled: !!id });
 
   const { data: application, isLoading } = useQuery<any>({
     queryKey: ['application', id],
@@ -65,8 +64,46 @@ export default function ApplicationDetailPage() {
       const res = await api.get(`/applications/${id}`);
       return res.data;
     },
-    enabled: !!id,
-  });
+    enabled: !!id });
+
+  // ---- Assessment (Q-PRF-23): danh sách test gắn với đơn ứng tuyển ----
+  const { data: tests = [], refetch: refetchTests } = useQuery<any[]>({
+    queryKey: ['tests', id],
+    queryFn: async () => {
+      const res = await api.get(`/tests/application/${id}`);
+      return res.data;
+    },
+    enabled: !!id });
+
+  const [testCategory, setTestCategory] = useState('general');
+  const [offerSalary, setOfferSalary] = useState('');
+  const [offerBenefits, setOfferBenefits] = useState('');
+
+  const createTestMutation = useMutation({
+    mutationFn: () => {
+      // testUrl chứa category — trang /portal/test tự đọc khi chỉ có ?test=<id>
+      const testUrl = `${location.origin}/portal/test?category=${testCategory}`;
+      return api.post('/tests', { applicationId: id, testUrl });
+    },
+    onSuccess: () => {
+      refetchTests();
+      toast.success('Đã tạo Assessment');
+    },
+    onError: () => toast.error('Lỗi khi tạo Assessment') });
+
+  const createOfferMutation = useMutation({
+    mutationFn: () => api.post('/offers', {
+      applicationId: id,
+      salaryOffered: Number(offerSalary),
+      benefits: offerBenefits || undefined }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['application', id] });
+      toast.success('Đã gửi Offer cho ứng viên');
+      setOfferSalary('');
+      setOfferBenefits('');
+    },
+    onError: (err: any) =>
+      toast.error('Lỗi khi tạo Offer', { description: err?.response?.data?.message }) });
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,10 +131,18 @@ export default function ApplicationDetailPage() {
 
   const offerStatusMutation = useMutation({
     mutationFn: (status: string) => api.put(`/applications/${id}/offer-status`, { status }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['application', id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-jobs'] });
-      toast.success('Đã cập nhật trạng thái Offer');
+      // Backend trả temporaryPassword (chỉ khi HR/ADMIN accept và tài khoản được tạo mới)
+      const tmp = res.data?.temporaryPassword;
+      if (tmp) {
+        toast.success('Ứng viên đã được tạo tài khoản nhân viên', {
+          description: `Mật khẩu tạm (CHỈ HIỆN MỘT LẦN): ${tmp}`,
+          duration: 120000 });
+      } else {
+        toast.success('Đã cập nhật trạng thái Offer');
+      }
     },
     onError: () => toast.error('Lỗi khi cập nhật Offer')
   });
@@ -224,7 +269,7 @@ export default function ApplicationDetailPage() {
               ) : (
                 <>
                   <p className="text-xs font-medium leading-relaxed opacity-80 mb-6 italic">
-                    "{application.aiAnalysis.summary}"
+                    &quot;{application.aiAnalysis.summary}&quot;
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-4">
@@ -254,7 +299,7 @@ export default function ApplicationDetailPage() {
                      <div className="flex flex-wrap gap-2">
                         {application.aiAnalysis.interviewQuestions?.slice(0, 3).map((q: string, i: number) => (
                           <Badge key={i} className="bg-white/5 text-white/60 border-none font-medium text-[10px] py-1 px-3">
-                            "{q}"
+                            &quot;{q}&quot;
                           </Badge>
                         ))}
                      </div>
@@ -267,6 +312,174 @@ export default function ApplicationDetailPage() {
 
         {/* Right Column (Collaboration & Discussions) */}
         <div className="space-y-8">
+          {/* OFFER SECTION (Q-PRF-37) */}
+          <Card className="rounded-[32px] border-none shadow-xl shadow-[#1C1C1C]/5 bg-white overflow-hidden">
+            <CardHeader className="p-8 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-[#E3F5FF] rounded-xl flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-[#1C1C1C]" />
+                </div>
+                <div>
+                  <CardTitle className="text-sm font-bold text-[#1C1C1C]">Thư mời Offer</CardTitle>
+                  <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest mt-0.5">Lương đề nghị & phúc lợi</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-8 pt-4 space-y-4">
+              {application.offer ? (
+                <>
+                  <div className="rounded-2xl bg-[#F7F9FB] p-5 border border-[#1C1C1C]/5">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Lương đề nghị</p>
+                    <p className="text-2xl font-black text-[#1C1C1C] mt-1">
+                      {new Intl.NumberFormat('vi-VN').format(Number(application.offer.salaryOffered))}₫
+                    </p>
+                    {application.offer.benefits && (
+                      <p className="text-xs text-[#1C1C1C]/60 mt-3 leading-relaxed">{application.offer.benefits}</p>
+                    )}
+                    <div className="mt-3">
+                      <Badge className={application.offer.status === 'ACCEPTED'
+                        ? 'bg-[#BAEDBD] text-[#1C1C1C] border-none'
+                        : application.offer.status === 'REJECTED'
+                          ? 'bg-red-100 text-red-600 border-none'
+                          : 'bg-[#E3F5FF] text-[#1C1C1C] border-none'}>
+                        {application.offer.status === 'ACCEPTED' ? 'Đã chấp nhận' : application.offer.status === 'REJECTED' ? 'Đã từ chối' : 'Chờ phản hồi'}
+                      </Badge>
+                    </div>
+                  </div>
+                  {application.offer.status === 'PENDING' && (
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => offerStatusMutation.mutate('ACCEPTED')}
+                        disabled={offerStatusMutation.isPending}
+                        className="flex-1 bg-[#BAEDBD] text-[#1C1C1C] hover:bg-[#BAEDBD]/90 rounded-xl h-10 text-[10px] font-bold uppercase tracking-widest gap-2"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Chấp nhận
+                      </Button>
+                      <Button
+                        onClick={() => offerStatusMutation.mutate('REJECTED')}
+                        disabled={offerStatusMutation.isPending}
+                        variant="outline"
+                        className="flex-1 border-[#1C1C1C]/10 rounded-xl h-10 text-[10px] font-bold uppercase tracking-widest gap-2 text-red-500 hover:text-red-600"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Từ chối
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Lương đề nghị (VND)</Label>
+                  <Input
+                    type="number"
+                    value={offerSalary}
+                    onChange={(e) => setOfferSalary(e.target.value)}
+                    placeholder="Vd: 25000000"
+                    className="h-10 rounded-xl border-[#1C1C1C]/10"
+                  />
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">Phúc lợi</Label>
+                  <Textarea
+                    value={offerBenefits}
+                    onChange={(e) => setOfferBenefits(e.target.value)}
+                    placeholder="BHYT nâng cao, làm việc linh hoạt, thưởng 13 tháng..."
+                    className="min-h-[70px] rounded-xl border-[#1C1C1C]/10 text-xs"
+                  />
+                  <Button
+                    onClick={() => {
+                      if (!offerSalary || Number(offerSalary) <= 0) {
+                        toast.error('Vui lòng nhập lương đề nghị hợp lệ');
+                        return;
+                      }
+                      createOfferMutation.mutate();
+                    }}
+                    disabled={createOfferMutation.isPending}
+                    className="w-full bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-xl h-10 text-[10px] font-bold uppercase tracking-widest gap-2"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {createOfferMutation.isPending ? 'Đang tạo...' : 'Tạo & gửi Offer'}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* ASSESSMENT SECTION (Q-PRF-23) */}
+          <Card className="rounded-[32px] border-none shadow-xl shadow-[#1C1C1C]/5 bg-white overflow-hidden">
+            <CardHeader className="p-8 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-[#FFF7E6] rounded-xl flex items-center justify-center">
+                  <ClipboardList className="w-5 h-5 text-[#1C1C1C]" />
+                </div>
+                <div>
+                  <CardTitle className="text-sm font-bold text-[#1C1C1C]">Assessment</CardTitle>
+                  <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest mt-0.5">Bài kiểm tra năng lực</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-8 pt-4 space-y-4">
+              {tests.length === 0 ? (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <select
+                    value={testCategory}
+                    onChange={(e) => setTestCategory(e.target.value)}
+                    className="h-10 flex-1 rounded-xl border border-[#1C1C1C]/10 bg-white px-3 text-xs font-bold text-[#1C1C1C] outline-none focus:ring-2 focus:ring-[#1C1C1C]/10"
+                  >
+                    <option value="general">Kiến thức tổng quát</option>
+                    <option value="frontend">Frontend (React/TypeScript)</option>
+                    <option value="backend">Backend (Node.js/NestJS)</option>
+                  </select>
+                  <Button
+                    onClick={() => createTestMutation.mutate()}
+                    disabled={createTestMutation.isPending}
+                    className="bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-xl h-10 px-5 text-[10px] font-bold uppercase tracking-widest gap-2"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {createTestMutation.isPending ? 'Đang tạo...' : 'Tạo Assessment'}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {tests.map((t: any) => {
+                    const link = `${location.origin}/portal/test?test=${t.id}${(() => {
+                      try {
+                        const cat = new URL(t.testUrl, location.origin).searchParams.get('category');
+                        return cat ? `&category=${cat}` : '';
+                      } catch { return ''; }
+                    })()}`;
+                    return (
+                      <div key={t.id} className="rounded-2xl bg-[#F7F9FB] p-4 border border-[#1C1C1C]/5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40">
+                            {t.status === 'COMPLETED' ? `Đã hoàn thành — ${t.score ?? 0} điểm` : `Trạng thái: ${t.status}`}
+                          </span>
+                          <Badge className="bg-white text-[#1C1C1C] border border-[#1C1C1C]/10">{new Date(t.createdAt).toLocaleDateString('vi-VN')}</Badge>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            onClick={() => { navigator.clipboard.writeText(link); toast.success('Đã sao chép link Assessment'); }}
+                            className="flex-1 border-[#1C1C1C]/10 rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest gap-2"
+                          >
+                            <Copy className="w-3.5 h-3.5" /> Copy link
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => window.open(link, '_blank')}
+                            className="flex-1 border-[#1C1C1C]/10 rounded-xl h-9 text-[10px] font-bold uppercase tracking-widest gap-2"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> Mở link
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <p className="text-[10px] text-[#1C1C1C]/40 font-medium italic">
+                    Gửi link này cho ứng viên để làm bài kiểm tra năng lực.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <Card className="rounded-[32px] border-none shadow-xl shadow-[#1C1C1C]/5 bg-white overflow-hidden flex flex-col h-full max-h-[800px]">
             <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between border-b border-[#1C1C1C]/5">
               <div className="flex items-center gap-3">

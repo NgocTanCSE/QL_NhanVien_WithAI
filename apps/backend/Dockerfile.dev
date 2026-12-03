@@ -36,5 +36,5 @@ WORKDIR /app/apps/backend
 EXPOSE 7860
 
 # Fix line endings and run entrypoint
-RUN chmod +x entrypoint.sh
-ENTRYPOINT ["/bin/sh", "/app/apps/backend/entrypoint.sh"]
+RUN chmod +x /app/scripts/backend/entrypoint.sh
+ENTRYPOINT ["/bin/sh", "/app/scripts/backend/entrypoint.sh"]

@@ -6,15 +6,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Calendar, Plus, Clock, CheckCircle2, XCircle, Search } from 'lucide-react';
+import { Calendar, Plus, Clock, CheckCircle2, XCircle} from 'lucide-react';
 import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from 'sonner';
 
@@ -28,21 +27,19 @@ export default function LeavesPage() {
     type: 'ANNUAL'
   });
 
-  const { data: balance, isLoading: balanceLoading } = useQuery<any>({
+  const { data: balance } = useQuery<any>({
     queryKey: ['leave-balance'],
     queryFn: async () => {
       const res = await api.get('/leaves/balance');
       return res.data;
-    },
-  });
+    } });
 
   const { data: leaves, isLoading: leavesLoading } = useQuery<any[]>({
     queryKey: ['my-leaves'],
     queryFn: async () => {
       const res = await api.get('/leaves/my-leaves');
       return res.data;
-    },
-  });
+    } });
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.post('/leaves', data),
@@ -76,7 +73,7 @@ export default function LeavesPage() {
         </div>
         <Button 
           onClick={() => setIsModalOpen(true)}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-6 h-10 font-bold text-[11px] uppercase tracking-widest flex items-center gap-2 shadow-md shadow-indigo-600/20"
+          className="bg-brand hover:bg-brand/90 text-brand-foreground rounded-xl px-6 h-10 font-bold text-[11px] uppercase tracking-widest flex items-center gap-2 shadow-md"
         >
           <Plus className="w-4 h-4" /> Đăng ký nghỉ
         </Button>
@@ -208,7 +205,7 @@ export default function LeavesPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={createMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl uppercase tracking-widest text-[11px] font-bold">
+              <Button type="submit" disabled={createMutation.isPending} className="bg-brand hover:bg-brand/90 text-brand-foreground rounded-xl uppercase tracking-widest text-[11px] font-bold shadow-md">
                 {createMutation.isPending ? 'Đang gửi...' : 'Gửi đơn cho HR'}
               </Button>
             </DialogFooter>

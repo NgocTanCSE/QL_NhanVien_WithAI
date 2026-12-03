@@ -3,10 +3,11 @@
 export const dynamic = 'force-dynamic';
 
 import { useState } from 'react';
+import Link from 'next/link'
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Search, ArrowRight, Mail, Phone, Loader2 } from 'lucide-react';
+import { Search, ArrowRight, Mail, Phone, Loader2, ClipboardList } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import api from '@/lib/api';
@@ -59,10 +60,10 @@ export default function CandidatePortalPage() {
           <CardContent className="p-8">
             <form onSubmit={handleLookup} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 ml-1">Email ứng tuyển</label>
+                <label htmlFor="lookup-email" className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 ml-1">Email ứng tuyển</label>
                 <div className="relative">
                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
-                   <Input
+                   <Input id="lookup-email"
                     type="email"
                     required
                     placeholder="example@gmail.com"
@@ -74,10 +75,10 @@ export default function CandidatePortalPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 ml-1">Số điện thoại</label>
+                <label htmlFor="lookup-phone" className="text-[10px] font-bold uppercase tracking-widest text-[#1C1C1C]/40 ml-1">Số điện thoại</label>
                 <div className="relative">
                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20" />
-                   <Input
+                   <Input id="lookup-phone"
                     type="tel"
                     required
                     placeholder="0901234567"
@@ -101,8 +102,24 @@ export default function CandidatePortalPage() {
         </Card>
 
         <p className="text-center mt-8 text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest">
-          Bạn chưa ứng tuyển? <a href="/jobs" className="text-[#1C1C1C]/60 hover:text-[#1C1C1C] underline underline-offset-4">Xem các vị trí đang tuyển</a>
+          Bạn chưa ứng tuyển? <Link href="/jobs" className="text-[#1C1C1C]/60 hover:text-[#1C1C1C] underline underline-offset-4">Xem các vị trí đang tuyển</Link>
         </p>
+
+        <a
+          href="/portal/test"
+          className="mt-4 flex items-center justify-between gap-3 bg-white border border-[#1C1C1C]/5 rounded-3xl p-5 shadow-sm hover:shadow-md hover:border-[#1C1C1C]/15 transition-all"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#1C1C1C] rounded-xl flex items-center justify-center">
+              <ClipboardList className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#1C1C1C]">Làm bài test năng lực</p>
+              <p className="text-[10px] font-bold text-[#1C1C1C]/40 uppercase tracking-widest">Quiz thử nghiệm kỹ năng trước khi ứng tuyển</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-[#1C1C1C]/40" />
+        </a>
       </div>
     </div>
   );

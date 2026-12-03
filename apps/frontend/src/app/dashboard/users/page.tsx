@@ -6,6 +6,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { 
   Table, 
   TableBody, 
@@ -19,12 +20,9 @@ import { Button } from '@/components/ui/button';
 import { UserRole } from '@repo/shared-types';
 import { useAuth } from '@/hooks/use-auth';
 import { useLanguage } from '@/providers/language-provider';
-import { 
-  Plus, 
-  MoreHorizontal, 
+import { MoreHorizontal, 
   UserPlus, 
   UserCog, 
-  Mail, 
   Loader2, 
   UserCheck,
   ShieldAlert,
@@ -44,21 +42,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  DialogTrigger } from "@/components/ui/dialog";
 import {
   Tabs,
   TabsContent,
   TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+  TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toast } from 'sonner';
 
 export default function UsersPage() {
-  const { user: currentUser, isAdmin, isHR } = useAuth();
+  const { isAdmin, isHR } = useAuth();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -73,8 +69,7 @@ export default function UsersPage() {
     queryFn: async () => {
       const res = await api.get('/auth/users');
       return res.data;
-    },
-  });
+    } });
 
   // Fetch external candidates (social logins)
   const { data: candidates, isLoading: isLoadingCandidates } = useQuery<any[]>({
@@ -82,8 +77,7 @@ export default function UsersPage() {
     queryFn: async () => {
       const res = await api.get('/auth/candidates');
       return res.data;
-    },
-  });
+    } });
 
   const addUserMutation = useMutation({
     mutationFn: async (data: { email: string, role: string }) => {
@@ -107,8 +101,7 @@ export default function UsersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       toast.success('Đã cập nhật quyền');
-    },
-  });
+    } });
 
   const hireEmployeeMutation = useMutation({
     mutationFn: async (email: string) => {
@@ -137,8 +130,7 @@ export default function UsersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       toast.success('Đã vô hiệu hóa');
-    },
-  });
+    } });
 
   const handleUpdateRole = (id: string, currentRole: string) => {
     if (!isAdmin) return;
@@ -312,7 +304,7 @@ export default function UsersPage() {
                            size="sm"
                            onClick={() => hireEmployeeMutation.mutate(c.email)}
                            disabled={hireEmployeeMutation.isPending}
-                           className="rounded-xl font-bold text-[10px] uppercase gap-2 hover:bg-indigo-500 hover:text-white hover:border-indigo-500 transition-all border-[#1C1C1C]/10 dark:border-white/10 dark:text-white"
+                           className="rounded-xl font-bold text-[10px] uppercase gap-2 hover:bg-brand hover:text-brand-foreground hover:border-brand transition-all border-[#1C1C1C]/10 dark:border-white/10 dark:text-white"
                          >
                             {hireEmployeeMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
                             {t('users.approve')}
@@ -364,8 +356,7 @@ function RoleBadge({ role }: { role: string }) {
     [UserRole.ADMIN]: "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-800",
     [UserRole.HR]: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800",
     [UserRole.INTERVIEWER]: "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800",
-    [UserRole.EMPLOYEE]: "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800",
-  };
+    [UserRole.EMPLOYEE]: "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800" };
 
   return (
     <Badge variant="outline" className={cn("rounded-lg font-bold text-[9px] uppercase px-2 py-0.5 border shadow-none", styles[role] || "bg-gray-100 text-gray-700")}>

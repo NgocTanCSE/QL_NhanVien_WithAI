@@ -9,41 +9,44 @@ export class NotificationsService {
     return this.prisma.notification.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      take: 50
+      take: 50,
     });
   }
 
   async getUnreadCount(userId: string) {
     return this.prisma.notification.count({
-      where: { userId, isRead: false }
+      where: { userId, isRead: false },
     });
   }
 
   async markAsRead(id: string, userId: string) {
     return this.prisma.notification.update({
       where: { id, userId },
-      data: { isRead: true }
+      data: { isRead: true },
     });
   }
 
   async markAllAsRead(userId: string) {
     return this.prisma.notification.updateMany({
       where: { userId, isRead: false },
-      data: { isRead: true }
+      data: { isRead: true },
     });
   }
 
   /**
    * Helper trợ giùm để tạo thông báo từ các service khác
    */
-  async create(userId: string, data: { title: string; message: string; link?: string }) {
+  async create(
+    userId: string,
+    data: { title: string; message: string; link?: string },
+  ) {
     return this.prisma.notification.create({
       data: {
         userId,
         title: data.title,
         message: data.message,
-        link: data.link
-      }
+        link: data.link,
+      },
     });
   }
 
@@ -53,17 +56,15 @@ export class NotificationsService {
   async notifyAdmins(data: { title: string; message: string; link?: string }) {
     const admins = await this.prisma.user.findMany({
       where: { role: { in: ['ADMIN', 'HR'] } },
-      select: { id: true }
+      select: { id: true },
     });
 
-    return Promise.all(
-      admins.map((admin: any) => this.create(admin.id, data))
-    );
+    return Promise.all(admins.map((admin: any) => this.create(admin.id, data)));
   }
 
   async remove(id: string, userId: string) {
     return this.prisma.notification.delete({
-      where: { id, userId }
+      where: { id, userId },
     });
   }
 
@@ -79,7 +80,10 @@ export class NotificationsService {
     return prefs;
   }
 
-  async updatePreferences(userId: string, data: { emailEnabled?: boolean; pushEnabled?: boolean }) {
+  async updatePreferences(
+    userId: string,
+    data: { emailEnabled?: boolean; pushEnabled?: boolean },
+  ) {
     return this.prisma.notificationPreference.upsert({
       where: { userId },
       update: data,

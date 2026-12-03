@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { Calendar, Clock, Video, UserCheck, Star, FileText, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Calendar, Video, Star, FileText, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -12,8 +12,7 @@ export default function InterviewerDashboardPage() {
     queryFn: async () => {
       const res = await api.get('/interviews');
       return res.data;
-    },
-  });
+    } });
 
   const scheduledInterviews = interviews?.filter((iv: any) => iv.status === 'SCHEDULED') || [];
   const completedInterviews = interviews?.filter((iv: any) => iv.status === 'COMPLETED') || [];
@@ -58,7 +57,7 @@ export default function InterviewerDashboardPage() {
                  return (
                    <div key={interview.id} className="group relative bg-white border border-gray-200 hover:border-blue-300 rounded-3xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden">
                      {isToday && (
-                       <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-blue-400 to-indigo-500" />
+                       <div className="absolute top-0 left-0 w-2 h-full bg-brand" />
                      )}
 
                      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -118,24 +117,24 @@ export default function InterviewerDashboardPage() {
         </div>
 
         <div className="space-y-8">
-           <div className="bg-gradient-to-br from-slate-900 to-indigo-900 rounded-3xl p-8 text-white relative shadow-xl overflow-hidden">
-             <div className="absolute top-0 right-0 p-8 opacity-10">
-               <Star className="w-32 h-32" />
+           <div className="snow-card relative">
+             <div className="absolute top-0 right-0 p-8 opacity-8">
+               <Star className="w-20 h-20 text-foreground" />
              </div>
 
              <div className="relative z-10">
-               <h4 className="text-sm font-bold uppercase tracking-widest text-indigo-200 mb-6">Thống kê Của Bạn</h4>
+               <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6">Thống kê Của Bạn</h4>
 
                <div className="flex items-end gap-3 mb-2">
-                 <span className="text-5xl font-black tracking-tighter text-white">{completedCount}</span>
-                 <span className="text-indigo-200 mb-1">phiên</span>
+                 <span className="text-5xl font-black tracking-tighter text-foreground">{completedCount}</span>
+                 <span className="text-muted-foreground mb-1">phiên</span>
                </div>
-               <p className="text-sm text-indigo-300 font-medium">Tổng phỏng vấn đã hoàn thành</p>
+               <p className="text-sm text-muted-foreground/70 font-medium">Tổng phỏng vấn đã hoàn thành</p>
 
                <div className="mt-8 space-y-4">
                  <div className="flex items-center justify-between text-sm">
-                   <span className="text-indigo-200">Sắp tới</span>
-                   <span className="font-bold text-white">{upcomingCount} buổi</span>
+                   <span className="text-muted-foreground">Sắp tới</span>
+                   <span className="font-bold text-foreground">{upcomingCount} buổi</span>
                  </div>
                </div>
              </div>

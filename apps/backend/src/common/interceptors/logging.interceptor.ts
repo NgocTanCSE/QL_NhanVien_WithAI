@@ -30,7 +30,9 @@ export class LoggingInterceptor implements NestInterceptor {
 
     this.logger.log(
       `[${requestId}] ${method} ${url} - Query: ${JSON.stringify(query)} Params: ${JSON.stringify(params)}` +
-      (Object.keys(sanitizedBody).length > 0 ? ` Body: ${JSON.stringify(sanitizedBody)}` : ''),
+        (Object.keys(sanitizedBody).length > 0
+          ? ` Body: ${JSON.stringify(sanitizedBody)}`
+          : ''),
     );
 
     return next.handle().pipe(
@@ -55,7 +57,13 @@ export class LoggingInterceptor implements NestInterceptor {
 
   private sanitizeBody(body: any): any {
     if (!body || typeof body !== 'object') return {};
-    const sensitiveFields = ['password', 'token', 'secret', 'cvBinary', 'offerFileBinary'];
+    const sensitiveFields = [
+      'password',
+      'token',
+      'secret',
+      'cvBinary',
+      'offerFileBinary',
+    ];
     const sanitized = { ...body };
     for (const field of sensitiveFields) {
       if (sanitized[field]) {

@@ -3,6 +3,7 @@
 import { useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { Logo } from '@/components/logo';
 
 function AuthCallbackHandler() {
   const router = useRouter();
@@ -43,7 +44,7 @@ function AuthCallbackHandler() {
         } else {
           router.push('/dashboard'); // ATS Backend Dashboard
         }
-      } catch (err) {
+      } catch {
         toast.error('Token không hợp lệ, vui lòng đăng nhập lại.');
         router.push('/login');
       }
@@ -54,10 +55,10 @@ function AuthCallbackHandler() {
   }, [searchParams, router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F7F9FB]">
-      <div className="flex flex-col items-center">
-        <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="mt-4 font-bold text-[#1C1C1C]/60 text-sm uppercase tracking-widest">Đang xác thực thông tin...</p>
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-4">
+        <Logo iconOnly />
+        <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Đang xác thực thông tin…</p>
       </div>
     </div>
   );

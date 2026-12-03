@@ -1,12 +1,9 @@
 'use client';
 
-import { useParams, useRouter, usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2, FileText, X, User, UserCheck } from 'lucide-react';
+import { MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, UploadCloud, Loader2, FileText, X, User, UserCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,11 +30,10 @@ interface JobDto {
 }
 
 export default function JobDetailClient({ initialData, id }: { initialData?: JobDto, id: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const [isApplying, setIsApplying] = useState(false);
   const [formData, setFormData] = useState({ fullName: '', email: '', phone: '' });
   const [cvFile, setCvFile] = useState<File | null>(null);
+  const [source, setSource] = useState('DIRECT');
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   
@@ -116,8 +112,7 @@ export default function JobDetailClient({ initialData, id }: { initialData?: Job
       return res.data;
     },
     initialData,
-    enabled: !!id,
-  });
+    enabled: !!id });
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +145,7 @@ export default function JobDetailClient({ initialData, id }: { initialData?: Job
       submitData.append('fullName', formData.fullName);
       submitData.append('email', formData.email);
       submitData.append('phone', formData.phone);
+      submitData.append('source', source);
       submitData.append('cv', cvFile);
 
       const res = await api.post('/applications/public/apply', submitData, {
@@ -206,7 +202,9 @@ export default function JobDetailClient({ initialData, id }: { initialData?: Job
             </div>
             <div className="flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-primary/70" />
-              {job.salaryMin && job.salaryMax ? `$${job.salaryMin.toLocaleString()} - $${job.salaryMax.toLocaleString()}` : 'Thỏa thuận'}
+              {job.salaryMin && job.salaryMax
+                ? `${new Intl.NumberFormat('vi-VN').format(job.salaryMin)}₫ - ${new Intl.NumberFormat('vi-VN').format(job.salaryMax)}₫`
+                : 'Thỏa thuận'}
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary/70" />
@@ -308,7 +306,10 @@ export default function JobDetailClient({ initialData, id }: { initialData?: Job
                         "glass border-2 border-dashed border-primary/20 rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:border-primary/40 transition-all cursor-pointer min-h-[140px]",
                         cvFile ? "bg-primary/5 border-primary/40" : ""
                       )}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => !cvFile && document.getElementById('cv-upload')?.click()}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !cvFile) { e.preventDefault(); document.getElementById('cv-upload')?.click(); } }}
                     >
                       {cvFile ? (
                         <div className="flex items-center gap-3 p-4 bg-white/50 dark:bg-white/5 rounded-2xl border border-primary/10 w-full animate-in zoom-in-95 duration-300">
@@ -355,6 +356,20 @@ export default function JobDetailClient({ initialData, id }: { initialData?: Job
                       }}
                     />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="source" className="text-muted-foreground">Bạn biết tin tuyển dụng này qua đâu?</Label>
+                  <select
+                    id="source"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    className="glass border-primary/20 h-12 w-full rounded-xl px-4 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  >
+                    <option value="DIRECT">Truy cập trực tiếp</option>
+                    <option value="FACEBOOK">Facebook</option>
+                    <option value="LINKEDIN">LinkedIn</option>
+                    <option value="OTHER">Khác</option>
+                  </select>
                 </div>
                 <Button 
                   type="submit" 

@@ -1,4 +1,15 @@
-import { IsString, IsEnum, IsNumber, IsOptional, IsDateString, Min, IsInt, ValidatorConstraint, ValidatorConstraintInterface, Validate } from 'class-validator';
+import {
+  IsString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsDateString,
+  Min,
+  IsInt,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  Validate,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { JobStatus } from '@prisma/client';
 
@@ -47,7 +58,9 @@ export class UpdateJobDto {
   @IsDateString()
   deadline?: string;
 
-  @ApiPropertyOptional({ description: 'Mô tả công việc (hỗ trợ HTML, tối đa 50000 ký tự)' })
+  @ApiPropertyOptional({
+    description: 'Mô tả công việc (hỗ trợ HTML, tối đa 50000 ký tự)',
+  })
   @IsOptional()
   @IsString()
   @Validate(NoScriptTagsConstraint)

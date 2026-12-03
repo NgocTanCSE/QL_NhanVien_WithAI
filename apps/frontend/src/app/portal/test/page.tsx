@@ -2,13 +2,12 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import {
-  Clock,
   ChevronRight,
   ChevronLeft,
   CheckCircle2,
@@ -22,7 +21,7 @@ import { toast } from 'sonner';
 import api from '@/lib/api';
 
 interface Question {
-  id: number;
+  id: string;
   text: string;
   options: string[];
 }
@@ -36,26 +35,42 @@ interface QuizData {
   questions: Question[];
 }
 
-export default function AssessmentTestPage() {
+function AssessmentTestInner() {
   const searchParams = useSearchParams();
-  const category = searchParams.get('category') || 'frontend';
-  const testId = searchParams.get('testId') || '';
+  const categoryParam = searchParams.get('category');
+  const testId = searchParams.get('test') || searchParams.get('testId') || '';
 
   const [quiz, setQuiz] = useState<QuizData | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [answers, setAnswers] = useState<Record<string, number>>({});
   const [timeLeft, setTimeLeft] = useState(2700);
   const [isFinished, setIsFinished] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const [result, setResult] = useState<{ score: number; correct: number; total: number } | null>(null);
+  const [localResult, setLocalResult] = useState<{ answered: number; total: number } | null>(null);
   const router = useRouter();
 
   useEffect(() => {
     const fetchQuiz = async () => {
       try {
+        let category = categoryParam;
+
+        // Có ?test=<uuid> → lấy test thật, đọc category từ testUrl nếu thiếu param
+        if (!category && testId) {
+          const testRes = await api.get(`/tests/${testId}`);
+          try {
+            category = new URL(testRes.data.testUrl, window.location.origin).searchParams.get('category');
+          } catch {
+            category = null;
+          }
+        }
+        if (!category) category = 'frontend';
+
         const res = await api.get(`/tests/quiz/${category}`);
         setQuiz(res.data);
-        setTimeLeft(res.data.duration * 60);
+        setTimeLeft((res.data.duration || 30) * 60);
       } catch {
         toast.error('Không thể tải câu hỏi quiz');
       } finally {
@@ -63,7 +78,7 @@ export default function AssessmentTestPage() {
       }
     };
     fetchQuiz();
-  }, [category]);
+  }, [categoryParam, testId]);
 
   useEffect(() => {
     if (timeLeft <= 0 && !isFinished) {
@@ -87,29 +102,53 @@ export default function AssessmentTestPage() {
     setAnswers(prev => ({ ...prev, [quiz.questions[currentQuestion].id]: optionIndex }));
   };
 
+  const buildPayload = () =>
+    Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer }));
+
   const handleFinish = async () => {
     if (isFinished) return;
     setIsFinished(true);
-    setSubmitting(true);
 
-    if (quiz && testId) {
-      try {
-        let correctCount = 0;
-        quiz.questions.forEach(q => {
-          if (answers[q.id] === q.correctAnswer) correctCount++;
-        });
-        const score = Math.round((correctCount / quiz.questions.length) * 100);
-        await api.put(`/tests/${testId}/submit`, { score });
-      } catch {
-        // Submit silently
-      }
+    // Không có testId → chỉ hiện kết quả local, KHÔNG gọi submit
+    if (!testId) {
+      setLocalResult({ answered: Object.keys(answers).length, total: quiz?.questions.length || 0 });
+      toast.success('Bài thi đã hoàn tất!');
+      setTimeout(() => router.push('/portal/status'), 3000);
+      return;
     }
 
-    setSubmitting(false);
-    toast.success('Bài thi đã được nộp thành công!');
-    setTimeout(() => {
-      router.push('/portal/status');
-    }, 3000);
+    setSubmitting(true);
+    setSubmitFailed(false);
+    // Server chấm điểm — CHỈ toast.success khi response 2xx
+    try {
+      const res = await api.put(`/tests/${testId}/submit`, { answers: buildPayload() });
+      setResult(res.data);
+      toast.success('Bài thi đã được nộp thành công!');
+      setTimeout(() => router.push('/portal/status'), 3000);
+    } catch {
+      setSubmitFailed(true);
+      toast.error('Nộp bài thất bại. Vui lòng thử lại.');
+      // KHÔNG tự chuyển trang khi lỗi
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const retrySubmit = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitFailed(false);
+    try {
+      const res = await api.put(`/tests/${testId}/submit`, { answers: buildPayload() });
+      setResult(res.data);
+      toast.success('Bài thi đã được nộp thành công!');
+      setTimeout(() => router.push('/portal/status'), 3000);
+    } catch {
+      setSubmitFailed(true);
+      toast.error('Nộp bài thất bại. Vui lòng thử lại.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -139,6 +178,28 @@ export default function AssessmentTestPage() {
   }
 
   if (isFinished) {
+    if (submitFailed) {
+      return (
+        <div className="min-h-screen bg-[#F7F9FB] flex items-center justify-center p-6">
+          <div className="text-center">
+            <div className="w-20 h-20 bg-red-500/10 rounded-[28px] flex items-center justify-center mx-auto mb-6">
+              <AlertCircle className="w-10 h-10 text-red-500" />
+            </div>
+            <h1 className="text-3xl font-bold text-[#1C1C1C] tracking-tight">Nộp bài thất bại</h1>
+            <p className="text-[#1C1C1C]/40 mt-3 font-medium">Bài làm của bạn chưa được gửi đi. Vui lòng thử lại.</p>
+            <Button
+              onClick={retrySubmit}
+              disabled={submitting}
+              className="mt-6 bg-[#1C1C1C] text-white hover:bg-[#1C1C1C]/90 rounded-xl h-12 px-10 font-bold text-xs uppercase tracking-widest shadow-lg shadow-[#1C1C1C]/10"
+            >
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Thử nộp lại
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-[#F7F9FB] flex items-center justify-center p-6">
         <div className="text-center animate-in zoom-in duration-500">
@@ -146,7 +207,19 @@ export default function AssessmentTestPage() {
               <CheckCircle2 className="w-10 h-10 text-[#1C1C1C]" />
            </div>
            <h1 className="text-3xl font-bold text-[#1C1C1C] tracking-tight">Bài thi hoàn tất!</h1>
-           <p className="text-[#1C1C1C]/40 mt-3 font-medium">Kết quả của bạn đang được hệ thống chấm điểm và gửi tới HR.</p>
+           {result && (
+             <p className="text-[#1C1C1C] mt-3 font-bold text-lg">
+               Điểm của bạn: {result.score} / 100 ({result.correct}/{result.total} câu đúng)
+             </p>
+           )}
+           {localResult && (
+             <p className="text-[#1C1C1C] mt-3 font-medium">
+               Bạn đã trả lời {localResult.answered}/{localResult.total} câu hỏi.
+             </p>
+           )}
+           {!result && !localResult && (
+             <p className="text-[#1C1C1C]/40 mt-3 font-medium">Kết quả của bạn đang được hệ thống chấm điểm và gửi tới HR.</p>
+           )}
            <p className="text-[10px] font-bold text-[#1C1C1C]/20 uppercase tracking-widest mt-8 italic">Đang chuyển hướng về trang trạng thái...</p>
         </div>
       </div>
@@ -261,5 +334,17 @@ export default function AssessmentTestPage() {
          </div>
       </div>
     </div>
+  );
+}
+/**
+ * useSearchParams() bắt buộc có <Suspense> khi prerender tĩnh (Next.js):
+ * không có thì build fail "missing-suspense-with-csr-bailout" ở route /portal/test.
+ * Suspense fallback = null (client tự hiện skeleton theo loading state).
+ */
+export default function AssessmentTestPage() {
+  return (
+    <Suspense fallback={null}>
+      <AssessmentTestInner />
+    </Suspense>
   );
 }

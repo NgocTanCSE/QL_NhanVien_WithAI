@@ -2,29 +2,24 @@
 
 import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import api, { getBaseURL } from '@/lib/api';
+import api from '@/lib/api';
+import { config } from '@/lib/config';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { 
   Mail, 
   Calendar, 
-  Star, 
   FileText, 
   Sparkles, 
-  Clock, 
   MapPin, 
   CheckCircle2,
   XCircle,
   Loader2,
-  AlertCircle,
-  Inbox,
   Activity,
   CircleDollarSign,
   HelpCircle,
   Zap,
   Save,
-  ExternalLink,
-  ArrowRight,
   Video
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -32,14 +27,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { DialogHeader, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 
 interface CandidateDetailContentProps {
   id: string; // Application ID
   candidateId: string; // Candidate ID
   name: string;
   email: string;
-  score: number;
+  score?: number | null; // null = AI chưa phân tích
   cvUrl?: string;
   initialNotes?: string;
   initialStatus?: string;
@@ -135,12 +129,6 @@ export function CandidateDetailContent({
     </div>
   );
 
-  const EmptyState = ({ message }: { message: string }) => (
-    <div className="flex flex-col items-center justify-center p-6 text-center opacity-20 py-10">
-      <Inbox className="w-8 h-8 mb-2" />
-      <p className="text-[10px] font-bold uppercase tracking-widest">{message}</p>
-    </div>
-  );
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden text-left bg-white dark:bg-[#121212]">
@@ -155,7 +143,7 @@ export function CandidateDetailContent({
               <h2 className="text-xl font-black font-outfit text-[#1C1C1C] dark:text-white leading-tight tracking-tight">{name}</h2>
               <div className="flex items-center gap-3 mt-1">
                 <p className="text-[9px] font-black text-[#1C1C1C]/40 dark:text-white/40 uppercase tracking-[0.2em] italic">{email}</p>
-                <Badge className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-none rounded-lg text-[8px] font-black uppercase px-2 py-0.5 tracking-widest leading-none">Match: {score}%</Badge>
+                <Badge className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-none rounded-lg text-[8px] font-black uppercase px-2 py-0.5 tracking-widest leading-none">{score === null || score === undefined ? 'Chưa phân tích' : `Match: ${score}%`}</Badge>
               </div>
             </div>
           </div>
@@ -166,7 +154,7 @@ export function CandidateDetailContent({
                 variant="outline"
                 className="h-10 px-6 rounded-xl border-[#1C1C1C]/10 bg-white text-[9px] font-black uppercase tracking-widest gap-2 hover:bg-gray-50 transition-all"
               >
-                <a href={`${getBaseURL()}/candidates/${candidateId}/download-cv`} target="_blank" rel="noreferrer">
+                <a href={`${config.apiUrl}/candidates/${candidateId}/download-cv`} target="_blank" rel="noreferrer">
                   <FileText className="w-3.5 h-3.5" /> Tải CV
                 </a>
               </Button>
@@ -209,7 +197,7 @@ export function CandidateDetailContent({
                 <p className="text-[10px] font-black uppercase tracking-widest opacity-30 mb-6">Chưa có kết quả phân tích AI</p>
                 <Button 
                   onClick={() => aiSummaryMutation.mutate()}
-                  className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl px-6 h-10 text-[9px] font-black uppercase tracking-widest gap-2"
+                  className="bg-brand hover:bg-brand/90 text-brand-foreground rounded-xl px-6 h-10 text-[9px] font-black uppercase tracking-widest shadow-md gap-2"
                 >
                   <Zap className="w-3 h-3 fill-current" /> Phân tích ngay
                 </Button>
@@ -217,10 +205,10 @@ export function CandidateDetailContent({
             ) : (
               <>
                 {/* AI Highlight Banner */}
-                <div className="p-8 bg-gradient-to-br from-indigo-500/10 to-blue-500/10 dark:from-indigo-500/20 dark:to-blue-500/20 rounded-[32px] border border-indigo-500/10 relative overflow-hidden group">
+                <div className="p-8 bg-secondary dark:bg-background rounded-[32px] border border-border relative overflow-hidden group">
                   <div className="flex flex-col gap-6 relative z-10">
                     <div className="flex items-center justify-between">
-                      <div className="w-14 h-14 rounded-[20px] bg-indigo-500 flex items-center justify-center shrink-0 shadow-xl shadow-indigo-500/30">
+                      <div className="w-14 h-14 rounded-[20px] bg-brand text-brand-foreground flex items-center justify-center shrink-0 shadow-md">
                         <Sparkles className="w-7 h-7 text-white" />
                       </div>
                       <Button 
@@ -239,7 +227,7 @@ export function CandidateDetailContent({
                       </Button>
                     </div>
                     <div>
-                      <h3 className="font-black text-2xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">Match: {score}%</h3>
+                      <h3 className="font-black text-2xl text-indigo-900 dark:text-indigo-100 leading-tight font-outfit tracking-tight">{score === null || score === undefined ? 'Chưa phân tích' : `Match: ${score}%`}</h3>
                       <p className="text-sm text-indigo-800/70 dark:text-indigo-100/60 mt-3 leading-relaxed font-bold italic">
                         {localAiData.summary || "Ứng viên có năng lực tương thích cao với yêu cầu kỹ thuật của vị trí."}
                       </p>
@@ -315,7 +303,7 @@ export function CandidateDetailContent({
           <TabsContent value="summary" className="space-y-6 m-0 outline-none animate-in fade-in duration-500">
             {!localAiData ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="w-20 h-20 rounded-[28px] bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center mb-8 animate-pulse">
+                <div className="w-20 h-20 rounded-[28px] bg-muted flex items-center justify-center mb-8 animate-pulse">
                   <Sparkles className="w-8 h-8 text-white" />
                 </div>
                 <Button 
@@ -375,7 +363,7 @@ export function CandidateDetailContent({
 
               <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 ml-4 font-outfit">1. Chọn thời gian</label>
+                  <label htmlFor="interview-datetime" className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 ml-4 font-outfit">1. Chọn thời gian</label>
                   <Input 
                     type="datetime-local" 
                     className="h-14 rounded-2xl border-[#1C1C1C]/10 dark:border-white/10 bg-[#F7F9FB] dark:bg-black/20 font-black text-center focus:ring-2 focus:ring-indigo-500"
@@ -385,14 +373,14 @@ export function CandidateDetailContent({
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 ml-4 font-outfit">2. Hình thức</label>
+                  <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 ml-4 font-outfit">2. Hình thức</span>
                   <div className="flex gap-4">
                     <Button 
                       onClick={() => setInterviewFormat('ONLINE')}
                       variant={interviewFormat === 'ONLINE' ? 'default' : 'outline'}
                       className={cn(
                         "flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
-                        interviewFormat === 'ONLINE' ? "bg-indigo-500 shadow-lg shadow-indigo-500/30" : "border-[#1C1C1C]/10"
+                        interviewFormat === 'ONLINE' ? "bg-brand text-brand-foreground shadow-md" : "border-[#1C1C1C]/10"
                       )}
                     >
                       <Video className="w-4 h-4 mr-3" /> Online (Meet)
@@ -402,7 +390,7 @@ export function CandidateDetailContent({
                       variant={interviewFormat === 'OFFLINE' ? 'default' : 'outline'}
                       className={cn(
                         "flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
-                        interviewFormat === 'OFFLINE' ? "bg-indigo-500 shadow-lg shadow-indigo-500/30" : "border-[#1C1C1C]/10"
+                        interviewFormat === 'OFFLINE' ? "bg-brand text-brand-foreground shadow-md" : "border-[#1C1C1C]/10"
                       )}
                     >
                       <MapPin className="w-4 h-4 mr-3" /> Offline (VP)
@@ -426,7 +414,7 @@ export function CandidateDetailContent({
           <TabsContent value="notes" className="m-0 outline-none animate-in fade-in duration-500">
             <div className="p-8 bg-white dark:bg-white/5 rounded-[32px] border border-[#1C1C1C]/5 space-y-6">
               <div className="space-y-2">
-                <label className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 ml-2">Điểm đánh giá thủ công</label>
+                <label htmlFor="eval-score" className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 ml-2">Điểm đánh giá thủ công</label>
                 <Input 
                   type="number" 
                   className="h-12 rounded-xl border-[#1C1C1C]/10 dark:border-white/10 bg-[#F7F9FB] dark:bg-black/20 font-black text-center"
@@ -436,8 +424,8 @@ export function CandidateDetailContent({
               </div>
 
               <div className="space-y-2">
-                <label className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 ml-2">Nhận xét nội bộ</label>
-                <Textarea 
+                <label htmlFor="internal-notes" className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 ml-2">Nhận xét nội bộ</label>
+                <Textarea id="internal-notes" 
                   placeholder="Ghi lại những điểm quan trọng về ứng viên..."
                   className="min-h-[150px] rounded-2xl p-6 border-[#1C1C1C]/5 bg-[#F7F9FB] dark:bg-black/20 text-sm font-bold leading-relaxed resize-none"
                   value={notes}

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, Video, MapPin, Search, Plus, Filter, ChevronLeft, ChevronRight, Briefcase, Loader2 } from 'lucide-react';
+import { Calendar, Clock, Video, Briefcase, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -16,13 +16,8 @@ export default function InterviewsPage() {
     queryFn: async () => {
       const res = await api.get('/interviews');
       return res.data;
-    },
-  });
+    } });
 
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' });
-  };
 
   const formatTime = (dateStr: string) => {
     const d = new Date(dateStr);

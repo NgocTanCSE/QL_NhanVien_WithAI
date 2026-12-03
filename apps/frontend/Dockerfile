@@ -10,6 +10,14 @@ COPY packages/shared-types/package*.json ./packages/shared-types/
 
 RUN npm ci --prefer-offline --no-audit --no-fund --loglevel=error
 
+# The committed lockfile records only the *musl* platform binary for
+# lightningcss / @tailwindcss/oxide. On a glibc image (node:*-slim / the HF
+# Spacefile / GitHub CI on Ubuntu) `npm ci` therefore provides no usable
+# native CSS engine and `next build` fails at the Tailwind CSS stage. Install
+# the gnu platform binaries directly so the glibc builder has a native CSS
+# engine it can actually load. `--no-save` keeps package.json/lockfile untouched.
+RUN npm install lightningcss-linux-x64-gnu@1.32.0 @tailwindcss/oxide-linux-x64-gnu@4.2.2 --no-save --no-audit --no-fund
+
 COPY . .
 RUN npx turbo run build --filter=@repo/frontend...
 

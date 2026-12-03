@@ -27,8 +27,7 @@ export default function EmployeeProfilePage() {
     queryFn: async () => {
       const res = await api.get('/employees/profile');
       return res.data;
-    },
-  });
+    } });
 
   useEffect(() => {
     if (profile) {
@@ -73,7 +72,7 @@ export default function EmployeeProfilePage() {
         {/* Left Column - Readonly Info */}
         <div className="col-span-1 space-y-6">
           <div className="bg-white rounded-[24px] border border-[#1C1C1C]/5 overflow-hidden shadow-sm p-6 flex flex-col items-center">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-3xl font-black shadow-lg shadow-indigo-500/30 mb-4">
+            <div className="w-24 h-24 rounded-full bg-brand text-brand-foreground flex items-center justify-center text-3xl font-black shadow-md mb-4">
               {profile?.fullName?.charAt(0) || 'U'}
             </div>
             <h3 className="font-bold text-lg text-center text-[#1C1C1C]">{profile?.fullName || profile?.email}</h3>

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  InternalServerErrorException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,18 +20,35 @@ export class JobsService {
     private readonly config: ConfigService,
     private readonly audit: AuditService,
   ) {
-    this.frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:3000')?.trim() || 'http://localhost:3000';
+    this.frontendUrl =
+      this.config
+        .get<string>('FRONTEND_URL', 'http://localhost:3000')
+        ?.trim() || 'http://localhost:3000';
   }
 
   private validateSalaries(salaryMin?: number, salaryMax?: number) {
-    if (salaryMin !== undefined && salaryMin !== null && salaryMin > MAX_SALARY_VALUE) {
-      throw new BadRequestException(`Lương tối thiểu không được vượt quá ${MAX_SALARY_VALUE.toLocaleString('vi-VN')} VNĐ`);
+    if (
+      salaryMin !== undefined &&
+      salaryMin !== null &&
+      salaryMin > MAX_SALARY_VALUE
+    ) {
+      throw new BadRequestException(
+        `Lương tối thiểu không được vượt quá ${MAX_SALARY_VALUE.toLocaleString('vi-VN')} VNĐ`,
+      );
     }
-    if (salaryMax !== undefined && salaryMax !== null && salaryMax > MAX_SALARY_VALUE) {
-      throw new BadRequestException(`Lương tối đa không được vượt quá ${MAX_SALARY_VALUE.toLocaleString('vi-VN')} VNĐ`);
+    if (
+      salaryMax !== undefined &&
+      salaryMax !== null &&
+      salaryMax > MAX_SALARY_VALUE
+    ) {
+      throw new BadRequestException(
+        `Lương tối đa không được vượt quá ${MAX_SALARY_VALUE.toLocaleString('vi-VN')} VNĐ`,
+      );
     }
     if (salaryMin && salaryMax && salaryMin > salaryMax) {
-      throw new BadRequestException('Lương tối thiểu không được lớn hơn lương tối đa');
+      throw new BadRequestException(
+        'Lương tối thiểu không được lớn hơn lương tối đa',
+      );
     }
   }
 
@@ -41,7 +63,7 @@ export class JobsService {
     try {
       const page = pagination?.page ?? 1;
       const limit = pagination?.limit ?? 20;
-      const whereClause = status ? { status } : undefined;
+      const whereClause = status ? { status: status as any } : undefined;
       const jobs = await this.prisma.jobPosting.findMany({
         where: whereClause,
         orderBy: { createdAt: 'desc' },
@@ -63,7 +85,9 @@ export class JobsService {
       }));
     } catch (error) {
       console.error('Error fetching jobs:', error);
-      throw new InternalServerErrorException('Không thể tải danh sách tin tuyển dụng');
+      throw new InternalServerErrorException(
+        'Không thể tải danh sách tin tuyển dụng',
+      );
     }
   }
 
@@ -82,13 +106,15 @@ export class JobsService {
           headcount: true,
           createdAt: true,
           _count: {
-            select: { applications: true }
-          }
+            select: { applications: true },
+          },
         },
       });
     } catch (error) {
       console.error('Error fetching public jobs:', error);
-      throw new InternalServerErrorException('Không thể tải danh sách vị trí tuyển dụng');
+      throw new InternalServerErrorException(
+        'Không thể tải danh sách vị trí tuyển dụng',
+      );
     }
   }
 
@@ -107,15 +133,20 @@ export class JobsService {
           headcount: true,
           createdAt: true,
           _count: {
-            select: { applications: true }
-          }
+            select: { applications: true },
+          },
         },
       });
-      if (!job) throw new NotFoundException('Tin tuyển dụng không tồn tại hoặc đã đóng');
+      if (!job)
+        throw new NotFoundException(
+          'Tin tuyển dụng không tồn tại hoặc đã đóng',
+        );
       return job;
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('Không thể tải chi tiết tin tuyển dụng');
+      throw new InternalServerErrorException(
+        'Không thể tải chi tiết tin tuyển dụng',
+      );
     }
   }
 
@@ -131,7 +162,7 @@ export class JobsService {
   async create(data: any) {
     const salaryMin = data.salaryMin ? Number(data.salaryMin) : null;
     const salaryMax = data.salaryMax ? Number(data.salaryMax) : null;
-    
+
     this.validateSalaries(salaryMin, salaryMax);
 
     try {
@@ -160,22 +191,34 @@ export class JobsService {
         action: 'JOB_CREATED',
         entity: 'JobPosting',
         entityId: job.id,
-        details: { title: job.title, department: job.department }
+        details: { title: job.title, department: job.department },
       });
 
       return updatedJob;
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
       console.error('Error creating job:', error);
-      throw new InternalServerErrorException(`Không thể tạo tin tuyển dụng: ${(error as any)?.message}`);
+      throw new InternalServerErrorException(
+        `Không thể tạo tin tuyển dụng: ${error?.message}`,
+      );
     }
   }
 
   async update(id: string, data: any) {
     await this.findOne(id);
-    
-    const salaryMin = data.salaryMin !== undefined ? (data.salaryMin ? Number(data.salaryMin) : null) : undefined;
-    const salaryMax = data.salaryMax !== undefined ? (data.salaryMax ? Number(data.salaryMax) : null) : undefined;
+
+    const salaryMin =
+      data.salaryMin !== undefined
+        ? data.salaryMin
+          ? Number(data.salaryMin)
+          : null
+        : undefined;
+    const salaryMax =
+      data.salaryMax !== undefined
+        ? data.salaryMax
+          ? Number(data.salaryMax)
+          : null
+        : undefined;
 
     if (salaryMin !== undefined || salaryMax !== undefined) {
       this.validateSalaries(salaryMin as any, salaryMax as any);
@@ -188,25 +231,37 @@ export class JobsService {
           ...data,
           salaryMin,
           salaryMax,
-          headcount: data.headcount !== undefined ? (data.headcount ? Number(data.headcount) : 1) : undefined,
-          deadline: data.deadline !== undefined ? (data.deadline ? new Date(data.deadline) : null) : undefined,
+          headcount:
+            data.headcount !== undefined
+              ? data.headcount
+                ? Number(data.headcount)
+                : 1
+              : undefined,
+          deadline:
+            data.deadline !== undefined
+              ? data.deadline
+                ? new Date(data.deadline)
+                : null
+              : undefined,
         },
       });
 
       // Log Action
-await this.audit.log({
-          userId: null,
-          action: 'JOB_UPDATED',
-          entity: 'JobPosting',
-          entityId: id,
-          details: data
-        });
+      await this.audit.log({
+        userId: null,
+        action: 'JOB_UPDATED',
+        entity: 'JobPosting',
+        entityId: id,
+        details: data,
+      });
 
       return updatedJob;
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
       console.error('Error updating job:', error);
-      throw new InternalServerErrorException(`Không thể cập nhật tin tuyển dụng: ${(error as any)?.message}`);
+      throw new InternalServerErrorException(
+        `Không thể cập nhật tin tuyển dụng: ${error?.message}`,
+      );
     }
   }
 
@@ -218,9 +273,9 @@ await this.audit.log({
       where: { id },
       include: {
         applications: {
-          where: { offer: { status: 'ACCEPTED' } }
-        }
-      }
+          where: { offer: { status: 'ACCEPTED' } },
+        },
+      },
     });
 
     if (!job) return;
@@ -231,7 +286,7 @@ await this.audit.log({
     if (hiredCount >= job.headcount || isExpired) {
       await this.prisma.jobPosting.update({
         where: { id },
-        data: { status: 'CLOSED' }
+        data: { status: 'CLOSED' },
       });
     }
   }

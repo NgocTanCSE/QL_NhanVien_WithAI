@@ -4,10 +4,10 @@ import { JobsController } from './jobs.controller';
 import { JobsService } from './jobs.service';
 import { AuditModule } from '../audit/audit.module';
 
-@Module({ 
+@Module({
   imports: [ConfigModule, AuditModule],
-  controllers: [JobsController], 
+  controllers: [JobsController],
   providers: [JobsService],
-  exports: [JobsService]
+  exports: [JobsService],
 })
 export class JobsModule {}

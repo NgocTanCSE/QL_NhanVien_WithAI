@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Edit2, Eye, Trash2, Filter, Loader2, Save, Star, Copy, ExternalLink, Calendar as CalendarIcon } from 'lucide-react';
+import { Plus, Search, Edit2, Eye, Trash2, Loader2, Save, Star, Copy} from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -15,8 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
@@ -49,8 +48,7 @@ export default function JobsManagementPage() {
     queryFn: async () => {
       const res = await api.get('/jobs');
       return res.data;
-    },
-  });
+    } });
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.post('/jobs', data),
@@ -136,8 +134,7 @@ export default function JobsManagementPage() {
       ...formData,
       salaryMin: sMin,
       salaryMax: sMax,
-      headcount: parseInt(formData.headcount) || 1,
-    };
+      headcount: parseInt(formData.headcount) || 1 };
 
     if (editingJob) {
       updateMutation.mutate({ id: editingJob.id, data: payload });
@@ -377,7 +374,7 @@ export default function JobsManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="salaryMin" className="text-xs font-bold uppercase opacity-40">Lương Min ($)</Label>
+                  <Label htmlFor="salaryMin" className="text-xs font-bold uppercase opacity-40">Lương Min (VND)</Label>
                   <Input 
                     id="salaryMin" 
                     type="number" 
@@ -388,7 +385,7 @@ export default function JobsManagementPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="salaryMax" className="text-xs font-bold uppercase opacity-40">Lương Max ($)</Label>
+                  <Label htmlFor="salaryMax" className="text-xs font-bold uppercase opacity-40">Lương Max (VND)</Label>
                   <Input 
                     id="salaryMax" 
                     type="number" 

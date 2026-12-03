@@ -13,8 +13,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogTitle } from "@/components/ui/dialog";
 
 export default function AuditLogsPage() {
   const [search, setSearch] = useState('');
@@ -25,8 +24,7 @@ export default function AuditLogsPage() {
     queryFn: async () => {
       const res = await api.get('/audit/logs');
       return res.data;
-    },
-  });
+    } });
 
   const filteredLogs = logs?.filter(log => 
     log.action.toLowerCase().includes(search.toLowerCase()) ||

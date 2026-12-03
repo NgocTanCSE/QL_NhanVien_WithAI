@@ -3,7 +3,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
-import api, { getBaseURL } from '@/lib/api';
+import { config } from '@/lib/config';
 import { 
   Mail, 
   Calendar, 
@@ -27,10 +27,10 @@ import {
 
 interface CandidateCardProps {
   id: string; // Application ID
-  candidateId: string; // Candidate ID
+  candidateId?: string; // Candidate ID (optional: falls back to `id`)
   name: string;
   email: string;
-  score: number;
+  score?: number | null; // null = AI chưa phân tích
   date: string;
   isDragging?: boolean;
   cvUrl?: string;
@@ -59,14 +59,12 @@ export function CandidateCard({
     listeners,
     setNodeRef,
     transform,
-    transition,
-  } = useSortable({ id });
+    transition } = useSortable({ id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.3 : 1,
-  };
+    opacity: isDragging ? 0.3 : 1 };
 
   
   const getOptimizedCvUrl = (url?: string) => {
@@ -82,13 +80,14 @@ export function CandidateCard({
     }
 
     // Nếu là URL tương đối (LocalStorage/Backend uploads)
-    const API_URL = getBaseURL();
+    const API_URL = config.apiUrl;
     // Đảm bảo không bị lặp lại origin nếu API_URL đã là origin của frontend
     return `${API_URL}/uploads/${url}`;
   };
 
   const cvUrl = getOptimizedCvUrl(propCvUrl);
-  const backendCvUrl = `${getBaseURL()}/candidates/${candidateId}/view-cv`;
+  const backendCvUrl = `${config.apiUrl}/candidates/${candidateId || id}/view-cv`;
+  const hasScore = score !== null && score !== undefined;
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
@@ -105,10 +104,12 @@ export function CandidateCard({
                 </div>
                 <div className={cn(
                   "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider",
-                  score >= 80 ? "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400" : score >= 50 ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400" : "bg-gray-50 dark:bg-gray-900/20 text-gray-500 dark:text-gray-400"
+                  !hasScore
+                    ? "bg-gray-50 dark:bg-gray-900/20 text-gray-400 dark:text-gray-500 italic"
+                    : score! >= 80 ? "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400" : score! >= 50 ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400" : "bg-gray-50 dark:bg-gray-900/20 text-gray-500 dark:text-gray-400"
                 )}>
-                  {score >= 80 && <Sparkles className="w-2.5 h-2.5 inline mr-1" />}
-                  AI Match: {score}%
+                  {hasScore && score! >= 80 && <Sparkles className="w-2.5 h-2.5 inline mr-1" />}
+                  {hasScore ? `AI Match: ${score}%` : 'Chưa phân tích'}
                 </div>
               </div>
 
@@ -124,7 +125,7 @@ export function CandidateCard({
                 </div>
                 <div className="flex gap-1">
                   {[1, 2, 3].map(i => (
-                    <Star key={i} className={cn("w-3 h-3", i <= (score / 20) ? "text-yellow-400 fill-yellow-400" : "text-[#1C1C1C]/10 dark:text-white/10")} />
+                    <Star key={i} className={cn("w-3 h-3", hasScore && i <= (score! / 20) ? "text-yellow-400 fill-yellow-400" : "text-[#1C1C1C]/10 dark:text-white/10")} />
                   ))}
                 </div>
               </div>
@@ -152,7 +153,7 @@ export function CandidateCard({
             <div className="w-[45%] h-full overflow-hidden border-r border-[#1C1C1C]/5 dark:border-white/5">
               <CandidateDetailContent 
                 id={id}
-                candidateId={candidateId}
+                candidateId={candidateId || id}
                 name={name}
                 email={email}
                 score={score}
@@ -165,10 +166,10 @@ export function CandidateCard({
             </div>
 
             {/* Split View Right: PDF Preview */}
-            <div className="w-[55%] h-full bg-[#F7F9FB] dark:bg-black/40 relative group/cv">
+            <div className="w-[55%] h-full bg-background dark:bg-background/40 relative group/cv">
               {/* Toolbar */}
               <div className="absolute top-6 left-8 right-8 z-30 flex items-center justify-between pointer-events-none">
-                 <div className="px-5 py-2.5 bg-white/90 dark:bg-[#1C1C1C]/90 backdrop-blur-xl rounded-2xl border border-[#1C1C1C]/5 shadow-sm flex items-center gap-3 pointer-events-auto">
+                 <div className="px-5 py-2.5 bg-card/90 dark:bg-background/90 backdrop-blur-sm rounded-2xl border border-border shadow-sm flex items-center gap-3 pointer-events-auto">
                     <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-[10px] font-black uppercase tracking-[0.2em] italic">Live Preview</span>
                  </div>
@@ -199,10 +200,10 @@ export function CandidateCard({
                       />
                       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
                          <a 
-                           href={`${getBaseURL()}/candidates/${candidateId}/download-cv`} 
+                           href={`${config.apiUrl}/candidates/${candidateId || id}/download-cv`} 
                            target="_blank" 
                            rel="noreferrer"
-                           className="px-5 py-2.5 bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-indigo-600 transition-all shadow-lg flex items-center gap-2"
+                           className="px-5 py-2.5 bg-brand hover:bg-brand/90 text-brand-foreground text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center gap-2"
                          >
                            <FileText className="w-3.5 h-3.5" /> Tải CV về máy
                          </a>

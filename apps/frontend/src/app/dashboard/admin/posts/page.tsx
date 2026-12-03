@@ -6,15 +6,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Edit2, Trash2, Save, FileText, Loader2 } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Save, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from 'sonner';
@@ -32,16 +31,14 @@ export default function AdminPostsPage() {
     category: 'announcement',
     excerpt: '',
     content: '',
-    status: 'DRAFT',
-  });
+    status: 'DRAFT' });
 
   const { data: posts, isLoading } = useQuery<any[]>({
     queryKey: ['admin-posts'],
     queryFn: async () => {
       const res = await api.get('/posts');
       return res.data;
-    },
-  });
+    } });
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.post('/posts', data),
@@ -49,8 +46,7 @@ export default function AdminPostsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-posts'] });
       toast.success('Đã đăng bài viết mới');
       setIsModalOpen(false);
-    },
-  });
+    } });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string, data: any }) => api.put(`/posts/${id}`, data),
@@ -82,8 +78,7 @@ export default function AdminPostsPage() {
       category: post.category,
       excerpt: post.excerpt || '',
       content: post.content,
-      status: post.status,
-    });
+      status: post.status });
     setIsModalOpen(true);
   };
 

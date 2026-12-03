@@ -37,10 +37,10 @@ export class AuditService {
   async getLogs(limit = 100) {
     return this.prisma.auditLog.findMany({
       include: {
-        user: { select: { email: true, fullName: true, role: true } }
+        user: { select: { email: true, fullName: true, role: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take: limit
+      take: limit,
     });
   }
 }

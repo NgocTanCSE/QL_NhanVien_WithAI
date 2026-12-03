@@ -15,35 +15,28 @@ const icons = {
   default: Inbox,
   applications: FileX,
   candidates: Users,
-  jobs: Briefcase,
-};
+  jobs: Briefcase };
 
 const defaultContent = {
   default: {
     title: 'Khong co du lieu',
-    description: 'Chua co du lieu nao de hien thi.',
-  },
+    description: 'Chua co du lieu nao de hien thi.' },
   applications: {
     title: 'Chua co don ung tuyen',
-    description: 'Chua co don ung tuyen nao cho vi tri nay.',
-  },
+    description: 'Chua co don ung tuyen nao cho vi tri nay.' },
   candidates: {
     title: 'Chua co ung vien',
-    description: 'Chua co ung vien nao trong he thong.',
-  },
+    description: 'Chua co ung vien nao trong he thong.' },
   jobs: {
     title: 'Chua co tin tuyen dung',
-    description: 'Chua co tin tuyen dung nao duoc tao.',
-  },
-};
+    description: 'Chua co tin tuyen dung nao duoc tao.' } };
 
 export function EmptyState({
   type = 'default',
   title,
   description,
   action,
-  className,
-}: EmptyStateProps) {
+  className }: EmptyStateProps) {
   const Icon = icons[type];
   const content = defaultContent[type];
 

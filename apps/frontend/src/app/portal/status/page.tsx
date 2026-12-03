@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card} from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
   CheckCircle2,
@@ -14,7 +14,6 @@ import {
   ArrowLeft,
   ExternalLink,
   MapPin,
-  ClipboardList,
   Loader2
 } from 'lucide-react';
 import Link from 'next/link';
@@ -28,8 +27,7 @@ const STATUS_MAP: Record<string, { title: string; description: string }> = {
   INTERVIEW: { title: 'Phỏng vấn', description: 'Chúc mừng! Bạn đã được mời phỏng vấn. Vui lòng kiểm tra email.' },
   OFFER: { title: 'Mời nhận việc', description: 'Bạn đã nhận được thư mời làm việc. Hãy kiểm tra chi tiết.' },
   HIRED: { title: 'Đã tuyển dụng', description: 'Chúc mừng! Bạn đã chính thức gia nhập công ty.' },
-  REJECTED: { title: 'Không đạt', description: 'Rất tiếc hồ sơ của bạn chưa phù hợp cho vị trí này. Cảm ơn bạn đã ứng tuyển.' },
-};
+  REJECTED: { title: 'Không đạt', description: 'Rất tiếc hồ sơ của bạn chưa phù hợp cho vị trí này. Cảm ơn bạn đã ứng tuyển.' } };
 
 const PIPELINE_STEPS = ['NEW', 'SCREENING', 'REVIEWING', 'INTERVIEW', 'OFFER', 'HIRED'];
 
@@ -42,8 +40,7 @@ export default function CandidateStatusPage() {
       const res = await api.get('/candidates/applications-by-email', { params: { email } });
       return res.data;
     },
-    enabled: !!email,
-  });
+    enabled: !!email });
 
   const app = applications?.[0];
   const currentStatus = app?.status || 'NEW';

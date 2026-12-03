@@ -26,7 +26,10 @@ describe('JobsService', () => {
       providers: [
         JobsService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: ConfigService, useValue: { get: (key: string, def: any) => def } },
+        {
+          provide: ConfigService,
+          useValue: { get: (key: string, def: any) => def },
+        },
         { provide: AuditService, useValue: mockAudit },
       ],
     }).compile();
@@ -43,7 +46,13 @@ describe('JobsService', () => {
 
   it('should throw BadRequestException when salaryMin > salaryMax', async () => {
     await expect(
-      service.create({ title: 'Test', salaryMin: 5000, salaryMax: 3000, department: 'IT', createdById: '1' }),
+      service.create({
+        title: 'Test',
+        salaryMin: 5000,
+        salaryMax: 3000,
+        department: 'IT',
+        createdById: '1',
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 });

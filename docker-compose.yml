@@ -83,7 +83,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
     working_dir: /app/apps/backend
-    command: /bin/sh /app/apps/backend/entrypoint.sh
+    command: /bin/sh /app/scripts/backend/entrypoint.sh
     depends_on:
       postgres:
         condition: service_healthy

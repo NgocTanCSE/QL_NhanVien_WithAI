@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { getBaseURL } from '@/lib/api';
+import { config } from '@/lib/config';
 import JobDetailClient from '@/components/jobs/job-detail-client';
 
 export const dynamic = 'force-dynamic';
@@ -20,11 +20,12 @@ interface JobDto {
 }
 
 // 1. Dynamic Metadata Generation
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const apiUrl = getBaseURL();
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const apiUrl = config.apiUrl;
   
   try {
-    const res = await fetch(`${apiUrl}/jobs/public/${params.id}`, { next: { revalidate: 3600 } });
+    const res = await fetch(`${apiUrl}/jobs/public/${id}`, { next: { revalidate: 3600 } });
     if (!res.ok) throw new Error('Failed to fetch job');
     const job: JobDto = await res.json();
 
@@ -35,30 +36,27 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
       description: plainDescription,
       openGraph: {
         title: `Tuyển dụng ${job.title} | ATS Premium`,
-        description: plainDescription,
-      },
+        description: plainDescription },
       twitter: {
         card: 'summary',
         title: `Tuyển dụng ${job.title}`,
-        description: plainDescription,
-      },
-    };
-  } catch (error) {
+        description: plainDescription } };
+  } catch {
     return {
-      title: 'Job Not Found | ATS Premium',
-    };
+      title: 'Job Not Found | ATS Premium' };
   }
 }
 
 // 2. Server Component Page
-export default async function JobDetailPage({ params }: { params: { id: string } }) {
-  const apiUrl = getBaseURL();
+export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const apiUrl = config.apiUrl;
   
   // Pre-fetch data for initial hydration if needed, 
   // though useQuery in client will also handle it.
-  const res = await fetch(`${apiUrl}/jobs/public/${params.id}`, { cache: 'no-store' });
+  const res = await fetch(`${apiUrl}/jobs/public/${id}`, { cache: 'no-store' });
   const initialData = res.ok ? await res.json() : null;
 
-  return <JobDetailClient initialData={initialData} id={params.id} />;
+  return <JobDetailClient initialData={initialData} id={id} />;
 }
 

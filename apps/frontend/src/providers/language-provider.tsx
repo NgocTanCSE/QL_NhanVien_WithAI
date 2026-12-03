@@ -89,8 +89,7 @@ const translations = {
     'common.confirm': 'Xác nhận',
     'common.close': 'Đóng',
     'common.view_all': 'Xem tất cả',
-    'common.no_data': 'Chưa có dữ liệu',
-  },
+    'common.no_data': 'Chưa có dữ liệu' },
   en: {
     'sidebar.system': 'System',
     'sidebar.overview': 'Overview',
@@ -169,8 +168,7 @@ const translations = {
     'common.confirm': 'Confirm',
     'common.close': 'Close',
     'common.view_all': 'View all',
-    'common.no_data': 'No data yet',
-  }
+    'common.no_data': 'No data yet' }
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

@@ -4,8 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { CheckCircle2, Circle, Clock, Flame, ShieldAlert, Sparkles, SquareCheck } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, ShieldAlert, Sparkles, SquareCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function OnboardingPage() {
@@ -16,8 +15,7 @@ export default function OnboardingPage() {
     queryFn: async () => {
       const res = await api.get('/employees/onboarding');
       return res.data;
-    },
-  });
+    } });
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, isCompleted }: { id: string, isCompleted: boolean }) => 
@@ -37,23 +35,23 @@ export default function OnboardingPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in duration-700">
       
-      <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl p-8 text-white shadow-lg relative overflow-hidden">
-        <Sparkles className="absolute top-4 right-4 w-24 h-24 text-white/10" />
-        <h2 className="text-2xl font-black mb-2 relative z-10">Chào mừng bạn gia nhập! 👋</h2>
-        <p className="text-white/80 font-medium text-sm max-w-lg mb-6 relative z-10">
-          Hãy hoàn thành các bước dưới đây để quá trình nhận việc và làm quen với văn hoá công ty diễn ra suôn sẻ nhất nhé.
+      <div className="snow-card relative">
+        <Sparkles className="absolute top-4 right-4 w-14 h-14 text-muted-foreground/20" />
+        <h2 className="text-2xl font-black text-foreground mb-2">Chào mừng bạn gia nhập!</h2>
+        <p className="text-muted-foreground font-medium text-sm max-w-lg mb-6">
+          Hãy hoàn thành các bước dưới đây để quá trình nhận việc và làm quen văn hoá công ty diễn ra suôn sẻ nhất.
         </p>
-        
-        <div className="bg-white/20 backdrop-blur-md rounded-2xl p-4 flex items-center gap-4 relative z-10">
-           <div className="w-16 h-16 rounded-full bg-white/20 flex flex-col items-center justify-center border-4 border-white shrink-0">
-             <span className="text-lg font-black">{progressPercent}%</span>
+
+        <div className="bg-secondary/60 rounded-[12px] p-4 flex items-center gap-4">
+           <div className="w-16 h-16 rounded-full bg-secondary border-4 border-background flex flex-col items-center justify-center shrink-0">
+             <span className="text-lg font-black text-foreground">{progressPercent}%</span>
            </div>
            <div className="flex-1">
-             <h4 className="font-bold text-sm mb-1">Tiến trình hội nhập</h4>
-             <div className="w-full h-2 bg-white/20 rounded-full overflow-hidden">
-               <div className="h-full bg-white rounded-full transition-all duration-1000" style={{ width: `${progressPercent}%` }} />
+             <h4 className="font-bold text-sm text-foreground mb-1">Tiến trình hội nhập</h4>
+             <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+               <div className="h-full bg-foreground rounded-full transition-all duration-1000" style={{ width: `${progressPercent}%` }} />
              </div>
-             <p className="text-xs mt-1 text-white/80 font-bold tracking-widest uppercase">{completedCount} / {totalCount} công việc hoàn thành</p>
+             <p className="text-xs mt-1 text-muted-foreground/60 font-medium uppercase tracking-widest">{completedCount} / {totalCount} công việc hoàn thành</p>
            </div>
         </div>
       </div>
@@ -74,7 +72,10 @@ export default function OnboardingPage() {
               <div 
                 key={task.id} 
                 className={`p-5 flex items-start gap-4 transition-colors hover:bg-[#F7F9FB] cursor-pointer ${task.isCompleted ? 'opacity-60 bg-gray-50' : ''}`}
+                role="button"
+                tabIndex={0}
                 onClick={() => toggleMutation.mutate({ id: task.id, isCompleted: !task.isCompleted })}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMutation.mutate({ id: task.id, isCompleted: !task.isCompleted }); } }}
               >
                  <button className="mt-0.5 shrink-0 transition-transform hover:scale-110">
                    {task.isCompleted ? (

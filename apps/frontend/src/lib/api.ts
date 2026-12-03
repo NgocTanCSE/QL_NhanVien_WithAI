@@ -14,8 +14,17 @@ const api = axios.create({
   baseURL: getBaseURL(),
   withCredentials: true,
   headers: {
-    'Content-Type': 'application/json',
-  },
+    'Content-Type': 'application/json' } });
+
+api.interceptors.request.use((config) => {
+  // Gửi kèm CSRF token (cookie XSRF-TOKEN do backend set) cho mọi request.
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+    if (match) {
+      config.headers['x-xsrf-token'] = decodeURIComponent(match[1]);
+    }
+  }
+  return config;
 });
 
 api.interceptors.response.use(

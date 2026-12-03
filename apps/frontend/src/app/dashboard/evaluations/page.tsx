@@ -26,8 +26,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogTitle } from "@/components/ui/dialog";
 
 export default function EvaluationsPage() {
   const { isInterviewer, isAdmin, user } = useAuth();
@@ -57,8 +56,7 @@ export default function EvaluationsPage() {
         attitudeScore: evalForm.attitudeScore,
         englishScore: evalForm.englishScore,
         note: evalForm.note,
-        isPassed: evalForm.isPassed,
-      });
+        isPassed: evalForm.isPassed });
     },
     onSuccess: () => {
       toast.success('Đã gửi đánh giá thành công');
@@ -67,8 +65,7 @@ export default function EvaluationsPage() {
       setEvalForm({ skillsScore: 3, attitudeScore: 3, englishScore: 3, note: '', isPassed: false });
       queryClient.invalidateQueries({ queryKey: ['interviewer-evaluations'] });
     },
-    onError: () => toast.error('Lỗi khi gửi đánh giá'),
-  });
+    onError: () => toast.error('Lỗi khi gửi đánh giá') });
 
   const handleOpenEval = (interview: any) => {
     setSelectedInterview(interview);

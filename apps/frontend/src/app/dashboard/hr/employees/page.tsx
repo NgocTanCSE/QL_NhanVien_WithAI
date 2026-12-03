@@ -6,20 +6,13 @@ import api from '@/lib/api';
 import { 
   Users, 
   Search, 
-  Filter, 
-  MoreHorizontal, 
   Edit3, 
-  Mail, 
-  Phone, 
   Building2, 
   Briefcase,
   Loader2,
-  DollarSign,
-  UserPlus
-} from 'lucide-react';
+  DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { 
   Dialog, 
   DialogContent, 
@@ -43,8 +36,7 @@ export default function HREmployeesPage() {
     queryFn: async () => {
       const res = await api.get('/employees/admin/all');
       return res.data;
-    },
-  });
+    } });
 
   const updateMutation = useMutation({
     mutationFn: (data: any) => api.put(`/employees/admin/${editingEmployee.id}`, data),

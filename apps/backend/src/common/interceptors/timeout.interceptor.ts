@@ -17,7 +17,12 @@ export class TimeoutInterceptor implements NestInterceptor {
       timeout(60000),
       catchError((err) => {
         if (err instanceof TimeoutError) {
-          return throwError(() => new RequestTimeoutException('Yêu cầu xử lý quá thời gian chờ (Timeout 60s). Vui lòng thử lại sau.'));
+          return throwError(
+            () =>
+              new RequestTimeoutException(
+                'Yêu cầu xử lý quá thời gian chờ (Timeout 60s). Vui lòng thử lại sau.',
+              ),
+          );
         }
         return throwError(() => err);
       }),

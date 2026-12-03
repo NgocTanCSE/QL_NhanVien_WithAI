@@ -4,17 +4,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { 
   Receipt, 
-  DollarSign, 
   Download, 
-  Filter, 
-  Plus, 
-  Search,
-  CheckCircle2,
+  Plus,
   Calendar,
-  Loader2,
-  MoreVertical,
-  ChevronRight
-} from 'lucide-react';
+  Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -33,8 +26,7 @@ export default function HRPayslipsPage() {
         params: { month: selectedMonth, year: selectedYear } 
       });
       return res.data;
-    },
-  });
+    } });
 
   const generateMutation = useMutation({
     mutationFn: (data: { month: number, year: number }) => 
@@ -54,8 +46,7 @@ export default function HRPayslipsPage() {
     base: acc.base + curr.baseSalary,
     net: acc.net + curr.netSalary,
     count: acc.count + 1,
-    paidCount: acc.paidCount + (curr.status === 'PAID' ? 1 : 0),
-  }), { base: 0, net: 0, count: 0, paidCount: 0 });
+    paidCount: acc.paidCount + (curr.status === 'PAID' ? 1 : 0) }), { base: 0, net: 0, count: 0, paidCount: 0 });
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
@@ -92,7 +83,7 @@ export default function HRPayslipsPage() {
           <Button 
             onClick={() => generateMutation.mutate({ month: selectedMonth, year: selectedYear })}
             disabled={generateMutation.isPending}
-            className="h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest px-6 shadow-lg shadow-indigo-600/20 gap-2"
+            className="h-11 bg-brand hover:bg-brand/90 text-brand-foreground rounded-xl text-[10px] font-black uppercase tracking-widest px-6 shadow-md gap-2"
           >
             {generateMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
             Chốt lương tháng {selectedMonth}

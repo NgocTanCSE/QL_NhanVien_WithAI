@@ -120,8 +120,7 @@ export function ModernPdfViewer({ url, title = 'Hồ sơ ứng viên' }: ModernP
 
       const renderContext = {
         canvasContext: context,
-        viewport: viewport,
-      };
+        viewport: viewport };
 
       await page.render(renderContext).promise;
     } catch (err) {
@@ -191,7 +190,7 @@ export function ModernPdfViewer({ url, title = 'Hồ sơ ứng viên' }: ModernP
              <p className="text-xs font-bold opacity-40 mb-10 leading-relaxed">Không tìm thấy hoặc không thể mở được tệp công việc này.</p>
              <Button 
                 onClick={() => window.location.reload()}
-                className="bg-indigo-500 text-white rounded-2xl px-10 h-14 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20"
+                className="bg-brand text-brand-foreground rounded-2xl px-10 h-14 text-[10px] font-black uppercase tracking-widest shadow-md"
              >
                 Thử lại ngay
              </Button>

@@ -20,8 +20,7 @@ export function SortableCandidateCard({ candidate }: { candidate: any }) {
     transform: CSS.Translate.toString(transform),
     transition,
     opacity: isDragging ? 0.3 : 1,
-    zIndex: isDragging ? 10 : 1,
-  };
+    zIndex: isDragging ? 10 : 1 };
 
   return (
     <div 

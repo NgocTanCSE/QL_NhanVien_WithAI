@@ -13,10 +13,10 @@ import {
   Plus,
   Calendar,
   Zap,
-  Activity,
   Users,
   FileText,
-  Loader2
+  Loader2,
+  HelpCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -31,8 +31,7 @@ export default function DashboardRootPage() {
     queryFn: async () => {
       const res = await api.get('/reports/dashboard');
       return res.data;
-    },
-  });
+    } });
 
   const quickActions = [
     { title: t('sidebar.jobs'), desc: 'Quản lý tin đăng & Ứng viên', icon: Briefcase, href: '/dashboard/jobs', color: 'bg-[#E3F5FF] dark:bg-indigo-900/40 dark:text-indigo-400', show: isHR || isAdmin },
@@ -118,12 +117,14 @@ export default function DashboardRootPage() {
       </section>
 
       {/* Footer Utilities */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-[#1C1C1C]/5 dark:border-white/5">
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border">
          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-full bg-[#1C1C1C] dark:bg-white flex items-center justify-center text-white dark:text-black font-black text-sm">?</div>
+            <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-muted-foreground shrink-0">
+              <HelpCircle className="w-5 h-5" />
+            </div>
             <div>
-               <div className="text-sm font-bold dark:text-white">Cần hỗ trợ?</div>
-               <div className="text-xs text-[#1C1C1C]/40 dark:text-white/40 font-medium">Xem tài liệu hướng dẫn hoặc liên hệ Admin.</div>
+               <div className="text-sm font-bold text-foreground">Cần hỗ trợ?</div>
+               <div className="text-xs text-muted-foreground font-medium">Xem tài liệu hướng dẫn hoặc liên hệ Admin.</div>
             </div>
          </div>
       </section>

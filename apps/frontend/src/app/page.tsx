@@ -5,11 +5,10 @@ export const dynamic = 'force-dynamic';
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Search, Zap, Code, Laptop, Sparkles, Loader2, Star, Briefcase } from "lucide-react";
+import { ArrowRight, Code, Laptop, Sparkles, Loader2, Star, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Footer } from "@/components/layout/footer";
 import { PublicHeader } from "@/components/layout/public-header";
-import { formatDate } from "@/lib/date-utils";
 import api from "@/lib/api";
 
 export default function Home() {
@@ -29,28 +28,33 @@ export default function Home() {
       <PublicHeader />
 
       <main className="flex-1">
-        {/* Modern Clean Hero */}
-        <section className="relative px-6 pt-24 pb-32 flex flex-col items-center justify-center text-center">
-          {/* Subtle background element */}
-          <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#E3F5FF]/40 rounded-full blur-[120px] -z-10" />
+        {/* Hero */}
+        <section className="relative px-6 pt-24 pb-28 flex flex-col items-center justify-center text-center">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,theme(color.secondary)/0.6,transparent_60%),radial-gradient(ellipse_at_bottom_right,theme(color.secondary)/0.4,transparent_60%)]"
+          />
 
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E3F5FF] text-[#1C1C1C] text-xs font-semibold mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary text-foreground text-xs font-medium mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <Sparkles className="w-3.5 h-3.5" />
-            Chúng tôi đang mở {jobs?.length || 0}+ vị trí mới!
+            {jobs?.length ? `Đang mở ${jobs.length} vị trí mới` : 'Cơ hội nghề nghiệp đang chờ bạn'}
           </div>
 
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-[#1C1C1C] max-w-4xl mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
-            Định Hình Tương Lai Cùng <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1C1C1C] via-[#1C1C1C]/60 to-[#1C1C1C]">Visionary</span>
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground max-w-4xl mb-6 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+            Kết nối tài năng với cơ hội <br />
+            <span className="text-foreground">thông qua nền tảng tuyển dụng thông minh</span>
           </h1>
-          
-          <p className="text-lg md:text-xl text-[#949494] max-w-2xl mb-12 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-200">
-            Khám phá cơ hội nghề nghiệp tại công ty công nghệ hàng đầu thế giới. Chúng tôi tìm kiếm những cá nhân đam mê sáng tạo và kiến tạo sự khác biệt.
+
+          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-12 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-200">
+            Nền tảng ATS Premium tích hợp AI giúp tự động hoá quy trình lọc hồ sơ, chấm điểm ứng viên và tối ưu quy trình tuyển dụng.
           </p>
 
-          <Link href="/jobs" className="mb-24 animate-in fade-in slide-in-from-bottom-16 duration-1000 delay-300">
-            <Button size="lg" className="rounded-xl bg-[#1C1C1C] hover:bg-[#1C1C1C]/90 text-white px-10 h-14 text-base font-semibold group shadow-xl shadow-[#1C1C1C]/10">
-              Xem Vị Trí Tuyển Dụng
+          <Link href="/jobs" className="mb-20 animate-in fade-in slide-in-from-bottom-16 duration-1000 delay-300">
+            <Button
+              size="lg"
+              className="rounded-[12px] bg-foreground hover:bg-foreground/90 text-background px-10 h-13 text-base font-semibold group shadow-lg"
+            >
+              Xem vị trí tuyển dụng
               <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Button>
           </Link>
@@ -87,7 +91,7 @@ export default function Home() {
                       <h3 className="font-bold text-xl text-[#1C1C1C] mb-2">{job.title}</h3>
                       <div className="text-[10px] font-black uppercase tracking-widest text-[#1C1C1C]/30 mb-4">{job.department}</div>
                       <p className="text-[#949494] text-sm leading-relaxed mb-6 line-clamp-2">
-                        Gia nhập đội ngũ {job.title} tại Visionary để cùng chúng tôi kiến tạo các giải pháp đột phá.
+                        Gia nhập đội ngũ {job.title} tại ATS Premium để cùng chúng tôi kiến tạo các giải pháp đột phá.
                       </p>
                       <div className="mt-auto pt-4 flex items-center text-sm font-bold text-[#1C1C1C] group/link">
                         Ứng tuyển ngay 

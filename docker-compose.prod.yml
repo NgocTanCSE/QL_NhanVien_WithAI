@@ -76,7 +76,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
-    command: /bin/sh /app/apps/backend/entrypoint.prod.sh
+    command: /bin/sh /app/scripts/backend/entrypoint.prod.sh
     depends_on:
       postgres:
         condition: service_healthy

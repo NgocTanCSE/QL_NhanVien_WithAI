@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Download, Eye, FileText, Lock } from 'lucide-react';
+import { Download, Lock } from 'lucide-react';
 
 export default function PayslipsPage() {
   const { data: payslips, isLoading } = useQuery<any[]>({
@@ -13,8 +13,7 @@ export default function PayslipsPage() {
     queryFn: async () => {
       const res = await api.get('/payslips/my-payslips');
       return res.data;
-    },
-  });
+    } });
 
   const formatCurrency = (val: string | number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(parseFloat(val as string));

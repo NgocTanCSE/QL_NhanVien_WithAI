@@ -18,7 +18,7 @@ export function formatDate(dateString: string | null | undefined, fallback: stri
       month: '2-digit',
       day: '2-digit'
     });
-  } catch (error) {
+  } catch {
     return fallback;
   }
 }

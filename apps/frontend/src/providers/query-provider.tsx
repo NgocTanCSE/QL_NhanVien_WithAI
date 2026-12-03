@@ -1,6 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { config } from '@/lib/config';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useState } from 'react';
 
@@ -12,16 +13,13 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           queries: {
             staleTime: 60 * 1000,
             retry: 1,
-            refetchOnWindowFocus: false,
-          },
-        },
-      })
+            refetchOnWindowFocus: false } } })
   );
 
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      {process.env.NODE_ENV === 'development' && (
+      {config.env.dev && (
         <ReactQueryDevtools initialIsOpen={false} />
       )}
     </QueryClientProvider>

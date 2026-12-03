@@ -18,30 +18,43 @@ export class MailerService {
   private readonly resend: Resend | null = null;
   private readonly fromName: string;
   private readonly fromEmail: string;
-  private transporter: nodemailer.Transporter | null = null;
+  private transporter: {
+    sendMail: (opts: Record<string, unknown>) => Promise<unknown>;
+  } | null = null;
 
   constructor(private readonly config: ConfigService) {
     const resendApiKey = this.config.get<string>('RESEND_API_KEY', '').trim();
     const smtpHost = this.config.get<string>('SMTP_HOST', '').toLowerCase();
     const smtpUser = this.config.get<string>('SMTP_USER', '');
-    const smtpPass = this.config.get<string>('SMTP_PASS') || this.config.get<string>('SMTP_PASSWORD');
-    
+    const smtpPass =
+      this.config.get<string>('SMTP_PASS') ||
+      this.config.get<string>('SMTP_PASSWORD');
+
     this.fromName = this.config.get<string>('SMTP_FROM_NAME', 'Visionary ATS');
-    this.fromEmail = this.config.get<string>('SMTP_FROM_EMAIL') || 'onboarding@resend.dev';
+    this.fromEmail =
+      this.config.get<string>('SMTP_FROM_EMAIL') || 'onboarding@resend.dev';
 
     // 1. Khởi tạo Resend SDK (ƯU TIÊN HÀNG ĐẦU trên Cloud/Hugging Face vì dùng HTTP - cổng 443)
     if (resendApiKey) {
-      this.logger.log('🚀 [Resend SDK] Khởi tạo thành công. Đây là kênh gửi mail chính qua HTTP.');
+      this.logger.log(
+        '🚀 [Resend SDK] Khởi tạo thành công. Đây là kênh gửi mail chính qua HTTP.',
+      );
       this.resend = new Resend(resendApiKey);
     }
 
     // 2. Khởi tạo SMTP (DỰ PHÒNG - Có thể bị chặn trên Cloud)
     if (smtpHost && smtpUser && smtpPass) {
       const isGmail = smtpHost.includes('gmail');
-      const smtpPort = isGmail ? 587 : (Number(this.config.get<string>('SMTP_PORT')) || 587);
-      const smtpSecure = isGmail ? false : (this.config.get<string>('SMTP_SECURE') === 'true' || smtpPort === 465);
+      const smtpPort = isGmail
+        ? 587
+        : Number(this.config.get<string>('SMTP_PORT')) || 587;
+      const smtpSecure = isGmail
+        ? false
+        : this.config.get<string>('SMTP_SECURE') === 'true' || smtpPort === 465;
 
-      this.logger.log(`[SMTP] Khởi tạo kênh dự phòng (${smtpHost}:${smtpPort})`);
+      this.logger.log(
+        `[SMTP] Khởi tạo kênh dự phòng (${smtpHost}:${smtpPort})`,
+      );
       this.transporter = nodemailer.createTransport({
         host: isGmail ? 'smtp.gmail.com' : smtpHost,
         port: smtpPort,
@@ -56,21 +69,23 @@ export class MailerService {
     }
 
     if (!this.resend && !this.transporter) {
-      this.logger.warn('[MAILER-WARNING] Thiếu cấu hình gửi mail (Cần Resend API Key hoặc SMTP).');
+      this.logger.warn(
+        '[MAILER-WARNING] Thiếu cấu hình gửi mail (Cần Resend API Key hoặc SMTP).',
+      );
     }
   }
 
   async sendMail(options: SendMailOptions): Promise<void> {
     const to = Array.isArray(options.to) ? options.to : [options.to];
-    
+
     // --- CASE 1: DÙNG RESEND SDK (ỨNG CỨU CHO CLOUD/HF) ---
     if (this.resend) {
       try {
         this.logger.log(`[Resend SDK] Đang gửi mail cho ${to[0]}...`);
-        
+
         let resendFrom = `"${this.fromName}" <onboarding@resend.dev>`;
         if (this.config.get<string>('SMTP_FROM_EMAIL')) {
-           resendFrom = `"${this.fromName}" <${this.config.get('SMTP_FROM_EMAIL')}>`;
+          resendFrom = `"${this.fromName}" <${this.config.get('SMTP_FROM_EMAIL')}>`;
         }
 
         const result = await this.resend.emails.send({
@@ -78,12 +93,14 @@ export class MailerService {
           to,
           subject: options.subject,
           html: options.html,
-          reply_to: options.replyTo || this.config.get<string>('SMTP_USER'),
+          replyTo: options.replyTo || this.config.get<string>('SMTP_USER'),
         });
 
         // TỰ SỬA LỖI: Nếu lỗi là do chưa verify domain, thử gửi lại bằng onboarding@resend.dev
         if (result.error && result.error.message.includes('not verified')) {
-          this.logger.warn(`⚠️ [Self-Healing] Tên miền chưa được xác thực. Đang gửi lại bằng địa chỉ mặc định...`);
+          this.logger.warn(
+            `⚠️ [Self-Healing] Tên miền chưa được xác thực. Đang gửi lại bằng địa chỉ mặc định...`,
+          );
           const retryResult = await this.resend.emails.send({
             from: `"${this.fromName}" <onboarding@resend.dev>`,
             to,
@@ -94,8 +111,10 @@ export class MailerService {
           if (retryResult.error) {
             throw new Error(retryResult.error.message);
           }
-          
-          this.logger.log('✅ [Self-Healing] Gửi lại thành công qua onboarding@resend.dev');
+
+          this.logger.log(
+            '✅ [Self-Healing] Gửi lại thành công qua onboarding@resend.dev',
+          );
           return;
         }
 
@@ -103,10 +122,15 @@ export class MailerService {
           throw new Error(result.error.message);
         }
 
-        this.logger.log('✅ [Resend SDK] Gửi mail thành công qua HTTP! ID: ' + result.data?.id);
+        this.logger.log(
+          '✅ [Resend SDK] Gửi mail thành công qua HTTP! ID: ' +
+            result.data?.id,
+        );
         return;
       } catch (err) {
-        this.logger.warn(`[Resend SDK] Thất bại (${err.message}). Đang thử dự phòng qua SMTP...`);
+        this.logger.warn(
+          `[Resend SDK] Thất bại (${err.message}). Đang thử dự phòng qua SMTP...`,
+        );
         if (!this.transporter) throw err;
       }
     }
@@ -114,9 +138,11 @@ export class MailerService {
     // --- CASE 2: DÙNG SMTP (DỰ PHÒNG) ---
     if (this.transporter) {
       try {
-        const isGmail = this.config.get<string>('SMTP_HOST', '').includes('gmail');
+        const isGmail = this.config
+          .get<string>('SMTP_HOST', '')
+          .includes('gmail');
         this.logger.log(`[SMTP] Đang gửi mail cho ${to[0]}...`);
-        
+
         const smtpFrom = `"${this.fromName}" <${this.config.get('SMTP_FROM_EMAIL') || this.config.get('SMTP_USER') || this.fromEmail}>`;
 
         await this.transporter.sendMail({
@@ -126,10 +152,15 @@ export class MailerService {
           html: options.html,
           replyTo: options.replyTo || this.config.get<string>('SMTP_USER'),
         });
-        this.logger.log(`✅ [SMTP] Gửi mail thành công qua máy chủ ${isGmail ? 'Gmail' : 'SMTP'}`);
+        this.logger.log(
+          `✅ [SMTP] Gửi mail thành công qua máy chủ ${isGmail ? 'Gmail' : 'SMTP'}`,
+        );
         return;
       } catch (smtpErr) {
-        this.logger.error('❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:', smtpErr.message || smtpErr);
+        this.logger.error(
+          '❌ [CRITICAL] Toàn bộ hệ thống gửi mail thất bại:',
+          smtpErr.message || smtpErr,
+        );
         throw smtpErr;
       }
     }
@@ -142,7 +173,11 @@ export class MailerService {
   // -------------------------------------------------------
 
   /** Email xác nhận đã nhận được CV */
-  async sendApplicationReceivedEmail(to: string, candidateName: string, jobTitle: string) {
+  async sendApplicationReceivedEmail(
+    to: string,
+    candidateName: string,
+    jobTitle: string,
+  ) {
     await this.sendMail({
       to,
       subject: `[ATS] Chúng tôi đã nhận được hồ sơ của bạn - ${jobTitle}`,
@@ -158,7 +193,11 @@ export class MailerService {
   }
 
   /** Email xác thực ứng viên */
-  async sendCandidateVerificationEmail(to: string, candidateName: string, verificationLink: string) {
+  async sendCandidateVerificationEmail(
+    to: string,
+    candidateName: string,
+    verificationLink: string,
+  ) {
     await this.sendMail({
       to,
       subject: `[ATS] Xác thực Email của bạn`,
@@ -192,7 +231,9 @@ export class MailerService {
     scheduledAt: Date,
     meetingLink: string | null,
   ) {
-    const dateStr = scheduledAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const dateStr = scheduledAt.toLocaleString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
     await this.sendMail({
       to,
       subject: `[ATS] Thư mời phỏng vấn - ${jobTitle}`,
@@ -213,7 +254,11 @@ export class MailerService {
   }
 
   /** Email cảm ơn / từ chối khéo */
-  async sendRejectionEmail(to: string, candidateName: string, jobTitle: string) {
+  async sendRejectionEmail(
+    to: string,
+    candidateName: string,
+    jobTitle: string,
+  ) {
     await this.sendMail({
       to,
       subject: `[ATS] Thông báo kết quả ứng tuyển - ${jobTitle}`,

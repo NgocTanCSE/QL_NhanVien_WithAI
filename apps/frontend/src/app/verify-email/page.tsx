@@ -26,10 +26,13 @@ function VerifyEmailContent() {
       try {
         const res = await api.get(`/auth/verify-email?token=${token}`);
         setStatus('success');
-        setMessage(res.data.message || 'Xác thực email thành công!');
+        setMessage(res.data?.message || 'Xác thực email thành công!');
       } catch (err: any) {
         setStatus('error');
-        setMessage(err.response?.data?.message || 'Có lỗi xảy ra trong quá trình xác thực.');
+        const data = err.response?.data;
+        const raw = data?.error?.message ?? data?.message;
+        const msg = typeof raw === 'object' && raw?.message ? raw.message : raw;
+        setMessage(typeof msg === 'string' && msg ? msg : 'Có lỗi xảy ra trong quá trình xác thực.');
       }
     };
 

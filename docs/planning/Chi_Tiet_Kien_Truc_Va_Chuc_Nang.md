@@ -37,7 +37,7 @@ HRMind được xây dựng theo mô hình **Modern Enterprise Turborepo Monorep
                      ┌────────────────┴────────────────┐
                      ▼                                 ▼
       [FastAPI AI Service - :8000]           [Redis 7 + BullMQ Queue]
-      (LangChain, PyMuPDF, Cosine)           (Bulk CV Parsing, Mailer)
+      (httpx → Gemini API; không LangChain/PyMuPDF*)  (Bulk CV Parsing, Mailer)
                      │                                 │
                      └────────────────┬────────────────┘
                                       ▼
@@ -55,7 +55,7 @@ HRMind được xây dựng theo mô hình **Modern Enterprise Turborepo Monorep
 
 ### 2.1. Ngăn Xếp Công Nghệ (Backend Stack)
 - **Framework**: NestJS 10.x, TypeScript 5.4, Node.js 20 LTS
-- **AI Microservice**: Python 3.11, FastAPI, LangChain, PyMuPDF, pdfplumber, OpenAI / Gemini AI
+- **AI Microservice**: Python 3.11, FastAPI, pydantic, httpx (gọi Gemini API — *không dùng LangChain/PyMuPDF/pdfplumber, xem "Trạng thái thực tế" ở cuối tài liệu*)
 - **ORM**: Prisma Client v5.14+ (type-safe database client sinh tự động từ schema)
 - **Hàng đợi & Tác vụ nền**: BullMQ kết hợp Redis 7
 - **Bảo mật**: Passport-JWT, Google OAuth 2.0 Strategy, Bcrypt (work factor 10), Helmet, Cookie-Parser, Class-Validator DTOs
@@ -92,9 +92,10 @@ HRMind được xây dựng theo mô hình **Modern Enterprise Turborepo Monorep
 | | `reports` | Thống kê số liệu tuyển dụng, chi phí lương, tỷ lệ nghỉ việc |
 
 ### 2.3. Cấu Trúc Vi Dịch Vụ AI FastAPI (`apps/ai-service`)
-- **CV Extraction Pipeline**: Sử dụng PyMuPDF trích xuất văn bản thô từ tệp PDF/DOCX, loại bỏ khoảng trắng thừa, chuẩn hóa UTF-8.
-- **Entity Parsing**: Dùng LangChain Prompt trích xuất có cấu trúc: Thông tin liên lạc, Học vấn, Kinh nghiệm làm việc, Danh mục Kỹ năng (Hard skills, Soft skills).
-- **Matching Engine**: So khớp vector ngữ nghĩa giữa CV ứng viên và bản mô tả công việc (Job Description), tính toán độ tương đồng Cosine Similarity (thang điểm 0 - 100).
+> **(Thực tế — xem mục "TRẠNG thái thực tế" ở cuối):** `requirements.txt` chỉ gồm `fastapi`, `uvicorn[standard]`, `pydantic`, `httpx`. Ba ý bên dưới là thiết kế dự kiến, **chưa được cài đặt thật** (không PyMuPDF, không LangChain, không embedding vector local).
+- **CV Extraction Pipeline**: *(dự kiến)* Sử dụng PyMuPDF trích xuất văn bản thô từ tệp PDF/DOCX, loại bỏ khoảng trắng thừa, chuẩn hóa UTF-8.
+- **Entity Parsing**: *(dự kiến)* Dùng LangChain Prompt trích xuất có cấu trúc: Thông tin liên lạc, Học vấn, Kinh nghiệm làm việc, Danh mục Kỹ năng (Hard skills, Soft skills).
+- **Matching Engine**: *(dự kiến)* So khớp vector ngữ nghĩa giữa CV ứng viên và bản mô tả công việc (Job Description), tính toán độ tương đồng Cosine Similarity (thang điểm 0 - 100).
 
 ---
 
@@ -107,14 +108,15 @@ HRMind được xây dựng theo mô hình **Modern Enterprise Turborepo Monorep
     - `/jobs`: Cổng việc làm công khai, xem danh sách tin tuyển dụng, bộ lọc theo phòng ban/địa điểm.
     - `/jobs/[id]`: Chi tiết công việc, form nộp hồ sơ trực tuyến đính kèm tệp CV PDF.
     - `/auth/login`, `/auth/register`, `/forgot-password`, `/reset-password`: Màn hình xác thực.
+    - `/portal/test`: Cổng làm bài Assessment Online (truy cập trực tiếp, xem README mục Online Assessment).
   - `dashboard/`:
     - `/dashboard`: Bảng số liệu tổng quan (Tuyển dụng, nhân sự, đơn chờ duyệt).
-    - `/dashboard/pipeline`: Bảng Kanban trực quan kéo thả hồ sơ ứng viên qua các giai đoạn.
+    - `/dashboard/pipeline`: Bảng Pipeline 5 stage (Mới, Sàng lọc, Đang duyệt, Phỏng vấn, Mời việc) + 2 trạng thái kết thúc — chuyển stage bằng tab, không kéo thả (không dùng `DndContext`).
     - `/dashboard/jobs`: Quản lý tin tuyển dụng (Tạo mới, chỉnh sửa, đóng tin).
     - `/dashboard/interviews`: Lịch phỏng vấn cá nhân và của cả công ty.
     - `/dashboard/evaluations`: Màn hình chấm điểm Scorecard ứng viên.
     - `/dashboard/employee`: Không gian dành riêng cho nhân viên (Xem hồ sơ, gửi đơn nghỉ phép, xem bảng tin).
-    - `/dashboard/payslips`: Tra cứu phiếu lương cá nhân (tích hợp nút bật/tắt Privacy Mode).
+    - `/dashboard/payslips`: Tra cứu phiếu lương cá nhân (hiển thị số liệu trực tiếp; **Privacy Mode chưa tồn tại** — xem mục "TRẠNG THÁI THỰC TẾ" cuối tài liệu).
     - `/dashboard/hr/payroll`: Kế toán nhân sự thực hiện chốt công, tính lương tháng và phát hành phiếu lương.
     - `/dashboard/reports`: Báo cáo biểu đồ phễu tuyển dụng, chi phí nhân sự.
     - `/dashboard/settings`: Cấu hình hệ thống, quản trị tài khoản, gán quyền Role.
@@ -136,14 +138,14 @@ Hệ thống sở hữu hơn 85 API Endpoints phục vụ toàn bộ nghiệp v�
 |---|---|---|---|---|
 | **Xác thực (Auth)** | `POST` | `/api/v1/auth/login` | Public (Throttler) | Đăng nhập Local (Email, Mật khẩu), trả JWT |
 | | `POST` | `/api/v1/auth/google` | Public | Đăng nhập Google OAuth bằng ID Token |
-| | `POST` | `/api/v1/auth/refresh` | Public | Đổi Refresh Token lấy Access Token mới |
+| | ~~`POST`~~ | ~~`/api/v1/auth/refresh`~~ | Public | **KHÔNG tồn tại** (không có endpoint Refresh Token; JWT hết hạn thì đăng nhập lại) |
 | | `GET` | `/api/v1/auth/me` | `JwtAuthGuard` | Lấy thông tin tài khoản hiện tại |
 | **Tuyển dụng (Jobs)** | `GET` | `/api/v1/jobs` | Public | Lấy danh sách tin tuyển dụng đang mở |
 | | `POST` | `/api/v1/jobs` | `Roles(ADMIN, HR)` | Tạo mới tin tuyển dụng (JD, yêu cầu, đãi ngộ) |
 | | `PUT` | `/api/v1/jobs/:id` | `Roles(ADMIN, HR)` | Cập nhật thông tin hoặc đóng tin tuyển dụng |
 | **Hồ sơ (Applications)**| `POST`| `/api/v1/applications/apply`| Public | Nộp hồ sơ ứng tuyển kèm tệp CV PDF |
 | | `GET` | `/api/v1/applications` | `Roles(HR, ADMIN)` | Lấy danh sách ứng viên theo Job / Pipeline stage |
-| | `PATCH`| `/api/v1/applications/:id/stage`| `Roles(HR, ADMIN)`| Kéo thả ứng viên sang stage mới trên Kanban |
+| | `PATCH`| `/api/v1/applications/:id/stage`| `Roles(HR, ADMIN)`| Chuyển ứng viên sang stage mới trên Pipeline (gọi API, không kéo thả giao diện) |
 | | `POST` | `/api/v1/applications/bulk-upload`| `Roles(HR)` | Upload file nén ZIP chứa hàng loạt CV |
 | **Phỏng vấn (Interviews)**|`POST`| `/api/v1/interviews` | `Roles(HR)` | Lên lịch phỏng vấn, gán phỏng vấn viên |
 | | `POST` | `/api/v1/evaluations` | `Roles(INTERVIEWER)` | Nhập phiếu chấm điểm Scorecard ứng viên |
@@ -205,7 +207,7 @@ Schema Prisma định nghĩa 20 models chuẩn hóa phân thành 3 Bounded Conte
      - Tải tệp CV lên MinIO S3, sinh URL lưu vào bảng `Resume`.
      - Tạo bản ghi `Application` trạng thái `APPLIED`.
      - Đẩy task vào hàng đợi Redis BullMQ gọi sang FastAPI AI Microservice.
-  4. *AI Service*: Dùng PyMuPDF đọc nội dung, trích xuất kỹ năng (Node.js, PostgreSQL, Docker) và so khớp với JD vị trí tuyển dụng, tính ra Matching Score (ví dụ: 88/100).
+  4. *AI Service*: *(thiết kế dự kiến)* Đọc nội dung CV, trích xuất kỹ năng (Node.js, PostgreSQL, Docker) và so khớp với JD vị trí tuyển dụng, tính ra Matching Score (ví dụ: 88/100). **(Thực tế: `requirements.txt` không có PyMuPDF/LangChain/Cosine — xem "TRẠNG THÁI THỰC TẾ" cuối tài liệu.)**
   5. *Data*: Cập nhật `aiScore = 88` vào bảng `applications`.
   6. *FE hiển thị*: Trên bảng Kanban của HR, thẻ ứng viên xuất hiện ở cột "Mới nộp" kèm huy hiệu màu xanh lục "AI Match: 88%".
 
@@ -232,7 +234,7 @@ Schema Prisma định nghĩa 20 models chuẩn hóa phân thành 3 Bounded Conte
   4. *Data*: Lưu trữ thông tin nhân viên mới liên kết với phòng ban và vị trí công tác.
   5. *Notification*: Gửi email chào mừng kèm danh mục tài liệu cần hoàn thiện trong ngày đầu tiên đi làm.
 
-### Chức Năng 4: Tính Toán Lương Tự Động & Chế Độ Riêng Tư (Privacy Mode)
+### Chức Năng 4: Tính Toán Lương Tự Động (Privacy Mode — chưa triển khai)
 - **Tác nhân**: Kế toán nhân sự (Tính lương) và Nhân viên (Tra cứu phiếu lương).
 - **Luồng hoạt động qua 4 tầng**:
   1. *FE*: Kế toán vào `/dashboard/hr/payroll`, chọn kỳ lương Tháng 08/2026 và nhấn "Tính lương toàn công ty".
@@ -244,8 +246,24 @@ Schema Prisma định nghĩa 20 models chuẩn hóa phân thành 3 Bounded Conte
      - Sinh các bản ghi `Payslip` trạng thái `CONFIRMED`.
   4. *Tra cứu an toàn*:
      - Nhân viên đăng nhập vào trang `/dashboard/payslips`.
-     - Trình duyệt kích hoạt `Privacy Mode Context` mặc định che giấu các con số lương bằng chuỗi ký tự `•••••• VND`.
-     - Nhân viên bấm nút "Hiển thị" (biểu tượng mắt) hoặc nhập mã PIN để xem chi tiết các khoản thu nhập thực tế.
+     - *(Thiết kế dự kiến)* Trình duyệt kích hoạt `Privacy Mode Context` mặc định che giấu các con số lương bằng chuỗi `•••••• VND`.
+     - **(THỰC TẾ: `PrivacyModeContext` và cơ chế PIN chưa tồn tại trong mã nguồn — trang phiếu lương hiển thị số liệu trực tiếp. Xem mục "TRẠNG THÁI THỰC TẾ" cuối tài liệu.)**
+
+---
+## TRẠNG THÁI THỰC TẾ (đã kiểm code)
+
+> Bổ sung sau khi kiểm trực tiếp mã nguồn. Tài liệu phía trên giữ nguyên như tư liệu planning lịch sử; các claim sai quan trọng đã được ghi chú "(thực tế: ...)" ngay tại chỗ.
+
+| Claim trong tài liệu | Thực tế đã kiểm | Bằng chứng |
+|---|---|---|
+| AI microservice dùng **LangChain, PyMuPDF, pdfplumber, Cosine Similarity** | **KHÔNG** | `apps/ai-service/requirements.txt` chỉ có `fastapi==0.115.0`, `uvicorn[standard]==0.30.0`, `pydantic==2.9.0`, `httpx==0.27.0` |
+| Endpoint **`POST /api/v1/auth/refresh`** (đổi Refresh Token) | **KHÔNG tồn tại** | `apps/backend/src/modules/auth/auth.controller.ts` không khai báo route `/auth/refresh` |
+| Xác thực email bằng **mã OTP** | **SAI loại** — dùng **link token** (hex 32 byte) | `auth.service.ts` `verifyCandidateEmail(token)` → `/auth/verify?token=...` |
+| **Privacy Mode** / `PrivacyModeContext` che lương bằng PIN | **KHÔNG tồn tại** | grep toàn repo: 0 kết quả `PrivacyModeContext` |
+| Bảng Kanban **kéo thả** (drag & drop, `DndContext`) | **KHÔNG** — chuyển stage bằng **tab**; @dnd-kit chỉ dùng `useSortable`/`useDroppable` | grep `DndContext` trong `apps/` = 0 |
+| 2 file prisma trùng nhau (`apps/backend/prisma` vs `packages/db/prisma`) | Đã xoá nhánh `apps/backend/prisma` (copy thừa, `migration.sql` trùng 100%, không tham chiếu) | `diff` 2 file init = identical |
+
+*(Xem thêm bảng đối chiếu chi tiết tại `docs/planning/Tien_Do_Va_Do_Hoan_Thien_Chi_Tiet.md` → mục "TRẠNG THÁI THỰC TẾ (đã kiểm code)".)*
 
 ---
 *Tài liệu được biên soạn và bảo chứng bởi Ban Kiến Trúc Kỹ Thuật Dự Án HRMind ATS & HRM.*

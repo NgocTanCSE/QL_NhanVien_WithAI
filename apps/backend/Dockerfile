@@ -12,6 +12,8 @@ RUN npm ci --prefer-offline --no-audit --no-fund --loglevel=error
 COPY . .
 RUN npx prisma generate --schema packages/db/prisma/schema.prisma
 RUN npx turbo run build --filter=@repo/backend...
+# Prune to produce out/json and out/full consumed by the installer stage
+RUN npx turbo prune @repo/backend --docker
 
 FROM base AS installer
 RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
@@ -37,10 +39,10 @@ ENV HOME=/home/backend
 COPY --from=installer --chown=backend:backend /app .
 RUN mkdir -p /app/storage/uploads && chown -R backend:backend /app/storage
 
-COPY --chown=backend:backend apps/backend/entrypoint.prod.sh /app/apps/backend/entrypoint.prod.sh
-RUN chmod +x /app/apps/backend/entrypoint.prod.sh
+COPY --chown=backend:backend scripts/backend/entrypoint.prod.sh /app/scripts/backend/entrypoint.prod.sh
+RUN chmod +x /app/scripts/backend/entrypoint.prod.sh
 
 WORKDIR /app/apps/backend
 USER backend
 
-CMD /app/apps/backend/entrypoint.prod.sh
+CMD /app/scripts/backend/entrypoint.prod.sh

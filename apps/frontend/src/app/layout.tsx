@@ -6,24 +6,22 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { LanguageProvider } from "@/providers/language-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { config } from "@/lib/config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+  subsets: ["latin"] });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+  subsets: ["latin"] });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://ats-recruitment.vercel.app');
+  const { siteUrl } = config;
 
 export const metadata: Metadata = {
   title: {
     default: "ATS Premium - Hệ thống Tuyển dụng 4.0",
-    template: "%s | ATS Premium",
-  },
+    template: "%s | ATS Premium" },
   description: "Hệ thống quản lý tuyển dụng và ứng viên hiện đại, tinh gọn và hiệu quả. CV tự động, AI đánh giá và quy trình Hiring chuyên nghiệp.",
   keywords: ["tuyển dụng", "ATS", "quản lý nhân sự", "HR Tech", "tìm việc làm", "hiring system"],
   authors: [{ name: "ATS Team" }],
@@ -35,21 +33,16 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: 'ATS Recruitment Premium',
     title: 'Hệ Thống Tuyển Dụng Thông Minh - ATS Premium',
-    description: 'Nền tảng quản lý tuyển dụng (ATS) tích hợp AI dành cho doanh nghiệp chuyên nghiệp.',
-  },
+    description: 'Nền tảng quản lý tuyển dụng (ATS) tích hợp AI dành cho doanh nghiệp chuyên nghiệp.' },
   twitter: {
     card: 'summary',
     title: 'Hệ Thống Tuyển Dụng Thông Minh - ATS Premium',
-    description: 'Tối ưu hóa quy trình tuyển dụng với công nghệ AI hàng đầu.',
-  },
+    description: 'Tối ưu hóa quy trình tuyển dụng với công nghệ AI hàng đầu.' },
   icons: {
-    icon: "/favicon.ico",
-  },
-};
+    icon: "/favicon.ico" } };
 
 export default function RootLayout({
-  children,
-}: Readonly<{
+  children }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (

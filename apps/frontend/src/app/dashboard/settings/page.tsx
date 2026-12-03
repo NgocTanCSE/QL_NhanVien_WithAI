@@ -15,9 +15,7 @@ import {
   Globe, 
   Moon, 
   Save,
-  CheckCircle2,
   Zap,
-  MoreVertical,
   ShieldAlert,
   Trash2,
   RefreshCcw,
@@ -38,6 +36,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'profile' | 'admin' | 'notifications' | 'security'>('profile');
   const isAdmin = authUser?.role === 'ADMIN';
+  const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -48,8 +47,7 @@ export default function SettingsPage() {
       const res = await api.get('/notifications/preferences');
       return res.data;
     },
-    enabled: activeTab === 'notifications',
-  });
+    enabled: activeTab === 'notifications' });
 
   const [emailEnabled, setEmailEnabled] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -70,7 +68,7 @@ export default function SettingsPage() {
     enabled: isAdmin && activeTab === 'admin'
   });
   
-  const { data: profile, isLoading, error, refetch: refetchProfile } = useQuery<any>({
+  const { data: profile, isLoading } = useQuery<any>({
     queryKey: ['my-profile'],
     queryFn: async () => {
       const res = await api.get('/employees/profile');
@@ -99,12 +97,16 @@ export default function SettingsPage() {
       await api.put(`/users/${userId}`, data);
       toast.success(t('users.edit_role') + ': OK');
       refetchUsers();
-    } catch (err) {
+    } catch {
       toast.error('Failed to update user');
     }
   };
 
   const handleChangePassword = async () => {
+    if (!oldPassword) {
+      toast.error('Vui lòng nhập mật khẩu hiện tại');
+      return;
+    }
     if (!newPassword || newPassword.length < 6) {
       toast.error('Mật khẩu phải có ít nhất 6 ký tự');
       return;
@@ -115,12 +117,22 @@ export default function SettingsPage() {
     }
     setIsChangingPassword(true);
     try {
-      await api.put(`/users/${authUser?.id}`, { password: newPassword });
+      // Đổi mật khẩu chính mình qua /auth/change-password (không còn gọi PUT /users/:id
+      // — route đó chỉ ADMIN được phép, HR/EMPLOYEE bị 403).
+      await api.post('/auth/change-password', { oldPassword, newPassword });
       toast.success('Đổi mật khẩu thành công');
+      setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch (err) {
-      toast.error('Lỗi khi đổi mật khẩu');
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const raw = err?.response?.data?.error?.message ?? err?.response?.data?.message;
+      const msg = typeof raw === 'object' && raw?.message ? raw.message : raw;
+      if (status === 400 || status === 401) {
+        toast.error(typeof msg === 'string' && msg ? msg : 'Mật khẩu hiện tại không đúng');
+      } else {
+        toast.error('Lỗi khi đổi mật khẩu');
+      }
     } finally {
       setIsChangingPassword(false);
     }
@@ -274,7 +286,7 @@ export default function SettingsPage() {
                         notes: formData.intro
                       });
                       toast.success(t('settings.form.save') + ': OK');
-                    } catch (err) {
+                    } catch {
                       toast.error('Error saving profile');
                     } finally {
                       setSaving(false);
@@ -350,6 +362,13 @@ export default function SettingsPage() {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <Input
                           type="password"
+                          placeholder="Mật khẩu hiện tại"
+                          value={oldPassword}
+                          onChange={(e) => setOldPassword(e.target.value)}
+                          className="h-12 bg-white dark:bg-white/5 border-none rounded-2xl px-4"
+                        />
+                        <Input
+                          type="password"
                           placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
@@ -364,7 +383,7 @@ export default function SettingsPage() {
                         />
                         <Button
                           onClick={handleChangePassword}
-                          disabled={isChangingPassword || !newPassword || !confirmPassword}
+                          disabled={isChangingPassword || !oldPassword || !newPassword || !confirmPassword}
                           className="h-12 rounded-2xl bg-[#1C1C1C] dark:bg-white text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-lg shadow-black/10"
                         >
                           {isChangingPassword ? 'Đang lưu...' : t('settings.form.save')}

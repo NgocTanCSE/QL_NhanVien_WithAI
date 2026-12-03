@@ -3,27 +3,19 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: ["@repo/shared-types"],
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   images: {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**',
-      },
+        hostname: '**' },
       {
         protocol: 'http',
-        hostname: 'localhost',
-      },
+        hostname: 'localhost' },
       {
         protocol: 'https',
-        hostname: '**.huggingface.co',
-      },
+        hostname: '**.huggingface.co' },
     ],
-    unoptimized: process.env.NODE_ENV === 'development',
-  },
-  productionBrowserSourceMaps: false,
-};
+    unoptimized: process.env.NODE_ENV === 'development' },
+  productionBrowserSourceMaps: false };
 
 export default nextConfig;

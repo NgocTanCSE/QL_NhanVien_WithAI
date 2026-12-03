@@ -8,27 +8,16 @@ import {
   Users, 
   TrendingUp, 
   ShieldCheck, 
-  Activity, 
-  ChevronRight,
-  ArrowUpRight,
-  ArrowDownRight
-} from 'lucide-react';
+  Activity,
+   } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
+import {
   Tooltip, 
   ResponsiveContainer,
   PieChart,
   Pie,
-  Cell,
-  BarChart,
-  Bar
-} from 'recharts';
+  Cell } from 'recharts';
 
 const COLORS = ['#1C1C1C', '#E5ECF6', '#949494', '#E3F5FF', '#FFD384'];
 
@@ -38,8 +27,7 @@ export default function AdminDashboardPage() {
     queryFn: async () => {
       const res = await api.get('/reports/system-stats');
       return res.data;
-    },
-  });
+    } });
 
   if (isLoading) return <LoadingSkeleton type="stat" />;
 

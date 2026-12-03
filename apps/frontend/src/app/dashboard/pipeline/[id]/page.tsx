@@ -3,11 +3,10 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { CandidateDetailContent } from '@/components/pipeline/candidate-detail-content';
-import { ModernPdfViewer } from '@/components/pipeline/modern-pdf-viewer';
+import { CandidateDetailContent } from '@/components/app/pipeline/candidate-detail-content';
+import { ModernPdfViewer } from '@/components/app/pipeline/modern-pdf-viewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
-import { toast } from 'sonner';
 
 export default function CandidateDetailPage() {
   const { id } = useParams();
@@ -19,8 +18,7 @@ export default function CandidateDetailPage() {
       const res = await api.get(`/applications/${id}`);
       return res.data;
     },
-    enabled: !!id,
-  });
+    enabled: !!id });
 
   if (isLoading) {
     return (
@@ -68,7 +66,7 @@ export default function CandidateDetailPage() {
            </div>
            <Button
              onClick={() => window.open(application.candidate?.cvUrl, '_blank')}
-             className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl h-10 px-6 text-[10px] font-black uppercase tracking-widest gap-2 shadow-lg shadow-indigo-500/20"
+             className="bg-brand hover:bg-brand/90 text-brand-foreground rounded-xl h-10 px-6 text-[10px] font-black uppercase tracking-widest gap-2 shadow-md"
            >
              <ExternalLink className="w-4 h-4" /> Mở CV Tab mới
            </Button>
@@ -83,7 +81,7 @@ export default function CandidateDetailPage() {
             candidateId={application.candidateId}
             name={application.candidate?.fullName || 'Không rõ tên'}
             email={application.candidate?.email || 'N/A'}
-            score={application.aiMatchingScore || 0}
+            score={application.aiMatchingScore ?? null}
             cvUrl={application.candidate?.cvUrl}
             initialNotes={application.notes}
             initialStatus={application.status}
@@ -94,7 +92,7 @@ export default function CandidateDetailPage() {
 
         {/* CỘT PHẢI: XEM CV TRỰC TIẾP */}
         <div className="lg:col-span-6 xl:col-span-7 bg-white dark:bg-[#1C1C1C] rounded-[48px] border border-[#1C1C1C]/5 dark:border-white/5 shadow-2xl overflow-hidden flex flex-col relative group">
-           <div className="absolute top-6 left-6 z-20 px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-indigo-500/20 animate-pulse">
+           <div className="absolute top-6 left-6 z-20 px-6 py-2.5 bg-muted text-foreground/40 rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] animate-pulse shadow-sm">
               TRUNG TÂM PHÂN TÍCH HỒ SƠ CAO CẤP
            </div>
            <div className="flex-1 bg-[#F7F9FB] dark:bg-black/20 p-4 pt-16">

@@ -3,24 +3,24 @@
 export const dynamic = 'force-dynamic';
 
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { CandidateCard } from '@/components/pipeline/candidate-card';
+import { CandidateCard } from '@/components/app/pipeline/candidate-card';
 import { toast } from 'sonner';
-import { Search, Filter, Plus, Briefcase, ChevronDown, Zap, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
+import { Search, Plus, Briefcase, ChevronDown, Zap, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 
 const STAGES = [
   { id: 'NEW', title: 'Hồ sơ mới', colorClass: 'data-[state=active]:bg-gray-800 data-[state=active]:text-white' },
   { id: 'SCREENING', title: 'Sàng lọc', colorClass: 'data-[state=active]:bg-blue-600 data-[state=active]:text-white' },
-  { id: 'REVIEWING', title: 'Đang duyệt', colorClass: 'data-[state=active]:bg-indigo-600 data-[state=active]:text-white' },
+  { id: 'REVIEWING', title: 'Đang duyệt', colorClass: 'data-[state=active]:bg-brand data-[state=active]:text-brand-foreground' },
   { id: 'INTERVIEW', title: 'Phỏng vấn', colorClass: 'data-[state=active]:bg-purple-600 data-[state=active]:text-white' },
   { id: 'OFFER', title: 'Mời làm việc', colorClass: 'data-[state=active]:bg-orange-500 data-[state=active]:text-white' },
   { id: 'HIRED', title: 'Đã tuyển', colorClass: 'data-[state=active]:bg-emerald-600 data-[state=active]:text-white' },
@@ -29,7 +29,6 @@ const STAGES = [
 
 export default function PipelinePage() {
   const { isHR, isAdmin } = useAuth();
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('NEW');
@@ -56,15 +55,6 @@ export default function PipelinePage() {
     }
   });
 
-  const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string, status: string }) => {
-      return api.put(`/applications/${id}/status`, { status });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['applications'] });
-      toast.success('Đã cập nhật trạng thái ứng viên');
-    }
-  });
 
   const handleCreateCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +64,7 @@ export default function PipelinePage() {
       toast.success('Đã tạo ứng viên mới');
       setIsCandidateDialogOpen(false);
       setCandidateForm({ fullName: '', email: '', phone: '', source: 'DIRECT' });
-    } catch (err) {
+    } catch {
       toast.error('Lỗi khi tạo ứng viên');
     } finally {
       setCandidateLoading(false);
@@ -188,7 +178,7 @@ export default function PipelinePage() {
                       candidateId={app.candidate.id}
                       name={app.candidate.fullName}
                       email={app.candidate.email}
-                      score={app.aiMatchingScore || 0}
+                      score={app.aiMatchingScore ?? null}
                       date={app.appliedAt || app.createdAt}
                       cvUrl={app.candidate.cvUrl}
                       initialNotes={app.notes}

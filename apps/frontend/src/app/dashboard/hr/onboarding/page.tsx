@@ -12,9 +12,7 @@ import {
   TrendingUp, 
   Search,
   ChevronRight,
-  Mail,
-  User
-} from 'lucide-react';
+  Mail } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -28,8 +26,7 @@ export default function HROnboardingPage() {
     queryFn: async () => {
       const res = await api.get('/employees/all-onboarding');
       return res.data;
-    },
-  });
+    } });
 
   const filteredData = onboardingData?.filter(item => 
     item.fullName?.toLowerCase().includes(search.toLowerCase()) ||

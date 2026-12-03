@@ -13,8 +13,9 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Briefcase, LogOut, User, LayoutDashboard, Settings } from 'lucide-react';
+import { Briefcase, LogOut, LayoutDashboard} from 'lucide-react';
 import { toast } from 'sonner';
+import { Logo } from '@/components/logo';
 
 export function PublicHeader() {
   const [user, setUser] = useState<any>(null);
@@ -25,7 +26,7 @@ export function PublicHeader() {
     if (storedUser) {
       try {
         setUser(JSON.parse(storedUser));
-      } catch (e) {
+      } catch {
         console.error('Failed to parse user from localStorage');
       }
     }
@@ -47,26 +48,23 @@ export function PublicHeader() {
   };
 
   return (
-    <nav className="h-16 px-6 md:px-12 flex justify-between items-center bg-white/80 backdrop-blur-sm sticky top-0 z-50 border-b border-[#1C1C1C]/5">
+    <nav className="h-16 px-6 md:px-12 flex justify-between items-center bg-white/80 backdrop-blur-sm sticky top-0 z-50 border-b border-border">
       <Link href="/" className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] flex items-center justify-center text-white font-bold text-lg shadow-sm">
-          A
-        </div>
-        <span className="font-bold text-xl tracking-tight text-[#1C1C1C]">ATS Premium</span>
+        <Logo className="h-9 w-auto" />
       </Link>
       
       <div className="flex items-center gap-4 md:gap-8">
-        <Link href="/jobs" className="text-sm font-medium text-[#1C1C1C]/60 hover:text-[#1C1C1C] transition-colors hidden sm:block">
+        <Link href="/jobs" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden sm:block">
           Tuyển Dụng
         </Link>
         
         {user ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 overflow-hidden ring-2 ring-[#1C1C1C]/5 hover:ring-[#1C1C1C]/10 transition-all">
+              <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 overflow-hidden ring-2 ring-border hover:ring-muted transition-all">
                 <Avatar className="h-10 w-10">
                   <AvatarImage src={user.avatarUrl || ''} alt={user.email} />
-                  <AvatarFallback className="bg-[#E3F5FF] text-[#1C1C1C] font-bold">
+                  <AvatarFallback className="bg-secondary text-foreground font-bold">
                     {user.email?.charAt(0).toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>
@@ -103,7 +101,7 @@ export function PublicHeader() {
           </DropdownMenu>
         ) : (
           <Link href="/login">
-            <Button variant="outline" className="rounded-lg border-[#1C1C1C]/10 text-[#1C1C1C] hover:bg-[#F7F9FB] transition-all px-6">
+            <Button variant="outline" className="rounded-lg border-border text-foreground hover:bg-secondary transition-all px-6">
               Đăng nhập
             </Button>
           </Link>

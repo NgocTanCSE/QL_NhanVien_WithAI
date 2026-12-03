@@ -29,7 +29,7 @@ async function main() {
   const hrExists = await prisma.user.findUnique({ where: { email: hrEmail } });
   let hrUser;
   if (!hrExists) {
-    const defaultPassword = process.env.SEED_HR_PASSWORD || 'HrPass@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const defaultPassword = process.env.SEED_HR_PASSWORD || 'password123';
     const hrPasswordHash = await bcrypt.hash(defaultPassword, 10);
     hrUser = await prisma.user.create({
       data: {
@@ -48,7 +48,7 @@ async function main() {
   const interviewerExists = await prisma.user.findUnique({ where: { email: interviewerEmail } });
   let interviewerUser;
   if (!interviewerExists) {
-    const defaultPassword = process.env.SEED_INTERVIEWER_PASSWORD || 'InterviewPass@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const defaultPassword = process.env.SEED_INTERVIEWER_PASSWORD || 'password123';
     const interviewerPasswordHash = await bcrypt.hash(defaultPassword, 10);
     interviewerUser = await prisma.user.create({
       data: {
@@ -67,7 +67,7 @@ async function main() {
   const empExists = await prisma.user.findUnique({ where: { email: empEmail } });
   let empUser;
   if (!empExists) {
-    const defaultPassword = process.env.SEED_EMPLOYEE_PASSWORD || 'EmpPass@123' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const defaultPassword = process.env.SEED_EMPLOYEE_PASSWORD || 'password123';
     const empPasswordHash = await bcrypt.hash(defaultPassword, 10);
     empUser = await prisma.user.create({
       data: {
@@ -80,10 +80,10 @@ async function main() {
     await prisma.employeeProfile.create({
       data: {
         userId: empUser.id,
-        employeeCode: 'EMP001',
+        employeeCode: `EMP-${String(1).padStart(4, '0')}`,
         department: 'IT',
         position: 'Software Engineer',
-        baseSalary: 5000,
+        baseSalary: 15000000,
         joinDate: new Date(),
       },
     });
@@ -99,8 +99,8 @@ async function main() {
       data: {
         title: 'Software Engineer',
         description: '<p>Join our tech team to build amazing products.</p>',
-        salaryMin: 5000,
-        salaryMax: 8000,
+        salaryMin: 15000000,
+        salaryMax: 25000000,
         department: 'Engineering',
         headcount: 3,
         status: 'OPEN',
@@ -120,8 +120,8 @@ async function main() {
       data: {
         title: 'Product Manager',
         description: '<p>Lead product strategy and execution.</p>',
-        salaryMin: 6000,
-        salaryMax: 10000,
+        salaryMin: 18000000,
+        salaryMax: 25000000,
         department: 'Product',
         headcount: 1,
         status: 'OPEN',
@@ -141,8 +141,8 @@ async function main() {
       data: {
         title: 'UI/UX Designer',
         description: '<p>Design beautiful and intuitive user interfaces.</p>',
-        salaryMin: 4000,
-        salaryMax: 7000,
+        salaryMin: 12000000,
+        salaryMax: 18000000,
         department: 'Design',
         headcount: 2,
         status: 'OPEN',
@@ -190,7 +190,6 @@ async function main() {
             candidateId: candidates[i].id,
             jobId: targetJob.id,
             status: statuses[i % statuses.length],
-            aiMatchingScore: Math.min(70 + i * 8, 100),
           },
         });
 
@@ -218,7 +217,7 @@ async function main() {
           await prisma.offer.create({
             data: {
               applicationId: app.id,
-              salaryOffered: 6000,
+              salaryOffered: 20000000,
               benefits: 'Health insurance, 13th month salary',
               status: statuses[i % statuses.length] === 'HIRED' ? 'ACCEPTED' : 'PENDING',
             },
@@ -341,10 +340,10 @@ async function main() {
         userId: empUser.id,
         month: 11,
         year: 2024,
-        baseSalary: 5000,
-        bonus: 500,
-        deductions: 200,
-        netSalary: 5300,
+        baseSalary: 15000000,
+        bonus: 1000000,
+        deductions: 500000,
+        netSalary: 15500000,
         status: 'PAID',
         processedBy: hrUser.id,
       },
@@ -354,10 +353,10 @@ async function main() {
         userId: empUser.id,
         month: 12,
         year: 2024,
-        baseSalary: 5000,
+        baseSalary: 15000000,
         bonus: 0,
-        deductions: 200,
-        netSalary: 4800,
+        deductions: 500000,
+        netSalary: 14500000,
         status: 'DRAFT',
         processedBy: hrUser.id,
       },

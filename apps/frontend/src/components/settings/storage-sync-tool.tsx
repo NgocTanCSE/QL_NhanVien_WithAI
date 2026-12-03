@@ -3,7 +3,7 @@
 import { useMutation } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { RefreshCw, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 

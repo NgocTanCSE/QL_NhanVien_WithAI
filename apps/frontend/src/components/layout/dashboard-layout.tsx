@@ -5,45 +5,32 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useLanguage } from '@/providers/language-provider';
+import { Logo } from '@/components/logo';
 import { 
   Users, 
   Briefcase, 
   Calendar, 
   LayoutDashboard, 
   Search, 
-  Bell, 
   Settings, 
   LogOut,
   ChevronRight,
-  PieChart,
-  UserCheck,
-  TrendingUp,
-  X,
   Menu,
   Activity,
   User,
   Wallet,
   CheckSquare,
-  ScrollText,
   ShieldCheck,
-  CircleDollarSign,
   History,
   Layers
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { toast } from 'sonner';
 import { NotificationPopover } from '@/components/dashboard/notification-popover';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
-import { 
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -58,8 +45,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
     const isCandidate = user.role === 'CANDIDATE';
     const isEmployee = user.role === 'EMPLOYEE';
-    const isAdmin = user.role === 'ADMIN';
-    const isHR = user.role === 'HR';
 
     // Restricted paths for Candidates & Employees
     const hrAdminPaths = [
@@ -92,8 +77,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       return res.data.slice(0, 10);
     },
     enabled: typeof window !== 'undefined' && user?.role !== 'CANDIDATE',
-    refetchInterval: typeof window !== 'undefined' && user?.role !== 'CANDIDATE' ? 30000 : false,
-  });
+    refetchInterval: typeof window !== 'undefined' && user?.role !== 'CANDIDATE' ? 30000 : false });
 
   const navGroups = [
     {
@@ -166,26 +150,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   });
 
   return (
-    <div className="flex h-screen bg-[#F7F9FB] dark:bg-[#1C1C1C] font-sans text-[#1C1C1C] dark:text-white transition-colors duration-300">
+    <div className="flex h-screen bg-background dark:bg-background font-sans text-foreground dark:text-foreground transition-colors duration-300">
       {/* Mobile Overlay */}
       {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-[#1C1C1C]/20 backdrop-blur-sm z-40 md:hidden"
+        <button type="button" aria-label="Đóng thanh điều hướng" 
+          className="fixed inset-0 bg-foreground/20 backdrop-blur-sm z-40 md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside className={cn(
-        "bg-white dark:bg-[#282828] border-r border-[#1C1C1C]/5 dark:border-white/5 transition-all duration-300 flex flex-col z-50",
+        "bg-card dark:bg-card border-r border-border dark:border-border transition-all duration-300 flex flex-col z-50",
         "fixed md:relative h-full", // Mobile: fixed, Desktop: relative
         isSidebarOpen ? "w-[240px] translate-x-0" : "w-[64px] md:translate-x-0 -translate-x-full"
       )}>
         {/* Header */}
-        <Link href="/" className="h-16 flex items-center px-4 border-b border-[#1C1C1C]/5 dark:border-white/5 overflow-hidden hover:bg-[#1C1C1C]/2 dark:hover:bg-white/2 transition-colors">
-          <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] dark:bg-white flex items-center justify-center text-white dark:text-black font-bold text-lg shrink-0 shadow-sm">
-            A
-          </div>
+        <Link href="/" className="h-16 flex items-center px-4 border-b border-border dark:border-border overflow-hidden hover:bg-muted/30 dark:hover:bg-foreground/2 transition-colors">
+          <Logo className="h-9 w-auto" />
           {isSidebarOpen && <span className="ml-3 font-bold text-lg tracking-tight truncate">ATS Premium</span>}
         </Link>
 
@@ -194,7 +176,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {filteredNavGroups.map((group) => (
             <div key={group.title} className="space-y-1">
               {isSidebarOpen && (
-                <h4 className="px-3 text-[10px] font-bold text-[#1C1C1C]/30 dark:text-white/30 uppercase tracking-[0.2em] mb-3">
+                <h4 className="px-3 text-[10px] font-bold text-foreground/30 dark:text-foreground/30 uppercase tracking-[0.2em] mb-3">
                   {group.title}
                 </h4>
               )}
@@ -204,11 +186,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Link key={item.name} href={item.href}>
                     <div className={cn(
                       "group flex items-center h-10 px-3 rounded-xl transition-all relative",
-                      isActive ? "bg-[#1C1C1C]/10 dark:bg-white/10 text-[#1C1C1C] dark:text-white" : "text-[#1C1C1C]/50 dark:text-white/50 hover:text-[#1C1C1C] dark:hover:text-white hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5"
+                      isActive ? "bg-foreground/10 dark:bg-foreground/10 text-foreground dark:text-foreground" : "text-foreground/50 dark:text-foreground/50 hover:text-foreground dark:hover:text-foreground hover:bg-foreground/5 dark:hover:bg-foreground/5"
                     )}>
-                      <item.icon className={cn("w-5 h-5 shrink-0 transition-transform group-hover:scale-110", isActive ? "text-[#1C1C1C] dark:text-white" : "text-[#1C1C1C]/40 dark:text-white/40 group-hover:text-[#1C1C1C] dark:group-hover:text-white")} />
+                      <item.icon className={cn("w-5 h-5 shrink-0 transition-transform group-hover:scale-110", isActive ? "text-foreground dark:text-foreground" : "text-foreground/40 dark:text-foreground/40 group-hover:text-foreground dark:group-hover:text-foreground")} />
                       {isSidebarOpen && <span className="ml-3 text-sm font-bold truncate">{item.name}</span>}
-                      {isActive && <div className="absolute left-[-12px] w-1 h-5 bg-[#1C1C1C] dark:bg-white rounded-r-full" />}
+                      {isActive && <div className="absolute left-[-12px] w-1 h-5 bg-foreground dark:bg-foreground rounded-r-full" />}
                     </div>
                   </Link>
                 );
@@ -218,15 +200,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Footer / User Profile */}
-        <div className="p-4 border-t border-[#1C1C1C]/5">
+        <div className="p-4 border-t border-border">
            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#E5ECF6] flex items-center justify-center font-bold text-xs text-[#1C1C1C]/60 uppercase shadow-sm">
+              <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs text-foreground/60 uppercase shadow-sm">
                 {user?.email?.charAt(0) || 'U'}
               </div>
               {isSidebarOpen && (
                 <div className="flex-1 overflow-hidden">
                    <p className="text-xs font-bold truncate">{user?.email}</p>
-                   <p className="text-[10px] text-[#1C1C1C]/40 font-bold uppercase tracking-widest">{user?.role}</p>
+                   <p className="text-[10px] text-foreground/40 font-bold uppercase tracking-widest">{user?.role}</p>
                 </div>
               )}
            </div>
@@ -245,12 +227,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Main Area */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         {/* Topbar */}
-        <header className="h-16 bg-white/80 dark:bg-black/60 backdrop-blur-md border-b border-[#1C1C1C]/5 dark:border-white/5 px-8 flex items-center justify-between z-40 sticky top-0">
+        <header className="h-16 bg-card/80 dark:bg-background/60 backdrop-blur-md border-b border-border dark:border-border px-8 flex items-center justify-between z-40 sticky top-0">
           <div className="flex items-center gap-4">
-            <button onClick={() => setSidebarOpen(!isSidebarOpen)} className="p-2 hover:bg-[#1C1C1C]/5 dark:hover:bg-white/5 rounded-xl transition-all">
+            <button onClick={() => setSidebarOpen(!isSidebarOpen)} className="p-2 hover:bg-foreground/5 dark:hover:bg-foreground/5 rounded-xl transition-all">
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center text-xs font-bold tracking-widest uppercase text-[#1C1C1C]/40 dark:text-white/40 ml-4 hidden md:flex">
+            <div className="flex items-center text-xs font-bold tracking-widest uppercase text-foreground/40 dark:text-foreground/40 ml-4 hidden md:flex">
                 {pathname?.includes('admin') ? t('sidebar.system') : 'DASHBOARD'} <ChevronRight className="w-3 h-3 mx-2" /> 
               {pathname?.split('/').pop()?.replace(/-/g, ' ')}
             </div>
@@ -258,10 +240,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-6">
              <div className="relative group hidden lg:block">
-               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C1C1C]/20 dark:text-white/20 group-focus-within:text-[#1C1C1C]/60 dark:group-focus-within:text-white/60 transition-colors" />
+               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/20 dark:text-foreground/20 group-focus-within:text-foreground/60 dark:group-focus-within:text-foreground/60 transition-colors" />
                <Input 
                  placeholder={t('navbar.search')} 
-                 className="h-10 w-64 bg-[#1C1C1C]/5 dark:bg-white/5 border-none rounded-xl pl-9 text-xs font-medium focus-visible:ring-1 focus-visible:ring-[#1C1C1C]/10 dark:focus-visible:ring-white/10" 
+                 className="h-10 w-64 bg-foreground/5 dark:bg-foreground/5 border-none rounded-xl pl-9 text-xs font-medium focus-visible:ring-1 focus-visible:ring-ring dark:focus-visible:ring-white/10" 
                  onKeyDown={(e) => {
                    if (e.key === 'Enter') {
                      toast.success(t('navbar.search') + ': ' + (e.target as HTMLInputElement).value);
@@ -275,7 +257,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
              <ThemeToggle />
              
              <Link href="/dashboard/settings">
-               <button className="p-2.5 rounded-xl hover:bg-[#1C1C1C]/5 text-[#1C1C1C]/60 transition-all">
+               <button className="p-2.5 rounded-xl hover:bg-foreground/5 text-foreground/60 transition-all">
                  <Settings className="w-5 h-5" />
                </button>
              </Link>
@@ -290,30 +272,30 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Persistent Activity Right Sidebar (Admin/HR Only) */}
       {(user?.role === 'ADMIN' || user?.role === 'HR') && (
-        <aside className="hidden 2xl:flex w-[320px] bg-white dark:bg-[#1C1C1C] border-l border-[#1C1C1C]/5 dark:border-white/5 flex flex-col">
-         <div className="h-16 flex items-center px-6 border-b border-[#1C1C1C]/5 dark:border-white/5">
-           <h3 className="font-bold flex items-center gap-2 dark:text-white">
+        <aside className="hidden 2xl:flex w-[320px] bg-card dark:bg-background border-l border-border dark:border-border flex flex-col">
+         <div className="h-16 flex items-center px-6 border-b border-border dark:border-border">
+           <h3 className="font-bold flex items-center gap-2 dark:text-foreground">
              <Activity className="w-4 h-4 text-indigo-500" /> {language === 'vi' ? 'Hoạt động mới nhất' : 'Latest Activity'}
            </h3>
          </div>
          <div className="flex-1 p-6 space-y-6 overflow-y-auto custom-scrollbar">
             {recentApps?.map((app: any, i: number) => (
               <div key={i} className="flex gap-4 group cursor-pointer animate-in fade-in slide-in-from-right-4 duration-500" style={{ animationDelay: `${i * 100}ms` }}>
-                 <div className="w-8 h-8 rounded-full bg-[#E5ECF6] dark:bg-white/5 flex items-center justify-center text-[10px] font-bold text-[#1C1C1C]/40 dark:text-white/40 shrink-0 italic shadow-sm">
+                 <div className="w-8 h-8 rounded-full bg-secondary dark:bg-foreground/5 flex items-center justify-center text-[10px] font-bold text-foreground/40 dark:text-foreground/40 shrink-0 italic shadow-sm">
                    {app.candidate.fullName.charAt(0).toUpperCase()}
                  </div>
                  <div className="flex-1">
-                    <p className="text-[11px] font-bold text-[#1C1C1C] dark:text-white leading-tight">
-                      <span className="text-[#1C1C1C] dark:text-white opacity-40 font-medium">{language === 'vi' ? 'Hồ sơ mới:' : 'New Candidate:'}</span> {app.candidate.fullName} 
-                      <span className="text-[#1C1C1C] dark:text-white opacity-40 font-medium ml-1">{language === 'vi' ? 'vừa ứng tuyển vị trí' : 'just applied for'}</span> {app.job.title}
+                    <p className="text-[11px] font-bold text-foreground dark:text-foreground leading-tight">
+                      <span className="text-foreground dark:text-foreground opacity-40 font-medium">{language === 'vi' ? 'Hồ sơ mới:' : 'New Candidate:'}</span> {app.candidate.fullName} 
+                      <span className="text-foreground dark:text-foreground opacity-40 font-medium ml-1">{language === 'vi' ? 'vừa ứng tuyển vị trí' : 'just applied for'}</span> {app.job.title}
                     </p>
-                    <p className="text-[9px] text-[#1C1C1C]/30 dark:text-white/30 mt-1 font-bold uppercase tracking-widest">{language === 'vi' ? 'Vừa xong' : 'Just now'}</p>
+                    <p className="text-[9px] text-foreground/30 dark:text-foreground/30 mt-1 font-bold uppercase tracking-widest">{language === 'vi' ? 'Vừa xong' : 'Just now'}</p>
                  </div>
               </div>
             ))}
             {(!recentApps || recentApps.length === 0) && (
               <div className="text-center py-12">
-                 <p className="text-[10px] font-bold text-[#1C1C1C]/20 dark:text-white/20 uppercase tracking-widest">
+                 <p className="text-[10px] font-bold text-foreground/20 dark:text-foreground/20 uppercase tracking-widest">
                    {language === 'vi' ? 'Chưa có hoạt động mới' : 'No recent activity'}
                  </p>
               </div>

@@ -5,11 +5,11 @@ He thong Quan tri Tuyen dung (ATS) the he moi tich hop Trí tuen nhan tao (Gemin
 ## Tinh nang noi bat
 
 - **Tro ly Gemini AI**: Tu dong phan tich CV, trich xuat thong tin va cham diem Matching Score (0-100%) dua tren JD.
-- **Kanban Pipeline**: Quy trinh tuyen dung truc quan voi giao dien keo thay mem mai.
+- **Pipeline tuyen dung**: 5 stage lop (Moi, Sang loc, Dang duyet, Phong van, Moi lam viec) + 2 trang thai ket thuc (Da tuyen, Tu choi), chuyen stage bang tab tren bang Pipeline.
 - **HR Analytics**: He thong bao cao Pheuyen tuyen dung (Funnel) va thong ke nguon ung vien theo thoi gian thuc.
-- **Online Assessment**: He thong bai kiem tra nang luc dau vao va phieu danh gia (Scorecard) chuyen nghiep.
+- **Online Assessment**: He thong bai kiem tra nang luc dau vao va phieu danh gia (Scorecard) chuyen nghiep — truy cap tai `/portal/test`.
 - **Career Site**: Cong nghe nghiep hien dai, ho tro ung tuy nhanh (Guest Apply) va tra cuu trang thai ho so.
-- **Bao mat & Phan quyen**: Che do Privacy Mode che luong va thong tin nham cam theo vai tro nguoi dung.
+- **Bao mat & Phan quyen**: Phan quyen RBAC theo vai tro nguoi dung (Admin/HR/Interviewer/Employee/Candidate).
 
 ## Cong nghe su dung
 
@@ -91,10 +91,10 @@ docker compose -f docker-compose.prod.yml up -d
 
 | Email | Password | Role |
 |-------|----------|------|
-| admin@example.com | ChangeMe123! | ADMIN |
-| hr@example.com | HrPass123! | HR |
-| employee@example.com | EmpPass123! | EMPLOYEE |
-| interviewer@example.com | InterviewPass123! | INTERVIEWER |
+| admin@ats.com | password123 | ADMIN |
+| hr@example.com | password123 | HR |
+| employee@example.com | password123 | EMPLOYEE |
+| interviewer@example.com | password123 | INTERVIEWER |
 
 ## API Endpoints Quan Trong
 

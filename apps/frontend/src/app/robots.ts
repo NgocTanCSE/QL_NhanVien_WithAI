@@ -5,8 +5,6 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/dashboard/', '/auth/', '/portal/', '/admin/'],
-    },
-    sitemap: 'https://ats-recruitment.vercel.app/sitemap.xml',
-  };
+      disallow: ['/dashboard/', '/auth/', '/portal/', '/admin/'] },
+    sitemap: 'https://ats-recruitment.vercel.app/sitemap.xml' };
 }

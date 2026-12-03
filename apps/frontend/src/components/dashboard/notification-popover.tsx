@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Bell, Info, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
+import React, { useState} from 'react';
+import { Bell, Info, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/providers/language-provider';
 import { useQuery } from '@tanstack/react-query';
@@ -41,14 +41,13 @@ export function NotificationPopover() {
       const res = await api.get('/notifications');
       return res.data;
     },
-    refetchInterval: 60000,
-  });
+    refetchInterval: 60000 });
 
   const markAllAsRead = async () => {
     try {
       await api.put('/notifications/mark-all-read');
       refetch();
-    } catch (err) {
+    } catch {
       console.error('Failed to mark all as read');
     }
   };
@@ -57,7 +56,7 @@ export function NotificationPopover() {
     try {
       await api.put(`/notifications/${id}/read`);
       refetch();
-    } catch (err) {
+    } catch {
       console.error('Failed to mark as read');
     }
   };
@@ -80,12 +79,12 @@ export function NotificationPopover() {
 
       {isOpen && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <button type="button" aria-label="Đóng thông báo" className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
           <div className="absolute right-0 mt-4 w-[360px] bg-white dark:bg-[#1C1C1C] rounded-3xl border border-[#1C1C1C]/10 dark:border-white/10 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
             <div className="p-5 border-b border-[#1C1C1C]/5 dark:border-white/5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                  <h3 className="font-bold text-sm">{t('navbar.notifications')}</h3>
-                 {unreadCount > 0 && <span className="bg-indigo-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{unreadCount}</span>}
+                 {unreadCount > 0 && <span className="bg-brand text-brand-foreground text-[9px] px-1.5 py-0.5 rounded-full">{unreadCount}</span>}
               </div>
               <button 
                 onClick={markAllAsRead}
@@ -100,7 +99,10 @@ export function NotificationPopover() {
                 notifications.map((n) => (
                   <div 
                     key={n.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => markAsRead(n.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); markAsRead(n.id); } }}
                     className={cn(
                       "p-5 flex gap-4 hover:bg-[#1C1C1C]/2 dark:hover:bg-white/2 cursor-pointer transition-colors relative border-b last:border-none border-[#1C1C1C]/5 dark:border-white/5",
                       !n.isRead && "bg-indigo-50/30 dark:bg-indigo-950/20"

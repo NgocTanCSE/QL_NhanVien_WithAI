@@ -7,8 +7,7 @@ import Link from 'next/link';
 
 export default function JobsError({
   error,
-  reset,
-}: {
+  reset }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {

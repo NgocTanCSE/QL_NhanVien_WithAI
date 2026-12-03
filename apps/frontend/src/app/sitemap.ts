@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { config } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,28 +9,21 @@ interface Job {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://ats-recruitment.vercel.app';
-  
-  // Safe way to get API URL without external dependencies for build resilience
-  const getSafeApiUrl = () => {
-    if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
-    return 'http://localhost:4000';
-  };
-
-  const apiUrl = getSafeApiUrl();
+  // URL được lấy từ config tập trung (được gán ở lib/config.ts)
+  const { siteUrl: baseUrl, apiUrl } = config;
 
   // Fetch jobs for dynamic routes
   let jobs: Job[] = [];
   try {
-    const res = await fetch(`${apiUrl}/jobs/public`, { 
+    const res = await fetch(`${apiUrl}/jobs/public`, {
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(5000) // Don't hang the build
     });
-    
+
     if (res.ok) {
       jobs = await res.json();
     }
-  } catch (error) {
+  } catch {
     console.warn('Sitemap fetch failed, using static routes only');
   }
 
@@ -37,22 +31,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}/jobs/${job.id}`,
     lastModified: job.updatedAt ? new Date(job.updatedAt) : new Date(),
     changeFrequency: 'weekly' as const,
-    priority: 0.7,
-  }));
+    priority: 0.7 }));
 
   return [
     {
       url: baseUrl,
       lastModified: new Date(),
       changeFrequency: 'daily',
-      priority: 1,
-    },
+      priority: 1 },
     {
       url: `${baseUrl}/jobs`,
       lastModified: new Date(),
       changeFrequency: 'daily',
-      priority: 0.9,
-    },
+      priority: 0.9 },
     ...jobRoutes,
   ];
 }

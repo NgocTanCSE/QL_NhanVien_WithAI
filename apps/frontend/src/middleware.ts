@@ -36,5 +36,4 @@ export const config = {
      * - jobs (public job board)
      */
     '/((?!api|_next/static|_next/image|favicon.ico|jobs).*)',
-  ],
-};
+  ] };
