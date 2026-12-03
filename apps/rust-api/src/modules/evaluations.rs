@@ -193,7 +193,7 @@ async fn average(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR", "INTERVIEWER"])?;
     let row: Option<(i64, f64)> = sqlx::query_as(
-        "SELECT count(*)::int, coalesce(avg(overall_score), 0) \
+        "SELECT count(*)::bigint, coalesce(avg(overall_score), 0) \
          FROM evaluations WHERE application_id = $1",
     )
     .bind(&application_id)

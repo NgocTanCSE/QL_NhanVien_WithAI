@@ -13,8 +13,15 @@ use serde_json::json;
 use crate::response::iso_z;
 use crate::state::AppState;
 
-const MAX_REQUESTS: u32 = 100;
-const WINDOW: Duration = Duration::from_secs(60);
+/// Cho phép override khi test/parity (mặc định 100 req/60s như TS).
+fn max_requests() -> u32 {
+    std::env::var("RATE_LIMIT_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(100)
+}
+fn window() -> Duration {
+    Duration::from_secs(
+        std::env::var("RATE_LIMIT_WINDOW_SEC").ok().and_then(|v| v.parse().ok()).unwrap_or(60),
+    )
+}
 const MAX_TRACKED_IPS: usize = 5000;
 
 fn client_ip(req: &Request) -> String {
@@ -51,13 +58,13 @@ pub async fn rate_limit_middleware(
         let now = Instant::now();
 
         if map.len() > MAX_TRACKED_IPS {
-            map.retain(|_, r| now.duration_since(r.start) <= WINDOW);
+            map.retain(|_, r| now.duration_since(r.start) <= window());
         }
 
-        let record = map.get_mut(&ip).filter(|r| now.duration_since(r.start) <= WINDOW);
+        let record = map.get_mut(&ip).filter(|r| now.duration_since(r.start) <= window());
 
         match record {
-            Some(r) if r.count >= MAX_REQUESTS => {
+            Some(r) if r.count >= max_requests() => {
                 let body = json!({
                     "success": false,
                     "error": {

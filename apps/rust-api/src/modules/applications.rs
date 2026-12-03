@@ -1166,7 +1166,7 @@ async fn apply_update(
 
     let cur = find_application(state, id)
         .await?
-        .ok_or_else(|| AppError::internal("Application not found"))?;
+        .ok_or_else(|| AppError::not_found("Application not found"))?;
 
     let status = dto.status.clone().unwrap_or(cur.status);
     let notes = dto.notes.clone().or(cur.notes.clone());

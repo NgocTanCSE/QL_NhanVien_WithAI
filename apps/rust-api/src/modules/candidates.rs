@@ -549,7 +549,7 @@ async fn blacklist(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
     let reason = extract_field(body, "reason").await?;
-    let row: CandidateRow = sqlx::query_as(
+    let row: Option<CandidateRow> = sqlx::query_as(
         "UPDATE candidates SET is_blacklisted = true, blacklist_reason = $1, updated_at = $2 \
          WHERE id = $3 \
          RETURNING id, full_name, phone, email, cv_url, cv_binary, google_id, avatar_url, \
@@ -560,9 +560,12 @@ async fn blacklist(
     .bind(&reason)
     .bind(Utc::now().naive_utc())
     .bind(&id)
-    .fetch_one(&state.db)
+    .fetch_optional(&state.db)
     .await?;
-    Ok(ok(&uri.to_string(), candidate_json(&row)))
+    match row {
+        Some(row) => Ok(ok(&uri.to_string(), candidate_json(&row))),
+        None => Err(AppError::not_found("Ung vien khong ton tai")),
+    }
 }
 
 async fn unblacklist(
@@ -572,7 +575,7 @@ async fn unblacklist(
     Path(id): Path<String>,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
-    let row: CandidateRow = sqlx::query_as(
+    let row: Option<CandidateRow> = sqlx::query_as(
         "UPDATE candidates SET is_blacklisted = false, blacklist_reason = NULL, updated_at = $1 \
          WHERE id = $2 \
          RETURNING id, full_name, phone, email, cv_url, cv_binary, google_id, avatar_url, \
@@ -582,9 +585,12 @@ async fn unblacklist(
     )
     .bind(Utc::now().naive_utc())
     .bind(&id)
-    .fetch_one(&state.db)
+    .fetch_optional(&state.db)
     .await?;
-    Ok(ok(&uri.to_string(), candidate_json(&row)))
+    match row {
+        Some(row) => Ok(ok(&uri.to_string(), candidate_json(&row))),
+        None => Err(AppError::not_found("Ung vien khong ton tai")),
+    }
 }
 
 // ---------------------------------------------------------------------

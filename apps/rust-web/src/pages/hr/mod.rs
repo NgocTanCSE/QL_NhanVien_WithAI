@@ -2,10 +2,9 @@
 use dioxus::prelude::*;
 use crate::pages::placeholder::Placeholder;
 
-#[component]
-pub fn Hr() -> Element {
-    rsx! { Placeholder { name: "HR" } }
-}
+pub mod hr;
+pub mod helpers;
+pub use hr::*;
 
 #[component]
 pub fn HrEmployees() -> Element {

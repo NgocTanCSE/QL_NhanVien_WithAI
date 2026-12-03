@@ -5,15 +5,20 @@
 #
 # - Parse bảng markdown contract: Module | Method | Path | Guards | Roles |
 #   Body | Param | Query | Note.
-# - Gọi từng route bằng curl, KHÔNG token, không Origin/Referer (vượt CSRF
-#   rule 4 — server-to-server).
+# - Thay {param} / :param bằng ID mẫu (APP_ID): env APP_ID → psql qua
+#   DATABASE_URL nếu có → "00000000-0000-0000-0000-000000000000".
+# - Gọi curl tới $BASE_URL; in dòng `METHOD PATH -> HTTP`.
+# - Nhận token Bearer qua env TOKEN (nếu đặt) — dùng để test route auth
+#   trả 2xx thay vì 401. Không đặt TOKEN → route cần auth trả 401|403
+#   vẫn PASS (đúng behavior).
+# - Cảnh báo route RAW (Note chứa RAW) — trả bytes/redirect, không envelope.
 # - Expected tối thiểu:
 #     Guards chứa AuthGuard/RolesGuard (route cần auth)
-#         → 401|403 = PASS (route tồn tại, auth đúng trả 401 khi không token)
+#         → 401|403 = PASS (không TOKEN) / 2xx|400|422 = PASS (có TOKEN)
 #     Guards trống (public)
-#         → 2xx|302|400 = PASS (RAW redirect → 302; body invalid → 400)
+#         → 2xx|302|400|422 = PASS (RAW redirect → 302; body invalid → 400/422)
 #     404 = STUB (route chưa port — module router trống)
-#     429 = RATE (vượt rate limit 100/60s — không tính FAIL)
+#     429 = RATE (vượt rate limit — không tính FAIL)
 #     Còn lại = FAIL
 #
 # Ghi chú:
@@ -27,8 +32,8 @@
 #   ./scripts/rust-parity.sh             # test server đang chạy sẵn
 #   ./scripts/rust-parity.sh --start     # tự start server (cargo) nếu chưa up
 #
-# Env: BASE_URL (default http://localhost:8082), DATABASE_URL, JWT_SECRET
-#      (DATABASE_URL/JWT_SECRET chỉ cần khi dùng --start).
+# Env: BASE_URL (default http://localhost:8082), TOKEN (Bearer), APP_ID,
+#      DATABASE_URL (APP_ID/psql + --start), JWT_SECRET (--start).
 
 set -u
 
@@ -53,6 +58,43 @@ trim() {
     s="${s%"${s##*[![:space:]]}"}"
     printf '%s' "$s"
 }
+
+# ---------------------------------------------------------------------
+# ID mẫu cho param (:id, {param}): APP_ID → psql nếu có → zeros.
+# ---------------------------------------------------------------------
+resolve_app_id() {
+    if [[ -n "${APP_ID:-}" ]]; then
+        printf '%s' "$APP_ID"
+        return
+    fi
+    if command -v psql >/dev/null 2>&1 && [[ -n "${DATABASE_URL:-}" ]]; then
+        local q id
+        for q in \
+            "SELECT id FROM jobs LIMIT 1" \
+            "SELECT id FROM applications LIMIT 1" \
+            "SELECT id FROM users LIMIT 1" \
+            "SELECT id FROM candidates LIMIT 1" \
+            "SELECT id FROM leaves LIMIT 1" \
+            "SELECT id FROM payslips LIMIT 1" \
+            "SELECT id FROM interviews LIMIT 1" \
+            "SELECT id FROM posts LIMIT 1"; do
+            id="$(psql "$DATABASE_URL" -tA -c "$q" 2>/dev/null | head -1 | tr -d '[:space:]')"
+            if [[ -n "$id" ]]; then
+                printf '%s' "$id"
+                return
+            fi
+        done
+    fi
+    printf '%s' "00000000-0000-0000-0000-000000000000"
+}
+
+APP_ID="$(resolve_app_id)"
+echo "[parity] BASE_URL=$BASE_URL APP_ID=$APP_ID TOKEN=${TOKEN:+set}${TOKEN:-<unset>}"
+
+AUTH_HEADER=()
+if [[ -n "${TOKEN:-}" ]]; then
+    AUTH_HEADER=(-H "Authorization: Bearer $TOKEN")
+fi
 
 server_up() {
     curl -s -o /dev/null --max-time 3 "$BASE_URL/health"
@@ -85,27 +127,31 @@ if ! server_up; then
     echo "[parity] Server up (pid $SERVER_PID, port $PORT)"
 fi
 
-UUID="00000000-0000-4000-8000-000000000000"
-pass=0; stub=0; fail=0; rate=0
-printf '%-7s %-46s %-6s  %s\n' "METHOD" "PATH" "->" "STATUS"
+pass=0; stub=0; fail=0; rate=0; raw=0
+printf '%-7s %-46s %-4s  %s\n' "METHOD" "PATH" "HTTP" "STATUS"
 printf '%s\n' "------------------------------------------------------------------------------------------------------"
 
-while IFS='|' read -r mod method path guards roles _body _param _query _note; do
+while IFS='|' read -r mod method path guards roles _body _param _query note; do
     mod="$(trim "$mod")"; method="$(trim "$method")"; path="$(trim "$path")"
-    guards="$(trim "$guards")"
+    guards="$(trim "$guards")"; note="$(trim "$note")"
     # Bỏ header table, separator, dòng prose (chỉ lấy method hợp lệ).
     [[ -z "$mod" || "$mod" == "Module" || "$mod" == *---* ]] && continue
     [[ "$method" != "GET" && "$method" != "POST" && "$method" != "PUT" \
        && "$method" != "DELETE" && "$method" != "PATCH" ]] && continue
 
     path="${path//\`/}"                              # strip backticks
-    path="$(printf '%s' "$path" | sed "s/:[a-zA-Z_]\+/$UUID/g")"  # :param → uuid
+    path="${path//\{[a-zA-Z_]\+\}/$APP_ID}"          # {param} → APP_ID
+    path="$(printf '%s' "$path" | sed "s/:[a-zA-Z_]\+/$APP_ID/g")"  # :param → APP_ID
+
+    # RAW route (trả bytes/redirect, không envelope) → cảnh báo.
+    is_raw=0
+    [[ "$note" == *RAW* ]] && { is_raw=1; raw=$((raw + 1)); }
 
     if [[ "$method" == "GET" || "$method" == "DELETE" ]]; then
-        out="$(curl -s --max-time 10 -w '\n%{http_code}' -X "$method" "$BASE_URL$path")"
+        out="$(curl -s --max-time 10 -w '\n%{http_code}' "${AUTH_HEADER[@]}" -X "$method" "$BASE_URL$path")"
     else
-        out="$(curl -s --max-time 10 -w '\n%{http_code}' -X "$method" \
-                -H 'Content-Type: application/json' -d '{}' "$BASE_URL$path")"
+        out="$(curl -s --max-time 10 -w '\n%{http_code}' "${AUTH_HEADER[@]}" \
+                -X "$method" -H 'Content-Type: application/json' -d '{}' "$BASE_URL$path")"
     fi
     code="$(printf '%s\n' "$out" | tail -1)"
     body="$(printf '%s\n' "$out" | sed '$d')"
@@ -137,13 +183,24 @@ while IFS='|' read -r mod method path guards roles _body _param _query _note; do
             *)           st="FAIL"; fail=$((fail + 1));;
         esac
     elif [[ "$guards" == *AuthGuard* || "$guards" == *RolesGuard* ]]; then
-        exp="401|403"
-        case "$code" in
-            401|403) st="PASS"; pass=$((pass + 1));;
-            404)     if [[ "$is_stub_404" == "1" ]]; then st="STUB"; stub=$((stub + 1)); else st="PASS"; pass=$((pass + 1)); fi;;
-            429)     st="RATE"; rate=$((rate + 1));;
-            *)       st="FAIL"; fail=$((fail + 1));;
-        esac
+        # Có TOKEN: route auth hoạt động → 2xx/400/422; thiếu TOKEN → 401/403.
+        if [[ -n "${TOKEN:-}" ]]; then
+            exp="2xx|400|422"
+            case "$code" in
+                2*|400|422) st="PASS"; pass=$((pass + 1));;
+                404)        if [[ "$is_stub_404" == "1" ]]; then st="STUB"; stub=$((stub + 1)); else st="PASS"; pass=$((pass + 1)); fi;;
+                429)        st="RATE"; rate=$((rate + 1));;
+                *)          st="FAIL"; fail=$((fail + 1));;
+            esac
+        else
+            exp="401|403"
+            case "$code" in
+                401|403) st="PASS"; pass=$((pass + 1));;
+                404)     if [[ "$is_stub_404" == "1" ]]; then st="STUB"; stub=$((stub + 1)); else st="PASS"; pass=$((pass + 1)); fi;;
+                429)     st="RATE"; rate=$((rate + 1));;
+                *)       st="FAIL"; fail=$((fail + 1));;
+            esac
+        fi
     else
         exp="2xx|302|400|422"
         case "$code" in
@@ -154,10 +211,15 @@ while IFS='|' read -r mod method path guards roles _body _param _query _note; do
         esac
     fi
 
-    printf '%-7s %-46s ->   %-4s [%s] (expect %s)\n' "$method" "$path" "$code" "$st" "$exp"
+    raw_flag=""
+    [[ "$is_raw" == "1" ]] && raw_flag=" !RAW"
+    printf '%-7s %-46s ->   %-4s [%s]%s (expect %s)\n' "$method" "$path" "$code" "$st" "$raw_flag" "$exp"
     sleep 0.15   # giữ dưới rate limit 100 req/60s/IP
 done < "$CONTRACT"
 
 echo "------------------------------------------------------------------------------------------------------"
-echo "PASS=$pass STUB=$stub RATE=$rate FAIL=$fail"
+echo "PASS=$pass STUB=$stub RATE=$rate RAW=$raw FAIL=$fail"
+if [[ "$raw" -gt 0 ]]; then
+    echo "NOTE: $raw route RAW (bytes/redirect, không envelope) — đối chiếu visual thủ công."
+fi
 if [[ "$fail" -gt 0 ]]; then exit 1; fi

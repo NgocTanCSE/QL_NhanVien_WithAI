@@ -1,0 +1,68 @@
+# docker-compose.rust.yml — stack Rust (BE axum + PG), CHƯA cutover hoàn toàn.
+# Stack TS cũ (apps/frontend, apps/api, apps/backend) vẫn chạy riêng, không sửa đổi ở đây.
+# Không có redis: rate-limit của ats-api là in-memory.
+#
+# Usage:
+#   docker compose -f docker-compose.rust.yml up --build
+#   docker compose -f docker-compose.rust.yml config   # validate
+
+name: ql-nhanvien-rust
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-blockchain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blockchain_main}
+      POSTGRES_DB: ${POSTGRES_DB:-ats_rust}
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rust-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.rust
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-blockchain}:${POSTGRES_PASSWORD:-blockchain_main}@postgres:5432/${POSTGRES_DB:-ats_rust}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
+      PORT: "8080"
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8090}
+      # FE dist do trunk build ra, mount vào đây để API serve (SPA fallback → index.html).
+      STATIC_DIR: /app/web
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./apps/rust-web/dist:/app/web:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # rust-web-dev (TÙY CHỌN — cmt lại): dev server FE qua trunk, proxy API sang
+  # rust-api. Dùng khi muốn FE hot-reload trong container thay vì trunk serve
+  # trên host (xem scripts/run-rust-dev.sh). Yêu cầu trunk + wasm32 trong image.
+  # ---------------------------------------------------------------------------
+  # rust-web-dev:
+  #   image: rust:1-slim-bookworm
+  #   working_dir: /app
+  #   environment:
+  #     RUST_LOG: info
+  #   volumes:
+  #     - ./apps/rust-web:/app
+  #   command: >
+  #     sh -c "rustup target add wasm32-unknown-unknown
+  #            && trunk serve --port 8090 --proxy-backend http://rust-api:8080"
+  #   ports:
+  #     - "8090:8090"
+  #   depends_on:
+  #     - rust-api
+
+volumes:
+  pgdata:
