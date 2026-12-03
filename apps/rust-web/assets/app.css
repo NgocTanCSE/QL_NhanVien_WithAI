@@ -1,0 +1,55 @@
+/* Design tokens tối thiểu — port từ apps/frontend/src/app/globals.css (scaffold).
+   R2-A3 sẽ port đầy đủ bảng màu + component Tailwind. */
+:root {
+  --ink: #1c1c1c;
+  --paper: #f7f5f0;
+  --accent: #2f6b4f;
+  --muted: #8a857c;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+.center { flex: 1; display: grid; place-items: center; padding: 32px; }
+.card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border: 1px solid rgba(28, 28, 28, 0.08);
+  border-radius: var(--radius);
+  padding: 32px;
+}
+.title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.subtitle { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.input {
+  height: 42px;
+  border: 1px solid rgba(28, 28, 28, 0.12);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 14px;
+  background: #fff;
+}
+.button {
+  margin-top: 20px;
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.button.secondary { background: transparent; color: var(--ink); border: 1px solid rgba(28,28,28,.16); }
+.error { margin-top: 12px; color: #b3261e; font-size: 13px; }
+.hint { margin-top: 14px; font-size: 12px; color: var(--muted); }

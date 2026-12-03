@@ -54,27 +54,29 @@
 - Report: số bảng/rows + lệnh đã chạy + khác biệt seed so với TS (nếu có)
 
 ## R1-A3 — rust-web scaffold (owner: `apps/rust-web/**`, `docs/rust/react2dioxus.md`)
-- [ ] Cài toolchain: `rustup target add wasm32-unknown-unknown` (đã có); thử
+- [x] Cài toolchain: `rustup target add wasm32-unknown-unknown` (đã có); thử
       `cargo install dioxus-cli --locked` (nặng ~10'); nếu fail/quá lâu → fallback `trunk` (đã cài)
       + `dioxus = "0.6"` web-only (ghi rõ lựa chọn vào report)
-- [ ] Scaffold: index.html, assets/styles.css (Tailwind build-time từ `apps/frontend/src/app/globals.css`
+- [x] Scaffold: index.html, assets/styles.css (Tailwind build-time từ `apps/frontend/src/app/globals.css`
       — copy tokens/keyframes; build: `npx --yes @tailwindcss/cli@4 -i assets/tailwind.css -o assets/app.css
       --content "./src/**/*.rs,./index.html"`; nếu lỗi → CSS tĩnh chép tay, ghi chú)
-- [ ] `src/api/mod.rs`: fetch wrapper gloo-net — GET/POST/PUT/DELETE JSON; credentials include;
+- [x] `src/api/mod.rs`: fetch wrapper gloo-net — GET/POST/PUT/DELETE JSON; credentials include;
       đọc cookie XSRF-TOKEN qua web-sys → header x-xsrf-token; unwrap `{success,data}`; lỗi → ApiError
       (status, message); 401 → clear ats_user + redirect /login
-- [ ] `src/auth.rs`: `AuthUser {id,email,role}` localStorage `ats_user`, boot gọi GET /auth/me,
+- [x] `src/auth.rs`: `AuthUser {id,email,role}` localStorage `ats_user`, boot gọi GET /auth/me,
       guard theo role (giống middleware.ts + use-auth.ts)
-- [ ] `src/router.rs`: 40 route theo plan §4 (route enum + layout); chưa port page → placeholder "Đang port"
-- [ ] `src/components/`: port `dashboard-layout.tsx` (sidebar+topbar), `public-header.tsx`, `footer.tsx`,
+- [x] `src/router.rs`: 40 route theo plan §4 (route enum + layout); chưa port page → placeholder "Đang port"
+- [x] `src/components/`: port `dashboard-layout.tsx` (sidebar+topbar), `public-header.tsx`, `footer.tsx`,
       `ui/*` (button, card, input, label, select, textarea, badge, toast, skeleton, table, progress, modal…)
       giữ NGUYÊN className Tailwind; toast provider đơn giản
-- [ ] `src/pages/login.rs`: port đầy đủ `apps/frontend/src/app/login/page.tsx` (form login, Google button,
+- [x] `src/pages/login.rs`: port đầy đủ `apps/frontend/src/app/login/page.tsx` (form login, Google button,
       store ats_user, redirect dashboard) — page mẫu để các page sau theo pattern
-- [ ] `docs/rust/react2dioxus.md`: cheat sheet (useState→use_signal, useEffect→use_effect,
+- [x] `docs/rust/react2dioxus.md`: cheat sheet (useState→use_signal, useEffect→use_effect,
       react-query→custom hook use_api, fetch→api::get ..., form onSubmit, điều hướng router)
-- [ ] Gate: `dx build --platform web` (hoặc `trunk build --release`) xanh; `cargo check`; không Next
+- [x] Gate: `dx build --platform web` (hoặc `trunk build --release`) xanh; `cargo check`; không Next
 - Report: toolchain chọn, cấu trúc file, build output, page đã port thật/placeholder
+> Scaffold R1 dùng trunk + dioxus 0.6. Login port thật (email/password + Google redirect + lưu ats_user).
+> UI kit Tailwind + 36 component + 39 page còn lại = R2-A3. CSS hiện là token tối thiểu (chưa Tailwind build).
 
 ## Checkpoint R1 (quản lý)
 - [ ] `cargo check` + `cargo test` cả 2 crate
