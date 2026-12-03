@@ -7,7 +7,7 @@ import { MailerService } from '../mailer/mailer.service';
 import { AuditService } from '../audit/audit.service';
 import { JobsService } from '../jobs/jobs.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 
 describe('ApplicationsService', () => {
   let service: ApplicationsService;
@@ -31,7 +31,11 @@ describe('ApplicationsService', () => {
       candidate: { findUnique: jest.fn(), create: jest.fn() },
       jobPosting: { findUnique: jest.fn() },
     };
-    ai = { parseCv: jest.fn(), scoreMatch: jest.fn(), summarizeCvForHR: jest.fn() };
+    ai = {
+      parseCv: jest.fn(),
+      scoreMatch: jest.fn(),
+      summarizeCvForHR: jest.fn(),
+    };
     storage = { uploadCv: jest.fn() };
     mailer = { sendMail: jest.fn() };
     audit = { log: jest.fn() };
@@ -64,7 +68,10 @@ describe('ApplicationsService', () => {
         { id: '1', candidateId: 'c1', jobId: 'j1', status: 'NEW' },
       ]);
 
-      const result = await service.findAll('j1', 'NEW', { id: 'user1', role: 'HR' });
+      const result = await service.findAll('j1', 'NEW', {
+        id: 'user1',
+        role: 'HR',
+      });
       expect(result).toHaveLength(1);
       expect(prisma.application.findMany).toHaveBeenCalled();
     });
@@ -72,7 +79,10 @@ describe('ApplicationsService', () => {
     it('should filter by interviewer assignments when role is INTERVIEWER', async () => {
       prisma.application.findMany.mockResolvedValue([]);
 
-      await service.findAll(undefined, undefined, { id: 'int1', role: 'INTERVIEWER' });
+      await service.findAll(undefined, undefined, {
+        id: 'int1',
+        role: 'INTERVIEWER',
+      });
       expect(prisma.application.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -86,7 +96,9 @@ describe('ApplicationsService', () => {
   describe('findOne', () => {
     it('should throw NotFoundException when application not found', async () => {
       prisma.application.findUnique.mockResolvedValue(null);
-      await expect(service.findOne('nonexistent', 'HR')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('nonexistent', 'HR')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should return application when found', async () => {

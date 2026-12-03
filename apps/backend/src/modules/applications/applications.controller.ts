@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Param,
   Body,
   Query,
@@ -15,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
+import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { AuthGuard } from '@nestjs/passport';
@@ -36,7 +36,9 @@ export class ApplicationsController {
    * Public: Nộp đơn từ Career Site
    * Dùng memoryStorage để tương thích với môi trường cloud (Render, Railway, etc.)
    */
-  @ApiOperation({ summary: 'Apply for a job via public Career Site (PDF upload)' })
+  @ApiOperation({
+    summary: 'Apply for a job via public Career Site (PDF upload)',
+  })
   @ApiResponse({ status: 201, description: 'Nộp đơn ứng tuyển thành công' })
   @Post('public/apply')
   @UseInterceptors(
@@ -44,13 +46,21 @@ export class ApplicationsController {
       storage: diskStorage({
         destination: os.tmpdir(), // Use OS temp folder so it handles Render's ephemeral disk space safely without blowing up memory
         filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-        }
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          cb(
+            null,
+            file.fieldname +
+              '-' +
+              uniqueSuffix +
+              path.extname(file.originalname),
+          );
+        },
       }),
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
       fileFilter: (req, file, cb) => {
-        if (file.mimetype === 'application/pdf' || file.mimetype.includes('pdf')) {
+        // Chỉ chấp nhận đúng PDF — không dùng includes('pdf') để tránh bypass
+        if (file.mimetype === 'application/pdf') {
           cb(null, true);
         } else {
           cb(new BadRequestException('Chỉ chấp nhận file PDF'), false);
@@ -58,10 +68,33 @@ export class ApplicationsController {
       },
     }),
   )
-  async applyPublic(
-    @Body() body: ApplyPublicDto,
-    @UploadedFile() file: any,
-  ) {
+  async applyPublic(@Body() body: ApplyPublicDto, @UploadedFile() file: any) {
+    // Kiểm tra magic bytes: 5 byte đầu phải là "%PDF-"
+    if (file && file.path) {
+      let header = '';
+      try {
+        const fd = fs.openSync(file.path, 'r');
+        try {
+          const buf = Buffer.alloc(5);
+          fs.readSync(fd, buf, 0, 5, 0);
+          header = buf.toString('latin1');
+        } finally {
+          fs.closeSync(fd);
+        }
+      } catch {
+        header = '';
+      }
+      if (header !== '%PDF-') {
+        // Xoá file tạm rồi báo lỗi
+        try {
+          fs.rmSync(file.path, { force: true });
+        } catch {
+          /* bỏ qua lỗi xoá tạm */
+        }
+        throw new BadRequestException('File không phải PDF hợp lệ');
+      }
+    }
+
     return this.applicationsService.applyPublic({
       fullName: body.fullName,
       email: body.email,
@@ -75,15 +108,14 @@ export class ApplicationsController {
   /**
    * 1-Click Apply dùng Token Candidate
    */
-  @ApiOperation({ summary: 'Apply using stored candidate profile (requires JWT)' })
+  @ApiOperation({
+    summary: 'Apply using stored candidate profile (requires JWT)',
+  })
   @UseGuards(AuthGuard('jwt'))
   @Post('apply-with-profile')
-  async applyWithProfile(
-    @Body('jobId') jobId: string,
-    @Request() req: any
-  ) {
-    // req.user.sub is the ID stored in JWT
-    return this.applicationsService.applyWithProfile(req.user.sub, jobId);
+  async applyWithProfile(@Body('jobId') jobId: string, @Request() req: any) {
+    // JwtStrategy.validate() tra ve { id, email, role } — dung req.user.id
+    return this.applicationsService.applyWithProfile(req.user.id, jobId);
   }
 
   /**
@@ -96,7 +128,10 @@ export class ApplicationsController {
     return this.applicationsService.findMyApplications(req.user.id);
   }
 
-  @ApiOperation({ summary: 'Get all applications with optional filters and pagination (HR/Admin)' })
+  @ApiOperation({
+    summary:
+      'Get all applications with optional filters and pagination (HR/Admin)',
+  })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Get()
@@ -106,10 +141,17 @@ export class ApplicationsController {
     @Query('status') status?: string,
     @Query() pagination?: PaginationDto,
   ) {
-    return this.applicationsService.findAll(jobId, status as any, req.user, pagination);
+    return this.applicationsService.findAll(
+      jobId,
+      status as any,
+      req.user,
+      pagination,
+    );
   }
 
-  @ApiOperation({ summary: 'Get a specific application by ID (HR/Admin/Interviewer)' })
+  @ApiOperation({
+    summary: 'Get a specific application by ID (HR/Admin/Interviewer)',
+  })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN, UserRole.INTERVIEWER)
   @Get(':id')
@@ -133,14 +175,13 @@ export class ApplicationsController {
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/status')
-  updateStatus(
-    @Param('id') id: string,
-    @Body('status') status: string,
-  ) {
+  updateStatus(@Param('id') id: string, @Body('status') status: string) {
     return this.applicationsService.updateStatus(id, status as any);
   }
 
-  @ApiOperation({ summary: 'Toggle talent‑pool flag for an application (HR/Admin)' })
+  @ApiOperation({
+    summary: 'Toggle talent‑pool flag for an application (HR/Admin)',
+  })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/talent-pool')
@@ -151,7 +192,9 @@ export class ApplicationsController {
     return this.applicationsService.toggleTalentPool(id, isTalentPool);
   }
 
-  @ApiOperation({ summary: 'Trigger AI analysis for an application (HR/Admin)' })
+  @ApiOperation({
+    summary: 'Trigger AI analysis for an application (HR/Admin)',
+  })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Post(':id/analyze')
@@ -159,14 +202,17 @@ export class ApplicationsController {
     return this.applicationsService.analyzeWithAi(id, req.user?.id);
   }
 
-  @ApiOperation({ summary: 'Update offer status for an application (HR/Admin)' })
+  @ApiOperation({
+    summary: 'Update offer status for an application (HR/Admin)',
+  })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/offer-status')
   async updateOfferStatus(
     @Param('id') id: string,
     @Body('status') status: string,
+    @Request() req: any,
   ) {
-    return this.applicationsService.updateOfferStatus(id, status);
+    return this.applicationsService.updateOfferStatus(id, status, req.user);
   }
 }

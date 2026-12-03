@@ -7,6 +7,7 @@ import { MailerModule } from '../mailer/mailer.module';
 import { AuditModule } from '../audit/audit.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { OffersModule } from '../offers/offers.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     AuditModule,
     JobsModule,
     NotificationsModule,
+    OffersModule,
   ],
   controllers: [ApplicationsController],
   providers: [ApplicationsService],

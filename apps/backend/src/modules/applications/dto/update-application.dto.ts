@@ -1,4 +1,12 @@
-import { IsString, IsOptional, IsBoolean, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsEnum,
+  IsNumber,
+  Min,
+  Max,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export enum ApplicationStatusDto {
@@ -26,4 +34,15 @@ export class UpdateApplicationDto {
   @IsOptional()
   @IsBoolean()
   isTalentPool?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Điểm đánh giá phỏng vấn (0-5)',
+    minimum: 0,
+    maximum: 5,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(5)
+  evaluationScore?: number;
 }
