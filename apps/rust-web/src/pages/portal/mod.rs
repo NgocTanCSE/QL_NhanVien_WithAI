@@ -1,18 +1,8 @@
-// Module tách để agent port song song — thay placeholder bằng page thật.
-use dioxus::prelude::*;
-use crate::pages::placeholder::Placeholder;
+//! Portal ứng viên — port từ Next.js /portal/*.
+pub mod portal;
+pub mod portal_status;
+pub mod portal_test;
 
-#[component]
-pub fn Portal() -> Element {
-    rsx! { Placeholder { name: "Portal" } }
-}
-
-#[component]
-pub fn PortalTest() -> Element {
-    rsx! { Placeholder { name: "Portal Test" } }
-}
-
-#[component]
-pub fn PortalStatus() -> Element {
-    rsx! { Placeholder { name: "Portal Status" } }
-}
+pub use portal::*;
+pub use portal_status::*;
+pub use portal_test::*;

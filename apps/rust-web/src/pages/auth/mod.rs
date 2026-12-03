@@ -1,43 +1,18 @@
-// Module tách để agent port song song — thay placeholder bằng page thật.
-use dioxus::prelude::*;
-use crate::pages::placeholder::Placeholder;
+//! Auth/static pages — port từ Next.js (login giữ ở pages/login.rs).
+pub mod auth_callback;
+pub mod cookies;
+pub mod forgot_password;
+pub mod privacy;
+pub mod reset_password;
+pub mod terms;
+pub mod verify_email;
+pub mod verify_pending;
 
-#[component]
-pub fn VerifyEmail() -> Element {
-    rsx! { Placeholder { name: "Verify Email" } }
-}
-
-#[component]
-pub fn ForgotPassword() -> Element {
-    rsx! { Placeholder { name: "Forgot Password" } }
-}
-
-#[component]
-pub fn ResetPassword() -> Element {
-    rsx! { Placeholder { name: "Reset Password" } }
-}
-
-#[component]
-pub fn AuthCallback() -> Element {
-    rsx! { Placeholder { name: "Auth Callback" } }
-}
-
-#[component]
-pub fn VerifyPending() -> Element {
-    rsx! { Placeholder { name: "Verify Pending" } }
-}
-
-#[component]
-pub fn Cookies() -> Element {
-    rsx! { Placeholder { name: "Cookies" } }
-}
-
-#[component]
-pub fn Privacy() -> Element {
-    rsx! { Placeholder { name: "Chính sách Bảo mật" } }
-}
-
-#[component]
-pub fn Terms() -> Element {
-    rsx! { Placeholder { name: "Điều khoản Sử dụng" } }
-}
+pub use auth_callback::*;
+pub use cookies::*;
+pub use forgot_password::*;
+pub use privacy::*;
+pub use reset_password::*;
+pub use terms::*;
+pub use verify_email::*;
+pub use verify_pending::*;

@@ -1,0 +1,80 @@
+use dioxus::prelude::*;
+
+use crate::api;
+use crate::components::ui::{Button, BtnVariant, Input};
+use crate::router::Route;
+
+#[component]
+pub fn VerifyEmail() -> Element {
+    let mut message = use_signal(|| None::<String>);
+    let mut success = use_signal(|| false);
+    let mut token_input = use_signal(String::new);
+
+    use_future(move || {
+        let mut message = message;
+        let mut success = success;
+        async move {
+            let Some(token) = api::query_param("token") else { return };
+            if token.is_empty() {
+                message.set(Some("Token không hợp lệ".into()));
+                return;
+            }
+            match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}")).await {
+                Ok(v) => {
+                    success.set(true);
+                    message.set(Some(v.get("message").and_then(|m| m.as_str()).unwrap_or("Xác thực email thành công!").to_string()));
+                }
+                Err(e) => message.set(Some(e.message)),
+            }
+        }
+    });
+
+    let submit = move |_| {
+        let token = token_input.read().clone();
+        if token.trim().is_empty() {
+            message.set(Some("Vui lòng nhập token".into()));
+            return;
+        }
+        message.set(None);
+        spawn(async move {
+            match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}")).await {
+                Ok(v) => {
+                    success.set(true);
+                    message.set(Some(v.get("message").and_then(|m| m.as_str()).unwrap_or("Xác thực email thành công!").to_string()));
+                }
+                Err(e) => message.set(Some(e.message)),
+            }
+        });
+    };
+
+    let msg = message.read().clone();
+    let is_ok = success();
+
+    rsx! {
+        div { class: "page",
+            div { class: "center",
+                div { class: "card",
+                    div { class: "title", "Xác thực email" }
+                    div { class: "subtitle", "Xác nhận email để kích hoạt tài khoản ứng viên." }
+                    if let Some(m) = msg {
+                        div { class: if is_ok { "hint" } else { "error" }, "{m}" }
+                    }
+                    if !is_ok {
+                        Input {
+                            label: Some("Token xác thực".to_string()),
+                            value: "{token_input}",
+                            placeholder: "Dán token trong email",
+                            onchange: move |e: FormEvent| token_input.set(e.value()),
+                        }
+                        Button { variant: BtnVariant::Primary, onclick: submit, "Xác thực" }
+                    }
+                    div { class: "login-links",
+                        Link { to: Route::Login {}, "Đăng nhập" }
+                        " · "
+                        Link { to: Route::Home {}, "Trang chủ" }
+                    }
+                }
+            }
+        }
+    }
+}
