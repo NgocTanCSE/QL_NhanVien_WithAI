@@ -8,6 +8,9 @@ echo "Starting ATS Backend..."
 
 # Run migrations (idempotent)
 echo "Running Prisma migrations..."
+# Prisma schema khai báo directUrl = env(DIRECT_URL); nếu compose/env không set
+# thì migrate deploy fail P1012 → fallback cùng DATABASE_URL (adapter quan hệ).
+export DIRECT_URL="${DIRECT_URL:-$DATABASE_URL}"
 npx prisma migrate deploy --schema ../../packages/db/prisma/schema.prisma || {
     echo "Migration deployment failed, trying db push..."
     npx prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss || true

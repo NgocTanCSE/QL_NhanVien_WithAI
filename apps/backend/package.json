@@ -12,7 +12,7 @@
     "db:generate": "prisma generate --schema ../../packages/db/prisma/schema.prisma",
     "db:migrate:deploy": "prisma migrate deploy --schema ../../packages/db/prisma/schema.prisma",
     "db:push": "prisma db push --schema ../../packages/db/prisma/schema.prisma --accept-data-loss",
-    "db:seed": "ts-node ../../packages/db/prisma/seed.ts",
+    "db:seed": "ts-node --compilerOptions '{\"module\":\"commonjs\",\"moduleResolution\":\"node\"}' ../../packages/db/prisma/seed.ts",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -105,6 +105,6 @@
     "testEnvironment": "node"
   },
   "prisma": {
-    "seed": "ts-node ../../packages/db/prisma/seed.ts"
+    "seed": "ts-node --compilerOptions '{\"module\":\"commonjs\",\"moduleResolution\":\"node\"}' ../../packages/db/prisma/seed.ts"
   }
 }

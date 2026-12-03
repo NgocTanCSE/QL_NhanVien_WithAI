@@ -88,7 +88,7 @@ export function ModernPdfViewer({ url, title = 'Hồ sơ ứng viên' }: ModernP
     return () => {
       isMounted = false;
     };
-  }, [url]);
+  }, [url, scale, rotation]);
 
   useEffect(() => {
     if (isInitialRender.current) {

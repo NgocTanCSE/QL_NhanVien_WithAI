@@ -32,8 +32,9 @@ FROM base AS runner
 RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-RUN groupadd -g 1000 backend && \
-    useradd -u 1000 -g backend -m -s /bin/bash backend
+RUN (getent group node >/dev/null && groupmod -n backend node || groupadd -g 1000 backend) && \
+    (getent passwd node >/dev/null && usermod -l backend -d /home/backend node || useradd -u 1000 -g backend -m -s /bin/bash backend) && \
+    mkdir -p /home/backend && chown -R backend:backend /home/backend
 ENV HOME=/home/backend
 
 COPY --from=installer --chown=backend:backend /app .

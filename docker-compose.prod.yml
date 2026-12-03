@@ -50,6 +50,7 @@ services:
       NODE_ENV: production
       PORT: 7860
       DATABASE_URL: postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME:-ats_db}
+      DIRECT_URL: postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME:-ats_db}
       REDIS_URL: redis://redis:6379
       FRONTEND_URL: ${FRONTEND_URL}
       CORS_ORIGINS: ${FRONTEND_URL:-http://localhost:3000}

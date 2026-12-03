@@ -1,3 +1,22 @@
+-- Fix (thứ tự migration): file này DÙNG các enum nhưng chỉ được tạo ở
+-- 20260702000000_fix_schema_drift → migrate deploy fail P3018 (type does not
+-- exist) trên DB mới. Tạo idempotent TẠI ĐÂY (M4 giữ nguyên IF NOT EXISTS →
+-- DB đã migrate không bị ảnh hưởng; Prisma không chạy lại migration đã apply).
+DO $$ BEGIN
+  CREATE TYPE "PostStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+  CREATE TYPE "LeaveType" AS ENUM ('ANNUAL', 'SICK', 'UNPAID');
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+  CREATE TYPE "LeaveStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
+
 -- Migration: add remaining tables (posts, employee_profiles, leave_requests, payslips, onboarding_tasks, notifications, audit_logs)
 
 -- Posts

@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -80,17 +80,6 @@ function AssessmentTestInner() {
     fetchQuiz();
   }, [categoryParam, testId]);
 
-  useEffect(() => {
-    if (timeLeft <= 0 && !isFinished) {
-      handleFinish();
-      return;
-    }
-    const timer = setInterval(() => {
-      setTimeLeft(prev => prev - 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft, isFinished]);
-
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -102,10 +91,12 @@ function AssessmentTestInner() {
     setAnswers(prev => ({ ...prev, [quiz.questions[currentQuestion].id]: optionIndex }));
   };
 
-  const buildPayload = () =>
-    Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer }));
+  const buildPayload = useCallback(
+    () => Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })),
+    [answers]
+  );
 
-  const handleFinish = async () => {
+  const handleFinish = useCallback(async () => {
     if (isFinished) return;
     setIsFinished(true);
 
@@ -132,7 +123,18 @@ function AssessmentTestInner() {
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [isFinished, testId, answers, quiz, router, buildPayload]);
+
+  useEffect(() => {
+    if (timeLeft <= 0 && !isFinished) {
+      handleFinish();
+      return;
+    }
+    const timer = setInterval(() => {
+      setTimeLeft(prev => prev - 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft, isFinished, handleFinish]);
 
   const retrySubmit = async () => {
     if (submitting) return;

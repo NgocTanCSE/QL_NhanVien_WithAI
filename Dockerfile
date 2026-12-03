@@ -54,8 +54,9 @@ RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/
 WORKDIR /app
 
 # Non-root user for Hugging Face runtime compatibility (uses UID 1000)
-RUN groupadd -g 1000 backend && \
-    useradd -u 1000 -g backend -m -s /bin/bash backend
+RUN (getent group node >/dev/null && groupmod -n backend node || groupadd -g 1000 backend) && \
+    (getent passwd node >/dev/null && usermod -l backend -d /home/backend node || useradd -u 1000 -g backend -m -s /bin/bash backend) && \
+    mkdir -p /home/backend && chown -R backend:backend /home/backend
 
 # Set home directory for the user
 ENV HOME=/home/backend
