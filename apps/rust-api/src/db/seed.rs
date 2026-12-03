@@ -186,7 +186,7 @@ async fn ensure_post(
 
 /// Chèn 15 câu quiz (5 frontend + 5 backend + 5 general) — chỉ khi chưa có câu nào.
 async fn seed_quiz(tx: &mut Transaction<'_, Postgres>) -> Result<()> {
-    let has_frontend: Option<(i64,)> =
+    let has_frontend: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM quiz_questions WHERE category = 'frontend' LIMIT 1")
             .fetch_optional(&mut **tx)
             .await?;
@@ -471,7 +471,7 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     seed_quiz(&mut tx).await?;
 
     // ---- Leaves (2) — guard: chưa có leave nào ----
-    let has_leave: Option<(i64,)> =
+    let has_leave: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM leave_requests LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?;
@@ -518,7 +518,7 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Payslips (2) — guard: chưa có payslip nào ----
-    let has_payslip: Option<(i64,)> =
+    let has_payslip: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM payslips LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?;
@@ -563,7 +563,7 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Onboarding tasks (4) — guard: chưa có task nào ----
-    let has_onboarding: Option<(i64,)> =
+    let has_onboarding: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM onboarding_tasks LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?;
@@ -592,7 +592,7 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Notifications (4) — guard: chưa có notification nào ----
-    let has_notification: Option<(i64,)> =
+    let has_notification: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM notifications LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?;
@@ -622,7 +622,7 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Audit logs (3) — guard: chưa có log nào ----
-    let has_audit: Option<(i64,)> =
+    let has_audit: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM audit_logs LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?;
@@ -652,7 +652,7 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Comments (2, trên application đầu tiên theo applied_at) — guard: chưa có comment nào ----
-    let has_comment: Option<(i64,)> =
+    let has_comment: Option<(i32,)> =
         sqlx::query_as("SELECT 1 FROM comments LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?;
