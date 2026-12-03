@@ -158,3 +158,12 @@ git commit (quản lý) sau mỗi round
 - `cargo check`, `cargo test`, FE build xanh; Docker build + compose chạy được.
 - Không còn thư mục/file Next.js trong repo: `grep -r "next" apps packages package.json` → 0 (trừ docs lịch sử).
 - README + seed creds khớp (`admin@ats.com/password123`).
+
+## 9. Quy ước thiết kế FE (user chốt 2026-12-03)
+- Tỉ lệ màu **60/30/10**, chỉ 3 màu chính:
+  - **60% — `#F7F5F0` (paper)**: nền page/section/card.
+  - **30% — `#1C1C1C` (ink)**: chữ chính, dark button, sidebar.
+  - **10% — `#2F6B4F` (accent)**: CHỈ CTA chính, link, active nav, badge trạng thái.
+- Ngoại lệ: đỏ `#B3261E` cho lỗi/xoá, xanh success `#2F6B4F` (dùng accent).
+- Hiệu ứng nhẹ: transition 150ms ease, hover card lift 1px, focus ring accent; KHÔNG gradient nặng/glassmorphism.
+- Video tham chiếu (Facebook reel) không truy cập được từ môi trường agent — nếu có screenshot/mã màu riêng sẽ cập nhật sau.
