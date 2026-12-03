@@ -53,14 +53,16 @@ async fn list(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     let status = q.get("status").cloned().unwrap_or_else(|| "PUBLISHED".to_string());
+    let all = status.is_empty() || status == "ALL";
     let page: i64 = q.get("page").and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
     let limit: i64 = q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(20).clamp(1, 100);
     let rows: Vec<Post> = sqlx::query_as(
         "SELECT id, title, content, excerpt, category, status::text AS status, author_id, \
-         published_at, created_at, updated_at FROM posts WHERE status::text = $1 \
+         published_at, created_at, updated_at FROM posts \
+         WHERE ($1::text IS NULL OR status::text = $1) \
          ORDER BY created_at DESC LIMIT $2 OFFSET $3",
     )
-    .bind(&status)
+    .bind(if all { None } else { Some(status.as_str()) })
     .bind(limit)
     .bind((page - 1) * limit)
     .fetch_all(&state.db)

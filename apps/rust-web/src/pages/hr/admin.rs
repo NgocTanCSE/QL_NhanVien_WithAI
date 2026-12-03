@@ -1,8 +1,95 @@
-//! Admin — placeholder; agent port sẽ thay bằng page thật.
 use dioxus::prelude::*;
-use crate::pages::placeholder::Placeholder;
+use serde_json::Value;
+
+use crate::api;
+use crate::components::ui::Table;
+use crate::pages::dashboard::DashboardShell;
+use crate::router::Route;
+
+fn can_admin() -> bool {
+    crate::auth::load_user()
+        .as_ref()
+        .and_then(|u| u.get("role"))
+        .and_then(|v| v.as_str())
+        .map(|r| r == "ADMIN")
+        .unwrap_or(false)
+}
 
 #[component]
 pub fn Admin() -> Element {
-    rsx! { Placeholder { name: "Admin" } }
+    let mut dash = use_signal(|| None::<Value>);
+    let mut stats = use_signal(|| None::<Value>);
+    let mut error = use_signal(|| None::<String>);
+    let mut loading = use_signal(|| true);
+
+    use_future(move || {
+        let mut dash = dash;
+        let mut stats = stats;
+        let mut error = error;
+        let mut loading = loading;
+        async move {
+            match api::get_json::<Value>("/reports/dashboard").await {
+                Ok(v) => dash.set(Some(v)),
+                Err(e) => error.set(Some(e.message)),
+            }
+            if let Ok(v) = api::get_json::<Value>("/reports/system-stats").await { stats.set(Some(v)); }
+            loading.set(false);
+        }
+    });
+
+    let dash_val = dash.read().clone();
+    let stats_val = stats.read().clone();
+    let error_val = error.read().clone();
+    let n = |v: Option<&Value>, key: &str| v.and_then(|x| x.get(key)).and_then(|x| x.as_i64()).unwrap_or(0);
+    let roles = stats_val
+        .as_ref()
+        .and_then(|s| s.get("roleDistribution"))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    rsx! {
+        DashboardShell {
+            h1 { class: "page-title", "Trang quản trị" }
+            p { class: "page-subtitle", "Tổng quan hệ thống dành cho Admin." }
+            if !can_admin() {
+                div { class: "card", style: "max-width:none;margin-top:16px;", div { class: "hint", "Trang này chỉ dành cho ADMIN." } }
+            } else {
+                if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
+                if let Some(e) = error_val { div { class: "error", "{e}" } }
+                div { style: "display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px;",
+                    div { class: "card", style: "max-width:none;", div { class: "hint", "Người dùng" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalUsers\")}" } }
+                    div { class: "card", style: "max-width:none;", div { class: "hint", "Tin tuyển dụng" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalJobs\")}" } }
+                    div { class: "card", style: "max-width:none;", div { class: "hint", "Ứng viên" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalCandidates\")}" } }
+                    div { class: "card", style: "max-width:none;", div { class: "hint", "Hồ sơ" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalApplications\")}" } }
+                }
+                div { style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;",
+                    div { class: "card", style: "max-width:none;",
+                        div { class: "card-title", style: "font-size:16px;", "Phân bổ vai trò" }
+                        for r in roles {
+                            {let name = r.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                             let value = r.get("value").and_then(|v| v.as_i64()).unwrap_or(0);
+                             rsx! { div { style: "display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);", span { "{name}" } span { style: "font-weight:800;color:var(--accent);", "{value}" } } }}
+                        }
+                    }
+                    div { class: "card", style: "max-width:none;",
+                        div { class: "card-title", style: "font-size:16px;", "Lối tắt" }
+                        div { style: "display:flex;flex-direction:column;gap:8px;",
+                            Link { to: Route::Users {}, class: "btn btn-secondary", style: "text-align:center;", "Quản lý người dùng" }
+                            Link { to: Route::AdminPosts {}, class: "btn btn-secondary", style: "text-align:center;", "Quản lý bài viết" }
+                            Link { to: Route::AdminLogs {}, class: "btn btn-secondary", style: "text-align:center;", "Lịch sử hệ thống" }
+                        }
+                    }
+                }
+                Table {
+                    thead { tr { th { "Chỉ số" } th { "Giá trị" } } }
+                    tbody {
+                        tr { td { "Uptime (giây)" } td { "{n(stats_val.as_ref(), \"uptimeSeconds\")}" } }
+                        tr { td { "RAM" } td { "{stats_val.as_ref().and_then(|s| s.get(\"memory\")).and_then(|m| m.get(\"rss\")).and_then(|v| v.as_str()).unwrap_or(\"—\")}" } }
+                        tr { td { "Tổng hồ sơ" } td { "{n(stats_val.as_ref(), \"totalApplications\")}" } }
+                    }
+                }
+            }
+        }
+    }
 }

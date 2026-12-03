@@ -1,8 +1,122 @@
-//! HrEmployees — placeholder; agent port sẽ thay bằng page thật.
 use dioxus::prelude::*;
-use crate::pages::placeholder::Placeholder;
+use serde_json::{json, Value};
+
+use super::helpers::iso_date;
+use crate::api;
+use crate::components::toast::{toast_err, toast_ok};
+use crate::components::ui::{Button, BtnVariant, Input, Table};
+use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 #[component]
 pub fn HrEmployees() -> Element {
-    rsx! { Placeholder { name: "HR Employees" } }
+    let mut rows = use_signal(|| None::<Vec<Value>>);
+    let mut error = use_signal(|| None::<String>);
+    let mut loading = use_signal(|| true);
+    let mut reload = use_signal(|| 0);
+    let mut editing = use_signal(|| None::<String>);
+    let mut department = use_signal(String::new);
+    let mut position = use_signal(String::new);
+    let mut base_salary = use_signal(String::new);
+
+    use_future(move || {
+        let mut rows = rows;
+        let mut error = error;
+        let mut loading = loading;
+        let _ = reload();
+        async move {
+            loading.set(true);
+            match api::get_json::<Vec<Value>>("/employees/admin/all").await {
+                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Err(e) => error.set(Some(e.message)),
+            }
+            loading.set(false);
+        }
+    });
+
+    let save = move |_| {
+        let Some(id) = editing.read().clone() else { return };
+        let body = json!({
+            "department": department.read().clone(),
+            "position": position.read().clone(),
+            "baseSalary": base_salary.read().parse::<f64>().ok(),
+        });
+        spawn(async move {
+            match api::put_json::<Value>(&format!("/employees/admin/{id}"), &body).await {
+                Ok(_) => { toast_ok("Đã cập nhật nhân viên"); editing.set(None); reload.set(reload() + 1); }
+                Err(e) => toast_err(e.message),
+            }
+        });
+    };
+
+    let rows_val = rows.read().clone().unwrap_or_default();
+    let error_val = error.read().clone();
+    let can_edit = is_hr_admin();
+
+    rsx! {
+        DashboardShell {
+            h1 { class: "page-title", "Quản lý nhân sự" }
+            p { class: "page-subtitle", "Hồ sơ nhân viên, phòng ban và lương cơ bản." }
+            if !can_edit {
+                div { class: "card", style: "max-width:none; margin-top:16px;", div { class: "hint", "Trang này cần quyền HR/Admin." } }
+            } else {
+                if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
+                if let Some(e) = error_val { div { class: "error", "{e}" } }
+                if let Some(id) = editing.read().clone() {
+                    div { class: "card", style: "max-width:none; margin-top:16px;",
+                        div { class: "card-title", style: "font-size:16px;", "Sửa nhân viên" }
+                        div { style: "display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px;",
+                            Input { label: Some("Phòng ban".to_string()), value: "{department}", onchange: move |e: FormEvent| department.set(e.value()) }
+                            Input { label: Some("Chức vụ".to_string()), value: "{position}", onchange: move |e: FormEvent| position.set(e.value()) }
+                            Input { label: Some("Lương cơ bản (VND)".to_string()), r#type: "number".to_string(), value: "{base_salary}", onchange: move |e: FormEvent| base_salary.set(e.value()) }
+                        }
+                        div { style: "display:flex; gap:8px; margin-top:12px;",
+                            Button { variant: BtnVariant::Primary, onclick: save, "Lưu" }
+                            Button { variant: BtnVariant::Secondary, onclick: move |_| editing.set(None), "Huỷ" }
+                        }
+                        div { class: "hint", "ID: {id}" }
+                    }
+                }
+                div { style: "margin-top:16px;",
+                    Table {
+                        thead { tr { th { "Mã NV" } th { "Họ tên" } th { "Email" } th { "Phòng ban" } th { "Chức vụ" } th { "Lương" } th { "" } } }
+                        tbody {
+                            if rows_val.is_empty() { tr { td { colspan: "7", class: "hint", style: "text-align:center;padding:30px;", "Chưa có nhân viên" } } }
+                            for r in rows_val {
+                                {
+                                    let id = r.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let code = r.get("employee_code").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let name = r.get("full_name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let email = r.get("email").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let dept = r.get("department").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let pos = r.get("position").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let salary = r.get("base_salary").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                    let join = iso_date(r.get("join_date").and_then(|v| v.as_str()).map(str::to_string));
+                                    rsx! {
+                                        tr { key: "{id}",
+                                            td { "{code}" }
+                                            td { div { style: "font-weight:700;", "{name}" } div { class: "hint", "Vào làm: {join}" } }
+                                            td { "{email}" }
+                                            td { "{dept}" }
+                                            td { "{pos}" }
+                                            td { "{salary:.0} VND" }
+                                            td { button {
+                                                class: "btn btn-ghost", r#type: "button",
+                                                onclick: move |_| {
+                                                    editing.set(Some(id.clone()));
+                                                    department.set(dept.clone());
+                                                    position.set(pos.clone());
+                                                    base_salary.set(format!("{salary:.0}"));
+                                                },
+                                                "Sửa"
+                                            } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
