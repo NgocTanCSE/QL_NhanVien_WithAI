@@ -1,0 +1,123 @@
+//! 11 unit test port từ `apps/backend/src/common/middleware/csrf.middleware.spec.ts`.
+
+use axum::http::{HeaderMap, HeaderName, HeaderValue};
+
+use super::csrf::{check_unsafe, is_safe_method, random_token};
+
+fn headers(pairs: &[(&str, &str)]) -> HeaderMap {
+    let mut h = HeaderMap::new();
+    for (k, v) in pairs {
+        h.append(
+            HeaderName::from_bytes(k.as_bytes()).unwrap(),
+            HeaderValue::from_str(v).unwrap(),
+        );
+    }
+    h
+}
+
+fn allowed() -> Vec<String> {
+    vec![
+        "http://localhost:3000".to_string(),
+        "http://localhost:8080".to_string(),
+    ]
+}
+
+#[test]
+fn a_safe_methods() {
+    assert!(is_safe_method("GET"));
+    assert!(is_safe_method("HEAD"));
+    assert!(is_safe_method("OPTIONS"));
+    assert!(!is_safe_method("POST"));
+    assert!(!is_safe_method("PUT"));
+    assert!(!is_safe_method("PATCH"));
+    assert!(!is_safe_method("DELETE"));
+}
+
+#[test]
+fn a_token_generation() {
+    let t = random_token();
+    assert_eq!(t.len(), 64);
+    assert!(t.chars().all(|c| c.is_ascii_hexdigit()));
+    assert_ne!(t, random_token());
+}
+
+#[test]
+fn b_allowed_origin_with_matching_cookie_header() {
+    let h = headers(&[
+        ("origin", "http://localhost:3000"),
+        ("cookie", "XSRF-TOKEN=abc"),
+        ("x-xsrf-token", "abc"),
+    ]);
+    assert_eq!(check_unsafe(&h, &allowed()), Ok(()));
+}
+
+#[test]
+fn c_evil_origin_rejected_even_with_valid_tokens() {
+    let h = headers(&[
+        ("origin", "https://evil.com"),
+        ("cookie", "XSRF-TOKEN=abc"),
+        ("x-xsrf-token", "abc"),
+    ]);
+    assert_eq!(check_unsafe(&h, &allowed()), Err("CSRF origin not allowed"));
+}
+
+#[test]
+fn d1_cookie_header_mismatch_rejected() {
+    let h = headers(&[
+        ("origin", "http://localhost:3000"),
+        ("cookie", "XSRF-TOKEN=abc"),
+        ("x-xsrf-token", "different"),
+    ]);
+    assert_eq!(check_unsafe(&h, &allowed()), Err("CSRF token mismatch"));
+}
+
+#[test]
+fn d2_cookie_without_header_rejected() {
+    let h = headers(&[
+        ("origin", "http://localhost:3000"),
+        ("cookie", "XSRF-TOKEN=abc"),
+    ]);
+    assert_eq!(check_unsafe(&h, &allowed()), Err("CSRF token mismatch"));
+}
+
+#[test]
+fn e_first_login_without_cookie_passes() {
+    let h = headers(&[("origin", "http://localhost:3000")]);
+    assert_eq!(check_unsafe(&h, &allowed()), Ok(()));
+}
+
+#[test]
+fn f_server_to_server_without_origin_passes() {
+    let h = headers(&[("cookie", "XSRF-TOKEN=abc")]);
+    assert_eq!(check_unsafe(&h, &allowed()), Ok(()));
+}
+
+#[test]
+fn g_cross_site_sec_fetch_site_rejected_first() {
+    let h = headers(&[
+        ("sec-fetch-site", "cross-site"),
+        ("origin", "http://localhost:3000"),
+        ("cookie", "XSRF-TOKEN=abc"),
+        ("x-xsrf-token", "abc"),
+    ]);
+    assert_eq!(
+        check_unsafe(&h, &allowed()),
+        Err("CSRF: cross-site request rejected")
+    );
+}
+
+#[test]
+fn h_cookie_without_origin_passes() {
+    // Request qua BFF không có Origin nhưng có cookie forward — không phải browser CSRF.
+    let h = headers(&[("cookie", "ats_access_token=x; XSRF-TOKEN=abc")]);
+    assert_eq!(check_unsafe(&h, &allowed()), Ok(()));
+}
+
+#[test]
+fn i_referer_origin_allowed_and_evil() {
+    let ok = headers(&[("referer", "http://localhost:8080/dashboard?x=1")]);
+    assert_eq!(check_unsafe(&ok, &allowed()), Ok(()));
+
+    let evil = headers(&[("referer", "https://evil.com/attack")]);
+    assert_eq!(check_unsafe(&evil, &allowed()), Err("CSRF origin not allowed"));
+}

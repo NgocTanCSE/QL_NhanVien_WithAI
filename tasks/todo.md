@@ -5,51 +5,51 @@
 > Quy tắc: KHÔNG sửa apps TS đang chạy; KHÔNG git commit (quản lý commit); mỗi task phải `cargo check` xanh.
 
 ## R1-A1 — rust-api scaffold + middleware + auth (owner: rust-api root + auth/middleware)
-- [ ] `apps/rust-api/Cargo.toml`: axum, tokio(full), serde(derive), serde_json, tower-http(cors,trace,fs),
+- [x] `apps/rust-api/Cargo.toml`: axum, tokio(full), serde(derive), serde_json, tower-http(cors,trace,fs),
       sqlx(runtime-tokio,postgres,chrono,uuid), jsonwebtoken, bcrypt, chrono(serde), uuid(v4,serde),
       reqwest(json,rustls), axum-extra(cookie), anyhow, tracing, tracing-subscriber, dotenvy
-- [ ] `config.rs`: đọc env (DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN=7d, PORT=8080,
+- [x] `config.rs`: đọc env (DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN=7d, PORT=8080,
       FRONTEND_URL, CORS_ORIGINS, STATIC_DIR); thiếu JWT_SECRET → panic rõ ràng
-- [ ] `state.rs`: `AppState { db: PgPool, config: Arc<Config> }` (Clone)
-- [ ] `error.rs`: `AppError{status,message}` + `IntoResponse` → envelope lỗi chuẩn
-- [ ] `response.rs`: `ok(uri,&impl Serialize)`, `RawResponse` marker, `EnvelopeLayer` map_response
+- [x] `state.rs`: `AppState { db: PgPool, config: Arc<Config> }` (Clone)
+- [x] `error.rs`: `AppError{status,message}` + `IntoResponse` → envelope lỗi chuẩn
+- [x] `response.rs`: `ok(uri,&impl Serialize)`, `RawResponse` marker, `EnvelopeLayer` map_response
       bọc MỌI 2xx JSON thành `{success:true,data,...,path}`; bỏ qua RawResponse + non-JSON
-- [ ] `auth/jwt.rs` (HS256 {sub,email,role}, exp), `auth/extractor.rs` (AuthUser: Bearer hoặc cookie
+- [x] `auth/jwt.rs` (HS256 {sub,email,role}, exp), `auth/extractor.rs` (AuthUser: Bearer hoặc cookie
       `ats_access_token`), `auth/roles.rs` (`require_role(user,&[&str])`), `auth/password.rs` (bcrypt)
-- [ ] `middleware/csrf.rs`: port y hệt `apps/backend/src/common/middleware/csrf.middleware.ts`
+- [x] `middleware/csrf.rs`: port y hệt `apps/backend/src/common/middleware/csrf.middleware.ts`
       (safe set cookie XSRF-TOKEN; unsafe: cross-site 403 / origin allowlist / cookie-header match /
       no-origin pass) + `csrf_test.rs` 11 case port từ `csrf.middleware.spec.ts`
-- [ ] `middleware/rate_limit.rs`: port `rate-limit.middleware.ts` (Map TTL 60s, 100 req/IP, 429 envelope)
-- [ ] `modules/health.rs`: GET /health (status/checks db/memory/uptime/env/version), GET /health/z
-- [ ] `modules/monitoring.rs`: GET /monitoring/metrics (text prometheus format, counters atomics)
-- [ ] `modules/mod.rs` + 21 stub `modules/<name>.rs` (`pub fn router() -> Router<AppState>` rỗng)
-- [ ] `modules/auth.rs` ĐẦY ĐỦ 15 endpoint (đọc `modules/auth/auth.controller.ts` + service + DTOs):
+- [x] `middleware/rate_limit.rs`: port `rate-limit.middleware.ts` (Map TTL 60s, 100 req/IP, 429 envelope)
+- [x] `modules/health.rs`: GET /health (status/checks db/memory/uptime/env/version), GET /health/z
+- [x] `modules/monitoring.rs`: GET /monitoring/metrics (text prometheus format, counters atomics)
+- [x] `modules/mod.rs` + 21 stub `modules/<name>.rs` (`pub fn router() -> Router<AppState>` rỗng)
+- [x] `modules/auth.rs` ĐẦY ĐỦ 15 endpoint (đọc `modules/auth/auth.controller.ts` + service + DTOs):
       login/logout/me/register/change-password/forgot-password/reset-password/verify(+JSON)/verify-email
       (google: 2 route RAW redirect — port OAuth2 bằng reqwest: /auth/google, /auth/google/callback)
-- [ ] `main.rs`: config→pool→migrate(auto)→layers(CORS credentials+explicit origins, trace, csrf,
+- [x] `main.rs`: config→pool→migrate(auto)→layers(CORS credentials+explicit origins, trace, csrf,
       rate-limit, envelope)→serve(STATIC_DIR fallback index.html)→404 envelope
-- [ ] Gate: `cargo check`; `cargo test`; `cargo run` + curl: /health (envelope), POST /auth/login
+- [x] Gate: `cargo check`; `cargo test`; `cargo run` + curl: /health (envelope), POST /auth/login
       (Set-Cookie), GET /auth/me với cookie (200), route staff với token CANDIDATE (403)
 - Report: file list + command output + note gì chưa xong
 
 ## R1-A2 — db layer (owner: `src/db/**`, `migrations/**`, `src/bin/seed.rs`)
-- [ ] Sinh `migrations/0001_init.sql` đúng lệnh:
+- [x] Sinh `migrations/0001_init.sql` đúng lệnh:
       `npx prisma migrate diff --from-empty --to-schema-datamodel packages/db/prisma/schema.prisma --script`
       (kỳ vọng 20 CREATE TABLE + 12 CREATE TYPE; KHÔNG sửa tay DDL)
-- [ ] `db/mod.rs`: `pool = PgPoolOptions::new().connect(&DATABASE_URL)`; `pub mod models; pub mod seed;`
+- [x] `db/mod.rs`: `pool = PgPoolOptions::new().connect(&DATABASE_URL)`; `pub mod models; pub mod seed;`
       + hàm `run_migrations(pool)` dùng `sqlx::migrate!("./migrations")`
-- [ ] `db/models/*.rs`: 20 struct FromRow (users, candidates, job_postings, applications, interviews,
+- [x] `db/models/*.rs`: 20 struct FromRow (users, candidates, job_postings, applications, interviews,
       evaluations, offers, assessment_tests, quiz_questions, employee_profiles, leave_requests, payslips,
       onboarding_tasks, notifications, notification_preferences, posts, comments, audit_logs, bulk_cv_jobs,
       + _prisma_migrations) — field snake_case; DECIMAL dùng f64 (SELECT `::float8`); enum để `&'static str`
       constants (ADMIN/HR/...; JobStatus; ApplicationStatus; ...); timestamp NaiveDateTime với custom
       serializer ISO-Z (hàm `ser_iso_z` — R1-A1 export, A2 dùng)
-- [ ] `db/seed.rs` + `src/bin/seed.rs`: port 1:1 `packages/db/prisma/seed.ts` (4 persona password123,
+- [x] `db/seed.rs` + `src/bin/seed.rs`: port 1:1 `packages/db/prisma/seed.ts` (4 persona password123,
       15 jobs, candidates/applications aiMatchingScore NULL, employee EMP-0001 15tr, quiz 15 câu,
       leaves/payslips/notifications/audit/comments như seed gốc; bcrypt hash)
-- [ ] DB dev: `docker exec sentinel-test-pg psql -U blockchain -d postgres -c "CREATE DATABASE ats_rust"`
+- [x] DB dev: `docker exec sentinel-test-pg psql -U blockchain -d postgres -c "CREATE DATABASE ats_rust"`
       → `DATABASE_URL=postgresql://blockchain:blockchain_main@127.0.0.1:55434/ats_rust cargo run --bin seed`
-- [ ] Gate: migrate chạy trên DB mới; `\dt` = đủ bảng; seed PASS; đếm: users=4, quiz_questions=15,
+- [x] Gate: migrate chạy trên DB mới; `\dt` = đủ bảng; seed PASS; đếm: users=4, quiz_questions=15,
       employees=1 với EMP-0001; `cargo test db_` xanh
 - Report: số bảng/rows + lệnh đã chạy + khác biệt seed so với TS (nếu có)
 
