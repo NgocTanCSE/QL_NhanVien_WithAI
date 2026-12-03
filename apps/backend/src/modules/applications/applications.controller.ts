@@ -143,7 +143,7 @@ export class ApplicationsController {
   ) {
     return this.applicationsService.findAll(
       jobId,
-      status as any,
+      status,
       req.user,
       pagination,
     );
@@ -176,7 +176,7 @@ export class ApplicationsController {
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Put(':id/status')
   updateStatus(@Param('id') id: string, @Body('status') status: string) {
-    return this.applicationsService.updateStatus(id, status as any);
+    return this.applicationsService.updateStatus(id, status);
   }
 
   @ApiOperation({

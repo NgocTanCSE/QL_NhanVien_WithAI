@@ -221,7 +221,7 @@ export class JobsService {
         : undefined;
 
     if (salaryMin !== undefined || salaryMax !== undefined) {
-      this.validateSalaries(salaryMin as any, salaryMax as any);
+      this.validateSalaries(salaryMin, salaryMax);
     }
 
     try {
