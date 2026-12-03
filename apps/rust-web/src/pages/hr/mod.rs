@@ -1,77 +1,34 @@
-// Module tách để agent port song song — thay placeholder bằng page thật.
-use dioxus::prelude::*;
-use crate::pages::placeholder::Placeholder;
-
+//! HR/Admin pages — mỗi page 1 file; hr.rs (dashboard) đã port thật.
 pub mod hr;
 pub mod helpers;
+
+pub mod employees;
+pub mod leaves;
+pub mod onboarding;
+pub mod payslips;
+pub mod payslips_admin;
+pub mod employee_leaves;
+pub mod employee_onboarding;
+pub mod employee_payslips;
+pub mod employee_profile;
+pub mod reports;
+pub mod users;
+pub mod admin;
+pub mod admin_posts;
+pub mod admin_logs;
+
 pub use hr::*;
-
-#[component]
-pub fn HrEmployees() -> Element {
-    rsx! { Placeholder { name: "HR Employees" } }
-}
-
-#[component]
-pub fn HrLeaves() -> Element {
-    rsx! { Placeholder { name: "HR Leaves" } }
-}
-
-#[component]
-pub fn HrOnboarding() -> Element {
-    rsx! { Placeholder { name: "HR Onboarding" } }
-}
-
-#[component]
-pub fn HrPayslips() -> Element {
-    rsx! { Placeholder { name: "HR Payslips" } }
-}
-
-#[component]
-pub fn PayslipsAdmin() -> Element {
-    rsx! { Placeholder { name: "Payslips Admin" } }
-}
-
-#[component]
-pub fn EmployeeLeaves() -> Element {
-    rsx! { Placeholder { name: "Employee Leaves" } }
-}
-
-#[component]
-pub fn EmployeeOnboarding() -> Element {
-    rsx! { Placeholder { name: "Employee Onboarding" } }
-}
-
-#[component]
-pub fn EmployeePayslips() -> Element {
-    rsx! { Placeholder { name: "Employee Payslips" } }
-}
-
-#[component]
-pub fn EmployeeProfile() -> Element {
-    rsx! { Placeholder { name: "Employee Profile" } }
-}
-
-#[component]
-pub fn Reports() -> Element {
-    rsx! { Placeholder { name: "Reports" } }
-}
-
-#[component]
-pub fn Users() -> Element {
-    rsx! { Placeholder { name: "Users" } }
-}
-
-#[component]
-pub fn Admin() -> Element {
-    rsx! { Placeholder { name: "Admin" } }
-}
-
-#[component]
-pub fn AdminPosts() -> Element {
-    rsx! { Placeholder { name: "Admin Posts" } }
-}
-
-#[component]
-pub fn AdminLogs() -> Element {
-    rsx! { Placeholder { name: "Admin Logs" } }
-}
+pub use employees::*;
+pub use leaves::*;
+pub use onboarding::*;
+pub use payslips::*;
+pub use payslips_admin::*;
+pub use employee_leaves::*;
+pub use employee_onboarding::*;
+pub use employee_payslips::*;
+pub use employee_profile::*;
+pub use reports::*;
+pub use users::*;
+pub use admin::*;
+pub use admin_posts::*;
+pub use admin_logs::*;
