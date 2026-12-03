@@ -78,7 +78,7 @@ fn ts(dt: &NaiveDateTime) -> String {
 fn category_title(category: &str) -> String {
     match category {
         "frontend" => "Ky nang Frontend (React/TypeScript)".to_string(),
-        "backend" => "Ky nang Backend (Node.js/NestJS)".to_string(),
+        "backend" => "Ky nang Backend (Rust/axum)".to_string(),
         "general" => "Kien thuc Tong quat".to_string(),
         other => other.to_string(),
     }
@@ -87,7 +87,7 @@ fn category_title(category: &str) -> String {
 fn category_description(category: &str) -> String {
     match category {
         "frontend" => "Kiem tra kien thuc React, TypeScript va Frontend fundamentals.".to_string(),
-        "backend" => "Kiem tra kien thuc Node.js, NestJS va Database.".to_string(),
+        "backend" => "Kiem tra kien thuc Rust, axum va Database.".to_string(),
         "general" => "Kiem tra kien thuc lap trinh tong quat va tu duy logic.".to_string(),
         _ => String::new(),
     }

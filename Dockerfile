@@ -1,77 +1,60 @@
-FROM node:20-slim AS base
+# syntax=docker/dockerfile:1
+# ats-api (apps/rust-api) — multi-stage build.
+# LƯU Ý: FE (apps/rust-web, Dioxus+trunk) KHÔNG build trong image (trunk build nặng).
+# Image chỉ chứa binary BE; FE dist được mount qua docker-compose.yml vào /app/web
+# (STATIC_DIR=/app/web). API tự migrate qua sqlx::migrate!("./migrations") khi khởi động.
 
-FROM base AS builder
-# Install build essentials for native modules
-RUN apt-get update && apt-get install -y openssl python3 make g++ && rm -rf /var/lib/apt/lists/*
-# Set working directory
+##########
+# Builder
+##########
+FROM rust:1-slim-bookworm AS builder
 WORKDIR /app
 
-# Install turbo globally for build
-RUN npm install -g turbo
-COPY package*.json ./
-COPY apps/backend/package*.json ./apps/backend/
-COPY packages/db/package*.json ./packages/db/
-COPY packages/shared-types/package*.json ./packages/shared-types/
+# gcc (có sẵn trong rust:slim) + pkg-config/openssl (native deps) + cmake (aws-lc-rs)
+# + ca-certificates (fetch crates qua TLS).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        pkg-config \
+        libssl-dev \
+        ca-certificates \
+        cmake \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install dependencies for building
-RUN npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+# 1) Layer cache dependencies: copy manifests + dummy src trước.
+#    Dummy main gọi hàm trong dummy lib → toàn bộ dependency graph được compile.
+COPY apps/rust-api/Cargo.toml apps/rust-api/Cargo.lock ./
+RUN mkdir -p src \
+    && echo 'pub fn _warm() {}' > src/lib.rs \
+    && echo 'fn main() { ats_api::_warm(); }' > src/main.rs
+RUN cargo build --release --bin ats-api
 
-# Copy source before build (kept after npm ci so dependency layer stays cached)
-COPY . .
+# 2) Copy source thật + migrations. sqlx::migrate!("./migrations") nhúng file .sql
+#    vào binary lúc compile → runtime không cần có migrations.
+COPY apps/rust-api/src ./src
+COPY apps/rust-api/migrations ./migrations
+# touch để cargo nhìn thấy file mới hơn artifacts cache layer trên.
+RUN touch src/main.rs src/lib.rs \
+    && cargo build --release --bin ats-api --bin seed
 
-# Build backend before pruning
-RUN cd apps/backend && npm run build
-RUN npx prisma generate --schema packages/db/prisma/schema.prisma
+##########
+# Runtime
+##########
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
-# Prune to get only backend dependencies for Docker layer caching
-RUN turbo prune @repo/backend --docker
+# Non-root user, UID/GID cố định (idempotent qua rebuild).
+RUN groupadd --gid 10001 ats \
+    && useradd --uid 10001 --gid ats --shell /usr/sbin/nologin ats
 
-# Add lockfile and package.json's of isolated subworkspace
-FROM base AS installer
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
+COPY --from=builder --chown=ats:ats /app/target/release/ats-api /usr/local/bin/ats-api
+COPY --from=builder --chown=ats:ats /app/target/release/seed /usr/local/bin/seed
 
-# First install dependencies (as they change less often)
-COPY .gitignore .gitignore
-COPY --from=builder /app/out/json/ .
-# Set absolute minimum memory limit for Node.js
-ENV NODE_OPTIONS="--max-old-space-size=300"
+ENV PORT=8080 \
+    STATIC_DIR=/app/web
 
-# Install dependencies
-RUN npm install --no-package-lock --no-audit --no-fund --loglevel=error
-
-# Build the project
-COPY --from=builder /app/out/full/ .
-COPY turbo.json turbo.json
-
-# Generate prisma client and build directly
-WORKDIR /app/apps/backend
-RUN npx prisma generate --schema ../../packages/db/prisma/schema.prisma
-RUN npm run build
-
-FROM base AS runner
-RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-
-# Non-root user for Hugging Face runtime compatibility (uses UID 1000)
-RUN (getent group node >/dev/null && groupmod -n backend node || groupadd -g 1000 backend) && \
-    (getent passwd node >/dev/null && usermod -l backend -d /home/backend node || useradd -u 1000 -g backend -m -s /bin/bash backend) && \
-    mkdir -p /home/backend && chown -R backend:backend /home/backend
-
-# Set home directory for the user
-ENV HOME=/home/backend
-
-# Copy with correct ownership
-COPY --from=installer --chown=backend:backend /app .
-
-# Pre-create storage directory and ensure permissions
-RUN mkdir -p /app/storage/uploads && chown -R backend:backend /app/storage
-
-# Switch to backend directory for startup
-WORKDIR /app/apps/backend
-
-# Switch to non-root user
-USER backend
-
-# Start the application server (migrations handled by docker-compose entrypoint)
-CMD node dist/main.js
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/ats-api"]

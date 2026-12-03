@@ -23,7 +23,7 @@
 #
 # Ghi chú:
 #   - Public chấp nhận thêm 422: axum 0.8 Json extractor → 422 cho body
-#     thiếu field (tương đương 400 validation của NestJS).
+#     thiếu field (tương đương 400 validation của BE cũ).
 #   - GET /auth/google + /auth/google/callback: OAuth redirect — KHÔNG có
 #     JWT trước khi đăng nhập (contract ghi AuthGuard('jwt') là doc quirk).
 #     Chấp nhận 302 (redirect) | 503 (Google chưa cấu hình).

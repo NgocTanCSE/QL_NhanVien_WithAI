@@ -91,8 +91,9 @@ pub fn HrEmployees() -> Element {
                                     let pos = r.get("position").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                     let salary = r.get("base_salary").and_then(|v| v.as_f64()).unwrap_or(0.0);
                                     let join = iso_date(r.get("join_date").and_then(|v| v.as_str()).map(str::to_string));
+                                    let row_id = id.clone();
                                     rsx! {
-                                        tr { key: "{id}",
+                                        tr { key: "{row_id}",
                                             td { "{code}" }
                                             td { div { style: "font-weight:700;", "{name}" } div { class: "hint", "Vào làm: {join}" } }
                                             td { "{email}" }

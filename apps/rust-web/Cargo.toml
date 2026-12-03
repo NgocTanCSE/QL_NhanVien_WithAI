@@ -2,7 +2,7 @@
 name = "ats-web"
 version = "0.1.0"
 edition = "2021"
-description = "ATS Recruitment FE — Dioxus (thay Next.js)"
+description = "ATS Recruitment FE — Dioxus 0.6 (WASM)"
 
 [dependencies]
 dioxus = { version = "0.6", features = ["web", "router"] }

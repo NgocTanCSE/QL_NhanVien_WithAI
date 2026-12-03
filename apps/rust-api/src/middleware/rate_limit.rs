@@ -1,5 +1,5 @@
 //! Rate limit — port từ `apps/backend/src/common/middleware/rate-limit.middleware.ts`.
-//! In-memory (nhánh fallback của NestJS): 100 requests / 60s / IP, dọn entry hết hạn,
+//! In-memory (nhánh fallback của bản cũ): 100 requests / 60s / IP, dọn entry hết hạn,
 //! trần 5000 IP. Vượt → 429 envelope giống format lỗi chuẩn.
 
 use std::time::{Duration, Instant};

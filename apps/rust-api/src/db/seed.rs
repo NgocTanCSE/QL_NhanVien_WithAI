@@ -219,10 +219,10 @@ async fn seed_quiz(tx: &mut Transaction<'_, Postgres>) -> Result<()> {
         ),
         (
             "frontend",
-            "Trong Next.js App Router, directive nào bắt buộc cho client component?",
-            ["\"use server\"", "\"use client\"", "\"use strict\"", "\"use effect\""],
-            1,
-            "\"use client\" là directive bắt buộc để đánh dấu client component trong Next.js App Router.",
+            "Trong Dioxus 0.6, macro nào dùng để khai báo component?",
+            ["#[component]", "#[derive(Component)]", "#[component_macro]", "component!"],
+            0,
+            "#[component] đánh dấu hàm Rust là component Dioxus; hàm trả về Element.",
         ),
         (
             "frontend",
@@ -233,10 +233,10 @@ async fn seed_quiz(tx: &mut Transaction<'_, Postgres>) -> Result<()> {
         ),
         (
             "backend",
-            "NestJS sử dụng pattern nào để quản lý dependency?",
-            ["Singleton", "Dependency Injection", "Factory", "Observer"],
-            1,
-            "NestJS sử dụng Dependency Injection pattern qua hệ thống IoC container.",
+            "Trong axum, extractor dùng để làm gì?",
+            ["Trích xuất dữ liệu từ request", "Render template", "Quản lý migration", "Nén response"],
+            0,
+            "Extractor (Json, Query, Path, State...) lấy dữ liệu từ request để truyền vào handler.",
         ),
         (
             "backend",
@@ -261,10 +261,10 @@ async fn seed_quiz(tx: &mut Transaction<'_, Postgres>) -> Result<()> {
         ),
         (
             "backend",
-            "Trong NestJS, decorator @UseGuards() dùng để?",
-            ["Validate input", "Kiểm tra quyền truy cập", "Log requests", "Handle errors"],
-            1,
-            "@UseGuards dùng để áp dụng Guard, kiểm tra quyền truy cập trước khi vào route handler.",
+            "Trong axum, middleware dùng để làm gì?",
+            ["Xử lý request/response theo chuỗi", "Định nghĩa database schema", "Tạo WASM component", "Chạy cron job"],
+            0,
+            "Middleware chạy trước/sau handler để xử lý cross-cutting concerns như auth, log, rate-limit.",
         ),
         (
             "general",

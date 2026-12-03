@@ -1,10 +1,11 @@
-//! ats-api — axum + SQLx (thay NestJS backend + BFF Next.js).
+//! ats-api — axum + SQLx (BE hợp nhất, thay stack Node cũ).
 //! Envelope JSON giữ nguyên contract; cookie ats_access_token set tại đây.
 
 use std::sync::Arc;
 
-use axum::extract::OriginalUri;
+use axum::extract::{OriginalUri, State};
 use axum::middleware as axum_mw;
+use axum::response::{IntoResponse, Response};
 use axum::Router;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
@@ -17,6 +18,21 @@ use ats_api::middleware as ats_middleware;
 
 async fn fallback_404(OriginalUri(uri): OriginalUri) -> AppError {
     AppError::not_found(format!("Cannot find {}", uri))
+}
+
+/// SPA fallback: trả index.html với 200 cho mọi route FE (ServeDir::fallback
+/// giữ nguyên status 200, khác not_found_service vốn ép 404).
+async fn spa_index(State(state): State<AppState>) -> Response {
+    let index = format!("{}/index.html", state.config.static_dir);
+    match tokio::fs::read(index).await {
+        Ok(bytes) => (
+            axum::http::StatusCode::OK,
+            [(axum::http::header::CONTENT_TYPE, "text/html; charset=utf-8")],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => AppError::not_found("FE chưa build (thiếu index.html)").into_response(),
+    }
 }
 
 fn build_router(state: AppState) -> Router {
@@ -85,8 +101,8 @@ fn build_router(state: AppState) -> Router {
 
     let index_path = format!("{}/index.html", state.config.static_dir);
     if std::path::Path::new(&index_path).exists() {
-        let serve = tower_http::services::ServeDir::new(&state.config.static_dir)
-            .not_found_service(tower_http::services::ServeFile::new(&index_path));
+        let spa = Router::new().fallback(spa_index).with_state(state.clone());
+        let serve = tower_http::services::ServeDir::new(&state.config.static_dir).fallback(spa);
         app.with_state(state).fallback_service(serve)
     } else {
         app.with_state(state).fallback(fallback_404)

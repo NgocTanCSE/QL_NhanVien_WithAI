@@ -236,3 +236,11 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
 - Rate-limit có env knob `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SEC` (mặc định 100/60s) để test parity
 - **Kết quả parity cuối: PASS=118 STUB=0 RATE=0 RAW=8 FAIL=0** (server PORT=8082, DB ats_rust, token admin)
 - Smoke bổ sung: POST /payslips/generate-monthly → tạo 5 phiếu; GET /reports/dashboard + /reports/funnel OK
+
+## Cutover 2026-12-04
+- Đã xoá toàn bộ stack TS: `apps/frontend`, `apps/api`, `apps/backend`, `apps/ai-service`, `packages/*`.
+- Repo còn đúng 2 app Rust: `apps/rust-api` + `apps/rust-web`.
+- Deploy artifact chính thức: `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`.
+- Schema Prisma giữ làm tham chiếu tại `docs/rust/schema.prisma`.
+- Docker compose smoke (2026-12-04): `docker compose up --build` + `docker compose exec rust-api /usr/local/bin/seed`
+  → health 200, login 200, SPA `/` và `/dashboard/users` 200, CSS/WASM 200, parity trên container **PASS=118 FAIL=0**.

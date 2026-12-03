@@ -60,7 +60,8 @@ pub fn EmployeeOnboarding() -> Element {
                                 let title = r.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let desc = r.get("description").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let done = r.get("is_completed").and_then(|v| v.as_bool()).unwrap_or(false);
-                                rsx! { tr { key: "{id}",
+                                let row_id = id.clone();
+                                rsx! { tr { key: "{row_id}",
                                     td { style: "font-weight:700;", "{title}" }
                                     td { class: "hint", "{desc}" }
                                     td { if done { span { class: "badge badge-success", "Đã xong" } } else { span { class: "badge badge-warning", "Chưa" } } }

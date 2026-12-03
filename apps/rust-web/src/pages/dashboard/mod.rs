@@ -35,7 +35,7 @@ pub use pipeline_detail::PipelineDetail;
 pub use settings::Settings;
 pub use shell::DashboardShell;
 
-// ---------- Shared DTO (serde, camelCase — port từ NestJS controllers) ----------
+// ---------- Shared DTO (serde, camelCase — port từ controllers cũ) ----------
 
 /// Candidate (dùng trong application summary — findAll/findOne đã select sẵn).
 #[derive(Clone, Debug, Default, Deserialize)]

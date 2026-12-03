@@ -1,6 +1,9 @@
-# KẾ HOẠCH: Port toàn bộ BE + FE sang Rust — KHÔNG còn Next.js
+> **Lịch sử migration (đã hoàn tất 2026-12-04).** Tài liệu này ghi lại kế hoạch chuyển từ stack Node/TS sang Rust.
+> Repo hiện chỉ còn `apps/rust-api` + `apps/rust-web`; xem README để chạy.
 
-> Quyết định (user, 2026-12-03): **không muốn thấy một dòng Next.js nào** trong kết quả cuối.
+# KẾ HOẠCH: Port toàn bộ BE + FE sang Rust — KHÔNG còn FE cũ
+
+> Quyết định (user, 2026-12-03): **không muốn thấy một dòng FE cũ nào** trong kết quả cuối.
 > Trạng thái: Phase 1 (foundation) — đang triển khai.
 > Plan TS cũ (`tasks/plan.md`) đã hoàn tất — giữ nguyên, không liên quan.
 
@@ -11,7 +14,7 @@
 | BE | **axum** + **SQLx** (query runtime, KHÔNG dùng macro `query!` cần DB lúc build) + tokio |
 | FE | **Dioxus** (CSR/WASM). Build bằng `dx`; fallback `trunk` (đã cài sẵn) nếu không cài được dx |
 | DB | Giữ nguyên PostgreSQL schema Prisma (20 bảng, 12 enum) — migration SQL sinh từ Prisma DDL |
-| Chiến lược | Xây **cạnh tranh** `apps/rust-api` + `apps/rust-web`; TS (NestJS/Next) vẫn chạy đến khi parity |
+| Chiến lược | Xây **cạnh tranh** `apps/rust-api` + `apps/rust-web`; TS (BE cũ/Next) vẫn chạy đến khi parity |
 | BFF | **Biến mất**: axum tự set/xoá cookie `ats_access_token` HttpOnly + serve static FE → same-origin |
 | AI | Port `apps/ai-service` (FastAPI) + prompt Gemini trong `ai.service.ts` thành module Rust (`reqwest`) |
 | Cutover | Phase 5: xoá `apps/frontend`, `apps/api`, `apps/backend`, `apps/ai-service`; cập nhật compose/CI/README |
@@ -54,7 +57,7 @@ docs/rust/react2dioxus.md      # cheat sheet port page (R1-A3 tạo)
 4. **JSON field**: camelCase (như Prisma trả). DB snake_case.
 5. **JWT**: HS256, secret `JWT_SECRET`, claims `{sub,email,role}`, exp theo `JWT_EXPIRES_IN` (7d mặc định). Role là string; `CANDIDATE` không thuộc enum.
 6. **Cookie**: `ats_access_token` HttpOnly, SameSite=Lax, Path=/, maxAge 7d. Login set, logout xoá. KHÔNG cần BFF.
-7. **CSRF**: port y hệt logic NestJS: safe method → set cookie `XSRF-TOKEN` (httpOnly=false); unsafe → (a) `sec-fetch-site: cross-site` → 403; (b) có Origin/Referer → phải trong allowlist `[FRONTEND_URL, CORS_ORIGINS]`; (c) có cookie XSRF → header `x-xsrf-token` phải khớp; (d) không Origin/Referer/sfs → cho qua.
+7. **CSRF**: port y hệt logic BE cũ: safe method → set cookie `XSRF-TOKEN` (httpOnly=false); unsafe → (a) `sec-fetch-site: cross-site` → 403; (b) có Origin/Referer → phải trong allowlist `[FRONTEND_URL, CORS_ORIGINS]`; (c) có cookie XSRF → header `x-xsrf-token` phải khớp; (d) không Origin/Referer/sfs → cho qua.
 8. **Roles**: đọc `@Roles` (method trước, class sau) theo contract; EXACT match chuỗi.
 9. **Pagination**: page=1, limit=20 (tối đa 100), các query phụ (status/jobId/keyword/month/year...) như `PaginationDto`.
 10. **Số/tiền**: cột Decimal → `::float8` trong SELECT (khớp number JS); BYTEA chỉ trả trong RAW (không nhét vào JSON).
@@ -123,7 +126,7 @@ docs/rust/react2dioxus.md      # cheat sheet port page (R1-A3 tạo)
 - **A3**: 14 page HR/Admin + settings.
   - Gate: `cargo test` toàn bộ, smoke 100% critical flows.
 
-### Round 5 — Cutover (xoá Next.js)
+### Round 5 — Cutover (xoá FE cũ)
 - Xoá `apps/frontend`, `apps/api`, `apps/backend`, `apps/ai-service`, packages TS-only (ui/shared-types/eslint-config/typescript-config nếu không còn dùng).
 - Rewrite `Dockerfile` (multi-stage: build rust-api + dx build rust-web → runtime slim), `docker-compose` (postgres + rust-api).
 - CI mới: `cargo fmt --check`, `cargo clippy`, `cargo test`; (tuỳ chọn) build docker.
@@ -156,7 +159,7 @@ git commit (quản lý) sau mỗi round
 - 118 endpoint parity (path/method/status/envelope/field chính) — script kiểm chứng.
 - 40 page render + gọi API thật; login/logout/role guard hoạt động.
 - `cargo check`, `cargo test`, FE build xanh; Docker build + compose chạy được.
-- Không còn thư mục/file Next.js trong repo: `grep -r "next" apps packages package.json` → 0 (trừ docs lịch sử).
+- Không còn thư mục/file FE cũ trong repo: `grep -r "next" apps packages package.json` → 0 (trừ docs lịch sử).
 - README + seed creds khớp (`admin@ats.com/password123`).
 
 ## 9. Quy ước thiết kế FE (user chốt 2026-12-03)

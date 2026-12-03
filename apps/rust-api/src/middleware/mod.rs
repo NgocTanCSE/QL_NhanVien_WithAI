@@ -1,4 +1,4 @@
-//! Middleware — port từ `apps/backend/src/common/middleware/*` của NestJS.
+//! Middleware — port từ middleware của BE cũ.
 pub mod csrf;
 pub mod rate_limit;
 

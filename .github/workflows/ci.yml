@@ -6,111 +6,86 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  lint-and-typecheck:
+  # ---------------------------------------------------------------------------
+  # check: cargo check + cargo test cho apps/rust-api.
+  # - repo chưa `cargo fmt` sạch → không gate `cargo fmt --check`.
+  # - cargo test chạy MÀ KHÔNG set DATABASE_URL / TEST_DATABASE_URL:
+  #   test DB (src/db/db_test.rs) tự bỏ qua khi thiếu env.
+  # ---------------------------------------------------------------------------
+  check:
+    name: check + test (rust-api)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/rust-api
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Rust (stable + wasm32)
+        uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 20.x
-          cache: npm
+          targets: wasm32-unknown-unknown
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "apps/rust-api"
 
-      - name: Lint
-        run: npm run lint
+      - name: cargo check
+        run: cargo check --bin ats-api
 
-      - name: Type check
-        run: npm run check-types
+      - name: cargo test
+        run: cargo test
 
-  test:
+  # ---------------------------------------------------------------------------
+  # web: trunk build --release cho apps/rust-web (Dioxus wasm).
+  # ---------------------------------------------------------------------------
+  web:
+    name: trunk build (rust-web)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_USER: test_user
-          POSTGRES_PASSWORD: test_password
-          POSTGRES_DB: test_db
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
-      REDIS_URL: redis://localhost:6379
-      JWT_SECRET: test-secret-key-for-ci
+    defaults:
+      run:
+        working-directory: apps/rust-web
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Rust (stable + wasm32)
+        uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 20.x
-          cache: npm
+          targets: wasm32-unknown-unknown
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install trunk
+        uses: taiki-e/install-action@trunk
 
-      - name: Generate Prisma client
-        run: npx prisma generate --schema packages/db/prisma/schema.prisma
+      # Trunk cần wasm-bindgen-cli khớp version crate (0.2.130 theo Cargo.lock);
+      # pin ở đây để deterministic.
+      - name: Install wasm-bindgen-cli
+        run: cargo install wasm-bindgen-cli --version 0.2.130
 
-      - name: Run tests
-        run: npm test -- --coverage
-        working-directory: apps/backend
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
         with:
-          files: apps/backend/coverage/**/*.lcov
-          fail_ci_if_error: false
+          workspaces: "apps/rust-web"
 
-  build:
-    runs-on: ubuntu-latest
-    needs: [lint-and-typecheck, test]
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: trunk build --release
+        run: trunk build --release
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20.x
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build all packages
-        run: npm run build
-
+  # ---------------------------------------------------------------------------
+  # docker: build image BE sau khi check + web pass.
+  # ---------------------------------------------------------------------------
   docker:
+    name: docker build
     runs-on: ubuntu-latest
-    needs: [lint-and-typecheck, test, build]
+    needs: [check, web]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build Docker images
-        run: docker compose -f docker-compose.prod.yml build
-
-      - name: Verify images built
-        run: docker compose -f docker-compose.prod.yml config
+      - name: Build image
+        run: docker build -f Dockerfile -t ats-rust:ci .

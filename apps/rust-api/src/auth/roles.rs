@@ -1,4 +1,4 @@
-//! Role guard — tương đương `RolesGuard` + `@Roles(...)` của NestJS.
+//! Role guard — tương đương `RolesGuard` + `@Roles(...)` của BE cũ.
 //! So khớp EXACT chuỗi role trong JWT claims (CANDIDATE không thuộc UserRole).
 
 use crate::auth::extractor::AuthUser;

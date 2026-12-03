@@ -1,5 +1,5 @@
 //! Brute-force guard — port từ `apps/backend/src/modules/auth/brute-force.service.ts`.
-//! In-memory (nhánh fallback của bản NestJS): 5 lần sai → khoá 15 phút theo email.
+//! In-memory (nhánh fallback của bản cũ): 5 lần sai → khoá 15 phút theo email.
 
 use crate::error::AppError;
 use axum::http::StatusCode;

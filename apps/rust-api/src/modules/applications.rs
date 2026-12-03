@@ -132,7 +132,7 @@ async fn find_application(state: &AppState, id: &str) -> Result<Option<Applicati
 }
 
 /// Extract field từ body linh hoạt: JSON object → lấy key; JSON string/raw text
-/// → dùng nguyên (port `@Body('field')` của NestJS chấp nhận cả 2 kiểu).
+/// → dùng nguyên (port `@Body('field')` của BE cũ chấp nhận cả 2 kiểu).
 async fn extract_field(body: Bytes, key: &str) -> Result<String, AppError> {
     let text = String::from_utf8_lossy(&body).trim().to_string();
     if let Ok(v) = serde_json::from_str::<Value>(&text) {

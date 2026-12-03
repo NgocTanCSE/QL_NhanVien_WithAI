@@ -1,129 +1,113 @@
-# ATS Recruitment Premium - AI-Powered Platform
+# ATS Recruitment — Rust Stack
 
-He thong Quan tri Tuyen dung (ATS) the he moi tich hop Trí tuen nhan tao (Gemini AI + HuggingFace), giup tu dong hoa quy trinh sang loc ho so, cham diem ung vien va toi uu hoa hieu suat lam viec cho phong Nhan su.
+Hệ thống quản trị tuyển dụng (ATS) viết hoàn toàn bằng Rust: **axum + SQLx** cho backend và **Dioxus 0.6 (WASM) + trunk** cho frontend. Repo chỉ chứa Rust, không còn app Node/TS.
 
-## Tinh nang noi bat
+## Tính năng
 
-- **Tro ly Gemini AI**: Tu dong phan tich CV, trich xuat thong tin va cham diem Matching Score (0-100%) dua tren JD.
-- **Pipeline tuyen dung**: 5 stage lop (Moi, Sang loc, Dang duyet, Phong van, Moi lam viec) + 2 trang thai ket thuc (Da tuyen, Tu choi), chuyen stage bang tab tren bang Pipeline.
-- **HR Analytics**: He thong bao cao Pheuyen tuyen dung (Funnel) va thong ke nguon ung vien theo thoi gian thuc.
-- **Online Assessment**: He thong bai kiem tra nang luc dau vao va phieu danh gia (Scorecard) chuyen nghiep — truy cap tai `/portal/test`.
-- **Career Site**: Cong nghe nghiep hien dai, ho tro ung tuy nhanh (Guest Apply) va tra cuu trang thai ho so.
-- **Bao mat & Phan quyen**: Phan quyen RBAC theo vai tro nguoi dung (Admin/HR/Interviewer/Employee/Candidate).
+- **Tuyển dụng**: tin tuyển dụng, ứng viên, pipeline 7 trạng thái, lịch phỏng vấn, đánh giá (scorecard), offer.
+- **Portal ứng viên**: ứng tuyển, tra cứu trạng thái, bài test năng lực, xác thực email.
+- **HRIS**: hồ sơ nhân viên, onboarding, nghỉ phép, bảng lương tháng (BHXH/BHYT/BHTN + thuế TNCN lũy tiến), xuất PDF.
+- **Quản trị**: người dùng & phân quyền RBAC (ADMIN/HR/INTERVIEWER/EMPLOYEE), bài viết, audit log, báo cáo dashboard/funnel/sources.
+- **AI**: chấm điểm CV qua Gemini API (best-effort, không chặn luồng chính).
+- **Bảo mật**: JWT HS256 trong cookie HttpOnly, CSRF double-submit, rate-limit in-memory, brute-force lockout.
 
-## Cong nghe su dung
-
-- **Frontend**: Next.js 15 (App Router), Tailwind CSS, Shadcn UI, Lucide Icons, React Query, Recharts
-- **Backend**: NestJS, Prisma ORM, Passport.js (JWT + Google OAuth)
-- **AI Engine**: Google Gemini Pro API + HuggingFace Inference API (fallback chain)
-- **AI Microservice**: FastAPI (Python) - xu ly AI doc lap
-- **Database**: PostgreSQL (Supabase) voi Prisma migrations
-- **BFF Layer**: Next.js API proxy voi cookie-based auth
-- **Infrastructure**: Turborepo, Docker Compose (dev + prod), Redis (BullMQ job queue)
-- **Security**: Helmet, CSRF protection, Rate limiting (100 req/min), Brute force protection
-- **Testing**: Jest unit tests cho Auth, Applications, AI modules
-- **CI/CD**: GitHub Actions voi lint, typecheck, test, build, Docker verify
-
-## Cau truc Monorepo
+## Kiến trúc
 
 ```
-├── apps
-│   ├── frontend       # Giao dien Next.js (React 19)
-│   ├── api            # BFF Layer (Next.js API proxy)
-│   ├── backend        # API NestJS (Dockerized)
-│   └── ai-service     # AI Microservice (FastAPI/Python)
-├── packages
-│   ├── db             # Schema Prisma & Database Client
-│   ├── ui             # Shared UI Components
-│   └── shared-types   # Typescript interfaces dung chung
-├── .github/workflows  # GitHub Actions CI/CD
-├── docker-compose.yml         # Dev environment
-├── docker-compose.prod.yml    # Production environment
-└── turbo.json                 # Cau hinh Monorepo Pipeline
+apps/rust-api   BE — axum 0.8 + SQLx 0.9, binary `ats-api` (+ `seed`).
+                Migrations nhúng vào binary, tự chạy khi khởi động.
+                Serve cả API lẫn FE static (SPA fallback → index.html).
+
+apps/rust-web   FE — Dioxus 0.6 + trunk. `trunk build --release` → dist/.
+
+docs/rust       Contract API 118 endpoint, parity report, schema Prisma tham chiếu.
 ```
 
-## Huong dan cai dat & Chay Local
+| Layer      | Stack                           |
+|------------|---------------------------------|
+| BE API     | axum 0.8 / SQLx 0.9 / tokio     |
+| FE         | Dioxus 0.6 (WASM) + trunk       |
+| DB         | PostgreSQL 15/16                |
+| AI         | Gemini HTTP API                 |
+| Rate-limit | in-memory (không cần Redis)     |
 
-### 1. Cau hinh Environment Variables
-Tao file `.env` tai cac thu muc `apps/backend/` va `apps/frontend/` dua tren file `.env.example`.
+## Chạy dev trên host
 
-### 2. Cai dat Dependencies
+Yêu cầu: Rust stable, `trunk`, `wasm32-unknown-unknown`, PostgreSQL đang chạy.
+
 ```bash
-npm install
+cp .env.example .env            # sửa DATABASE_URL + JWT_SECRET
+cd apps/rust-api && cargo run --bin seed   # migrate + seed (idempotent)
+cd ../.. && bash scripts/run-rust-dev.sh
+# BE: http://localhost:8080
+# FE: http://localhost:8090  (trunk serve, hot reload)
 ```
 
-### 3. Chay du an
+Nếu dùng container PG test có sẵn của repo:
+
 ```bash
-npx turbo run dev
+DATABASE_URL=postgresql://blockchain:blockchain_main@127.0.0.1:55434/ats_rust \
+JWT_SECRET=dev-secret bash scripts/run-rust-dev.sh
 ```
 
-### 4. Database
+Tài khoản seed (mật khẩu `password123`):
+
+| Email | Role |
+|---|---|
+| admin@ats.com | ADMIN |
+| hr@ats.com | HR |
+| interviewer@ats.com | INTERVIEWER |
+| employee@ats.com | EMPLOYEE |
+
+## Build production
+
 ```bash
-# Generate Prisma client
-npm run db:generate --workspace=@repo/db
+# 1) FE
+cd apps/rust-web && trunk build --release     # → apps/rust-web/dist
 
-# Push schema to database
-npm run db:push --workspace=@repo/db
-
-# Seed data
-npm run seed
+# 2) Full stack (API serve luôn FE static)
+docker compose up --build
+# Lần đầu: seed dữ liệu mẫu
+docker compose exec rust-api /usr/local/bin/seed
+# API + FE: http://localhost:8080
+# PG:       127.0.0.1:55432 (blockchain / blockchain_main / ats_rust)
 ```
 
-### 5. Docker
+Hoặc build image BE:
+
 ```bash
-# Development
-docker compose up -d
-
-# Production
-docker compose -f docker-compose.prod.yml up -d
+docker build -t ats-rust .
+docker run --rm -p 8080:8080 \
+  -e DATABASE_URL=postgresql://... \
+  -e JWT_SECRET=... \
+  -e STATIC_DIR=/app/web \
+  -v "$PWD/apps/rust-web/dist:/app/web:ro" \
+  ats-rust
 ```
 
-## API Documentation
+## Kiểm thử
 
-- Swagger UI: `http://localhost:7860/api-docs` (khi backend chay)
-- Endpoint duoc bao ve bang JWT; dung `Authorization: Bearer <token>`
-- Rate limiting: toi da 100 request/phut/IP
-- CSRF protection: yeu cau header `x-csrf-token` cho cac request POST/PUT/PATCH/DELETE
-- AI microservice (FastAPI): `http://localhost:5000`
-- BFF Layer: `http://localhost:3001`
+```bash
+# BE unit tests
+cd apps/rust-api && cargo test
 
-## Account Mac Dinh (Sau Seed)
+# FE build
+cd apps/rust-web && trunk build
 
-| Email | Password | Role |
-|-------|----------|------|
-| admin@ats.com | password123 | ADMIN |
-| hr@example.com | password123 | HR |
-| employee@example.com | password123 | EMPLOYEE |
-| interviewer@example.com | password123 | INTERVIEWER |
+# Parity 118 endpoint (cần server đang chạy + token admin)
+BASE_URL=http://127.0.0.1:8080 TOKEN=... bash scripts/rust-parity.sh
+```
 
-## API Endpoints Quan Trong
+Kết quả parity hiện tại: **PASS=118 / STUB=0 / FAIL=0** (8 route RAW trả bytes/redirect trực tiếp). Xem `docs/rust/parity.md`.
 
-### Auth
-- `POST /auth/login` - Dang nhap
-- `GET /auth/google` - Google OAuth
-- `POST /auth/register` - Dang ky (admin demo)
+## Biến môi trường
 
-### Jobs
-- `GET /jobs/public` - Danh sach viec lam cong khai
-- `GET /jobs` - Danh sach viec lam (HR/Admin)
-- `POST /jobs` - Tao tin tuyen dung
+Xem `.env.example`. Bắt buộc: `DATABASE_URL`, `JWT_SECRET`. Các biến chính: `PORT` (8080), `FRONTEND_URL`, `STATIC_DIR`, `CORS_ORIGINS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_SEC`.
 
-### Applications
-- `POST /applications/public/apply` - Ung tuy cong khai
-- `GET /applications` - Danh sach don ung tuyen
-- `PUT /applications/:id/status` - Cap nhat trang thai
+## Tài liệu
 
-### AI
-- `POST /ai/parse-cv` - Phan tich CV
-- `POST /ai/score-match` - Cham diem phu hop
-- `POST /ai/summarize-cv` - Tom tat CV
-
-### Reports
-- `GET /reports/dashboard` - Thong ke dashboard
-- `GET /reports/funnel` - Pheuyen tuyen dung
-- `GET /reports/sources` - Thong ke nguon ung vien
-
-## Lien he
-
-Du an duoc phat trien cho cuoc thi Hackathon.
-Dev: Ngoc Tan
+- `docs/rust/README.md` — vận hành, deploy, deviations.
+- `docs/rust/api-contract.md` — 118 endpoint, guard/role, RAW routes.
+- `docs/rust/parity.md` — kết quả parity từng module.
+- `docs/rust/schema.prisma` — schema CSDL tham chiếu (Rust migrations là nguồn chính).
+- `docs/ARCHITECTURE.md` — kiến trúc tổng quan.

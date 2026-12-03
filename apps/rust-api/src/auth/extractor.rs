@@ -1,6 +1,6 @@
-//! AuthUser extractor — tương đương `JwtStrategy` + `AuthGuard('jwt')` của NestJS.
+//! AuthUser extractor — tương đương `JwtStrategy` + `AuthGuard('jwt')` của BE cũ.
 //! Đọc JWT từ header `Authorization: Bearer ...` HOẶC cookie HttpOnly `ats_access_token`
-//! (cookie do chính axum set ở /auth/login — thay thế BFF Next.js).
+//! (cookie do chính axum set ở /auth/login — thay thế BFF cũ).
 
 use axum::extract::FromRequestParts;
 use axum::http::{header, request::Parts};

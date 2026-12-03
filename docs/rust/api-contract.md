@@ -1,4 +1,4 @@
-# API CONTRACT (Rust port) — trích từ NestJS controllers
+# API CONTRACT (Rust port) — trích từ controllers cũ
 
 Envelope THÀNH CÔNG (mọi route trừ RAW): `{"success":true,"data":<payload>,"timestamp":"<ISO>","path":"<uri>"}`
 Envelope LỖI: `{"success":false,"error":{"statusCode":<n>,"message":"<...>","timestamp":"<ISO>","path":"<uri>"}}`

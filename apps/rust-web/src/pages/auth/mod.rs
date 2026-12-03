@@ -1,4 +1,4 @@
-//! Auth/static pages — port từ Next.js (login giữ ở pages/login.rs).
+//! Auth/static pages — port từ stack FE cũ (login giữ ở pages/login.rs).
 pub mod auth_callback;
 pub mod cookies;
 pub mod forgot_password;

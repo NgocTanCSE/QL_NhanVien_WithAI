@@ -102,7 +102,7 @@ fn redirect(location: String) -> Response {
         .into_response()
 }
 
-/// Audit log best-effort (không làm fail request — giống NestJS audit.log).
+/// Audit log best-effort (không làm fail request — giống audit.log cũ).
 async fn audit(
     state: &AppState,
     user_id: Option<&str>,

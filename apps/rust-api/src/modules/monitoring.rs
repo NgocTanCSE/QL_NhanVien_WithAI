@@ -1,4 +1,4 @@
-//! GET /metrics — Prometheus exposition format (thay prom-client của NestJS).
+//! GET /metrics — Prometheus exposition format (thay prom-client của BE cũ).
 //! RAW response (không bọc envelope). Counters tối thiểu: uptime + build info.
 
 use axum::extract::State;
