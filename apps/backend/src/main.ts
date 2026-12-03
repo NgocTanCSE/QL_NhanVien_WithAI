@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import { join } from 'path';
+import { config } from './config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
 import { ErrorInterceptor } from './common/interceptors/error.interceptor';
@@ -18,12 +18,18 @@ async function bootstrap() {
 
   app.set('trust proxy', 1);
 
-  const storagePath = process.env.STORAGE_LOCAL_PATH || join(process.cwd(), 'storage', 'uploads');
+  const storagePath = config.storage.localPath;
   app.useStaticAssets(storagePath, {
     prefix: '/uploads',
   });
 
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
 
   app.useGlobalInterceptors(new LoggingInterceptor());
   app.useGlobalInterceptors(new TimeoutInterceptor());
@@ -34,13 +40,9 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (() => {
-      const envOrigins = process.env.CORS_ORIGINS?.split(',').map(o => o.trim()).filter(Boolean) || [];
-      envOrigins.push(process.env.FRONTEND_URL ?? 'http://localhost:3000');
-      const hfSpace = process.env.HF_SPACE_URL;
-      if (hfSpace) {
-        envOrigins.push(hfSpace);
-      }
-      return envOrigins;
+      const origins = [...config.corsOrigins, config.frontendUrl];
+      if (config.hfSpaceUrl) origins.push(config.hfSpaceUrl);
+      return origins;
     })(),
     credentials: true,
   });
@@ -52,8 +54,8 @@ async function bootstrap() {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: ["'self'", "data:", "https:"],
-          fontSrc: ["'self'", "https:"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          fontSrc: ["'self'", 'https:'],
           connectSrc: ["'self'"],
           frameSrc: ["'none'"],
           objectSrc: ["'none'"],
@@ -69,7 +71,9 @@ async function bootstrap() {
 
   const swaggerOptions = new DocumentBuilder()
     .setTitle('ATS Premium - Backend API')
-    .setDescription('API cho hệ thống tuyển dụng và quản lý nhân sự ATS Premium')
+    .setDescription(
+      'API cho hệ thống tuyển dụng và quản lý nhân sự ATS Premium',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       {
@@ -108,7 +112,7 @@ async function bootstrap() {
     },
   });
 
-  const port = process.env.PORT || 7860;
+  const port = config.port;
   await app.listen(port, '0.0.0.0');
   console.log(`🚀 ATS Backend is running on port ${port}`);
 }

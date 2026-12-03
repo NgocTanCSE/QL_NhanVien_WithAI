@@ -1,4 +1,11 @@
-import { IsNumber, IsBoolean, IsOptional, IsString, Min, Max } from 'class-validator';
+import {
+  IsNumber,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  Min,
+  Max,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateEvaluationDto {

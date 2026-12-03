@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailerService } from '../mailer/mailer.service';
 import { ConfigService } from '@nestjs/config';
@@ -8,13 +12,18 @@ import { StorageService } from '../storage/storage.service';
 @Injectable()
 export class CandidatesService {
   // ... existing code ...
-  createCandidate(data: { fullName: string; email: string; phone?: string; source?: string }) {
+  createCandidate(data: {
+    fullName: string;
+    email: string;
+    phone?: string;
+    source?: string;
+  }) {
     return this.prisma.candidate.create({
       data: {
         fullName: data.fullName,
         email: data.email,
         phone: data.phone ?? '',
-        source: data.source ?? 'manual',
+        source: (data.source as any) ?? 'DIRECT', // enum CandidateSource: DIRECT/FACEBOOK/LINKEDIN/OTHER
       },
     });
   }
@@ -78,14 +87,23 @@ export class CandidatesService {
     });
 
     // Tạo link xác thực trỏ về frontend
-    const webUrl = this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+    const webUrl =
+      this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
     const verifyLink = `${webUrl}/verify-email?token=${token}`;
 
     // Gửi mail (Background)
-    this.mailer.sendCandidateVerificationEmail(email, fullName || candidate.fullName, verifyLink)
-      .catch(e => console.error('Lỗi gửi mail xác thực:', e));
+    this.mailer
+      .sendCandidateVerificationEmail(
+        email,
+        fullName || candidate.fullName,
+        verifyLink,
+      )
+      .catch((e) => console.error('Lỗi gửi mail xác thực:', e));
 
-    return { success: true, message: 'Link xác thực đã được gửi tới email của bạn.' };
+    return {
+      success: true,
+      message: 'Link xác thực đã được gửi tới email của bạn.',
+    };
   }
 
   /**
@@ -97,10 +115,15 @@ export class CandidatesService {
     });
 
     if (!candidate) {
-      throw new BadRequestException('Mã xác thực không hợp lệ hoặc đã qua sử dụng.');
+      throw new BadRequestException(
+        'Mã xác thực không hợp lệ hoặc đã qua sử dụng.',
+      );
     }
 
-    if (candidate.emailVerificationExpires && candidate.emailVerificationExpires < new Date()) {
+    if (
+      candidate.emailVerificationExpires &&
+      candidate.emailVerificationExpires < new Date()
+    ) {
       throw new BadRequestException('Liên kết xác thực đã hết hạn.');
     }
 
@@ -122,7 +145,7 @@ export class CandidatesService {
   async checkVerificationStatus(email: string) {
     const candidate = await this.prisma.candidate.findUnique({
       where: { email },
-      select: { isEmailVerified: true }
+      select: { isEmailVerified: true },
     });
 
     return { isVerified: !!candidate?.isEmailVerified };
@@ -139,8 +162,19 @@ export class CandidatesService {
     return this.prisma.application.findMany({
       where: { candidateId: candidate.id },
       include: {
-        job: { select: { id: true, title: true, department: true, status: true } },
-        candidate: { select: { id: true, fullName: true, email: true, phone: true, cvUrl: true, skills: true } },
+        job: {
+          select: { id: true, title: true, department: true, status: true },
+        },
+        candidate: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            phone: true,
+            cvUrl: true,
+            skills: true,
+          },
+        },
         interviews: { select: { id: true, scheduledAt: true, status: true } },
       },
       orderBy: { appliedAt: 'desc' },
@@ -148,11 +182,17 @@ export class CandidatesService {
   }
 
   blacklist(id: string, reason: string) {
-    return this.prisma.candidate.update({ where: { id }, data: { isBlacklisted: true, blacklistReason: reason } });
+    return this.prisma.candidate.update({
+      where: { id },
+      data: { isBlacklisted: true, blacklistReason: reason },
+    });
   }
 
   unblacklist(id: string) {
-    return this.prisma.candidate.update({ where: { id }, data: { isBlacklisted: false, blacklistReason: null } });
+    return this.prisma.candidate.update({
+      where: { id },
+      data: { isBlacklisted: false, blacklistReason: null },
+    });
   }
 
   /**
@@ -161,7 +201,7 @@ export class CandidatesService {
   async getDownloadCvUrl(id: string) {
     const candidate = await this.prisma.candidate.findUnique({
       where: { id },
-      select: { cvUrl: true }
+      select: { cvUrl: true },
     });
 
     if (!candidate || !candidate.cvUrl) {
@@ -169,7 +209,7 @@ export class CandidatesService {
     }
 
     return {
-      downloadUrl: this.storage.getDownloadUrl(candidate.cvUrl)
+      downloadUrl: this.storage.getDownloadUrl(candidate.cvUrl),
     };
   }
 

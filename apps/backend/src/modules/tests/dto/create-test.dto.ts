@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateTestDto {
@@ -7,8 +7,12 @@ export class CreateTestDto {
   @IsNotEmpty()
   applicationId: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    required: false,
+    description:
+      'URL portal test do FE HR sinh, ví dụ /portal/test?test=<id>&category=frontend',
+  })
   @IsString()
-  @IsNotEmpty()
-  testUrl: string;
+  @IsOptional()
+  testUrl?: string;
 }

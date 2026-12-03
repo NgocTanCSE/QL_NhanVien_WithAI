@@ -1,4 +1,11 @@
-import { Injectable, HttpException, HttpStatus, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  HttpException,
+  HttpStatus,
+  OnModuleInit,
+  OnModuleDestroy,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -9,11 +16,14 @@ export class BruteForceService implements OnModuleInit, OnModuleDestroy {
   private readonly MAX_ATTEMPTS = 5;
   private readonly LOCKOUT_DURATION_SEC = 15 * 60;
   private readonly KEY_PREFIX = 'brute:';
-  private fallbackStore = new Map<string, { count: number; lockedUntil: number }>();
+  private fallbackStore = new Map<
+    string,
+    { count: number; lockedUntil: number }
+  >();
 
   constructor(private readonly config: ConfigService) {}
 
-  async onModuleInit() {
+  onModuleInit() {
     const redisUrl = this.config.get<string>('REDIS_URL');
     if (redisUrl) {
       try {
@@ -24,12 +34,16 @@ export class BruteForceService implements OnModuleInit, OnModuleDestroy {
           },
         });
         this.redis.on('error', (err) => {
-          this.logger.warn(`Redis connection error for BruteForce: ${err.message}`);
+          this.logger.warn(
+            `Redis connection error for BruteForce: ${err.message}`,
+          );
           this.redis = null;
         });
         this.logger.log('BruteForceService: Redis connected');
       } catch {
-        this.logger.warn('BruteForceService: Redis unavailable, using in-memory fallback');
+        this.logger.warn(
+          'BruteForceService: Redis unavailable, using in-memory fallback',
+        );
       }
     }
   }
@@ -49,7 +63,9 @@ export class BruteForceService implements OnModuleInit, OnModuleDestroy {
       const key = this.getKey(email);
       const lockedUntil = await this.redis.get(`${key}:locked`);
       if (lockedUntil && parseInt(lockedUntil) > Date.now()) {
-        const remainingMinutes = Math.ceil((parseInt(lockedUntil) - Date.now()) / 60000);
+        const remainingMinutes = Math.ceil(
+          (parseInt(lockedUntil) - Date.now()) / 60000,
+        );
         throw new HttpException(
           `Tai khoan bi khoa tam thoi. Vui long thu lai sau ${remainingMinutes} phut.`,
           HttpStatus.TOO_MANY_REQUESTS,
@@ -58,7 +74,9 @@ export class BruteForceService implements OnModuleInit, OnModuleDestroy {
     } else {
       const attempt = this.fallbackStore.get(email);
       if (attempt && attempt.lockedUntil > Date.now()) {
-        const remainingMinutes = Math.ceil((attempt.lockedUntil - Date.now()) / 60000);
+        const remainingMinutes = Math.ceil(
+          (attempt.lockedUntil - Date.now()) / 60000,
+        );
         throw new HttpException(
           `Tai khoan bi khoa tam thoi. Vui long thu lai sau ${remainingMinutes} phut.`,
           HttpStatus.TOO_MANY_REQUESTS,
@@ -76,11 +94,19 @@ export class BruteForceService implements OnModuleInit, OnModuleDestroy {
       }
       if (count >= this.MAX_ATTEMPTS) {
         const lockedUntil = Date.now() + this.LOCKOUT_DURATION_SEC * 1000;
-        await this.redis.set(`${key}:locked`, lockedUntil.toString(), 'PX', this.LOCKOUT_DURATION_SEC * 1000);
+        await this.redis.set(
+          `${key}:locked`,
+          lockedUntil.toString(),
+          'PX',
+          this.LOCKOUT_DURATION_SEC * 1000,
+        );
         await this.redis.del(`${key}:count`);
       }
     } else {
-      const attempt = this.fallbackStore.get(email) || { count: 0, lockedUntil: 0 };
+      const attempt = this.fallbackStore.get(email) || {
+        count: 0,
+        lockedUntil: 0,
+      };
       attempt.count += 1;
       if (attempt.count >= this.MAX_ATTEMPTS) {
         attempt.lockedUntil = Date.now() + this.LOCKOUT_DURATION_SEC * 1000;

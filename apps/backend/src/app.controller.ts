@@ -33,7 +33,7 @@ export class AppController {
           email: 'admin@ats.com',
           passwordHash,
           role: UserRole.ADMIN,
-          fullName: 'Hệ Thống Admin'
+          fullName: 'Hệ Thống Admin',
         },
       });
 
@@ -59,15 +59,15 @@ export class AppController {
         await this.prisma.jobPosting.upsert({
           where: { id: `web-seed-job-${i}` },
           update: {
-             status: JobStatus.OPEN,
+            status: JobStatus.OPEN,
           },
           create: {
             id: `web-seed-job-${i}`,
             title: jobTemplates[i].title,
             description: `Chúng tôi đang tìm kiếm **${jobTemplates[i].title}** tài năng gia nhập đội ngũ. Yêu cầu 3+ năm kinh nghiệm, am hiểu quy trình agile.`,
             department: jobTemplates[i].dep,
-            salaryMin: 1500 + (i * 100),
-            salaryMax: 3000 + (i * 100),
+            salaryMin: 1500 + i * 100,
+            salaryMax: 3000 + i * 100,
             status: JobStatus.OPEN,
             createdById: admin.id,
           },
@@ -77,7 +77,7 @@ export class AppController {
       return {
         status: 'Success',
         message: 'Hệ thống đã nạp xong 15+ Jobs và tài khoản Admin mặc định!',
-        hint: 'Sử dụng admin@ats.com / password123 để đăng nhập.'
+        hint: 'Sử dụng admin@ats.com / password123 để đăng nhập.',
       };
     } catch (e) {
       return { status: 'Error', message: e.message };

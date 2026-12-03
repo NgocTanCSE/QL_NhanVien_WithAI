@@ -8,6 +8,8 @@ export class RegisterDto {
   email: string;
 
   @ApiProperty({ enum: UserRole, example: UserRole.HR })
-  @IsEnum(UserRole, { message: 'Role must be one of: ADMIN, HR, INTERVIEWER, EMPLOYEE' })
+  @IsEnum(UserRole, {
+    message: 'Role must be one of: ADMIN, HR, INTERVIEWER, EMPLOYEE',
+  })
   role: UserRole;
 }

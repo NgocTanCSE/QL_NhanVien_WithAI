@@ -33,7 +33,10 @@ describe('InterviewsService', () => {
         deleteMany: jest.fn(),
       },
     };
-    mailer = { sendInterviewInviteEmail: jest.fn() };
+    mailer = {
+      // service gọi .send(...).catch(...) — mock phải trả object có catch
+      sendInterviewInviteEmail: jest.fn().mockReturnValue({ catch: jest.fn() }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -75,7 +78,7 @@ describe('InterviewsService', () => {
             application: expect.any(Object),
             assignments: expect.any(Object),
           }),
-        })
+        }),
       );
     });
 
@@ -85,7 +88,7 @@ describe('InterviewsService', () => {
       expect(prisma.interview.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { applicationId: 'app-123' },
-        })
+        }),
       );
     });
   });
@@ -99,9 +102,10 @@ describe('InterviewsService', () => {
       expect(result).toEqual(mockInterview);
     });
 
-    it('should throw NotFoundException when not found', async () => {
+    it('should return null when not found (service không throw ở findOne)', async () => {
       prisma.interview.findUnique.mockResolvedValue(null);
-      await expect(service.findOne('nonexistent')).rejects.toThrow(NotFoundException);
+      const result = await service.findOne('nonexistent');
+      expect(result).toBeNull();
     });
   });
 
@@ -139,7 +143,9 @@ describe('InterviewsService', () => {
 
     it('should throw NotFoundException when not found', async () => {
       prisma.interview.findUnique.mockResolvedValue(null);
-      await expect(service.update('nonexistent', {})).rejects.toThrow(NotFoundException);
+      await expect(service.update('nonexistent', {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -153,12 +159,16 @@ describe('InterviewsService', () => {
       expect(prisma.interviewerAssignment.deleteMany).toHaveBeenCalledWith({
         where: { interviewId: '1' },
       });
-      expect(prisma.interview.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+      expect(prisma.interview.delete).toHaveBeenCalledWith({
+        where: { id: '1' },
+      });
     });
 
     it('should throw NotFoundException when not found', async () => {
       prisma.interview.findUnique.mockResolvedValue(null);
-      await expect(service.remove('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

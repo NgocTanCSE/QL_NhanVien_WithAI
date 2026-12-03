@@ -13,7 +13,10 @@ export class BulkJobDto {
 }
 
 export class BulkCvDto {
-  @ApiProperty({ description: 'Danh sách CV cần phân tích', type: [BulkJobDto] })
+  @ApiProperty({
+    description: 'Danh sách CV cần phân tích',
+    type: [BulkJobDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => BulkJobDto)

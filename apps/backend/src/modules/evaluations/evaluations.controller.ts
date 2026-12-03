@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, UseGuards, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -23,12 +32,18 @@ export class EvaluationsController {
   }
 
   @ApiOperation({ summary: 'Get all evaluations for a given application' })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER)
   @Get('application/:applicationId')
   findByApplication(@Param('applicationId') id: string) {
     return this.evaluationsService.findByApplication(id);
   }
 
-  @ApiOperation({ summary: 'Calculate average evaluation score for an application' })
+  @ApiOperation({
+    summary: 'Calculate average evaluation score for an application',
+  })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER)
   @Get('application/:applicationId/average')
   getAverageScore(@Param('applicationId') id: string) {
     return this.evaluationsService.getAverageScore(id);

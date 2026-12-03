@@ -162,6 +162,33 @@ async function handleProxy(req: NextRequest, path: string[] = []) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  // --- CSRF: forward các header browser gửi (KHÔNG tự đặt giá origin frontend) ---
+  // a) Header x-xsrf-token do FE đọc từ cookie XSRF-TOKEN và gắn cho mọi request.
+  const xsrfHeader = req.headers.get('x-xsrf-token');
+  if (xsrfHeader) {
+    headers.set('x-xsrf-token', xsrfHeader);
+  }
+
+  // b) origin/referer do browser tạo — backend dùng để check allowlist + sec-fetch-site.
+  const originHeader = req.headers.get('origin');
+  if (originHeader) {
+    headers.set('origin', originHeader);
+  }
+  const refererHeader = req.headers.get('referer');
+  if (refererHeader) {
+    headers.set('referer', refererHeader);
+  }
+
+  // c) Forward CHỈ cookie XSRF-TOKEN (cookie đọc được ở mức page context).
+  // KHÔNG forward ats_access_token — backend xác thực bằng Bearer phía trên.
+  const xsrfCookie = req.cookies.get('XSRF-TOKEN')?.value;
+  if (xsrfCookie) {
+    headers.set('cookie', `XSRF-TOKEN=${xsrfCookie}`);
+  }
+
+  // d) KHÔNG xóa Set-Cookie từ response backend trả về (resHeaders.copy giữ nguyên)
+  //    → browser vẫn nhận được cookie XSRF-TOKEN cho lần request sau.
+
   try {
     let body: Blob | null = null;
     if (req.method !== 'GET' && req.method !== 'HEAD') {

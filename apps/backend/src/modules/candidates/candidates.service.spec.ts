@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MailerService } from '../mailer/mailer.service';
 import { ConfigService } from '@nestjs/config';
 import { StorageService } from '../storage/storage.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 describe('CandidatesService', () => {
   let service: CandidatesService;
@@ -20,7 +20,11 @@ describe('CandidatesService', () => {
   };
   let mailer: { sendCandidateVerificationEmail: jest.Mock };
   let config: { get: jest.Mock };
-  let storage: { getDownloadUrl: jest.Mock; getPublicUrl: jest.Mock; streamFileFromUrl: jest.Mock };
+  let storage: {
+    getDownloadUrl: jest.Mock;
+    getPublicUrl: jest.Mock;
+    streamFileFromUrl: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -33,7 +37,12 @@ describe('CandidatesService', () => {
         count: jest.fn(),
       },
     };
-    mailer = { sendCandidateVerificationEmail: jest.fn() };
+    mailer = {
+      // service gọi .send(...).catch(...) — mock phải trả object có catch
+      sendCandidateVerificationEmail: jest
+        .fn()
+        .mockReturnValue({ catch: jest.fn() }),
+    };
     config = { get: jest.fn().mockReturnValue('http://localhost:3000') };
     storage = {
       getDownloadUrl: jest.fn(),
@@ -60,7 +69,11 @@ describe('CandidatesService', () => {
 
   describe('findOne', () => {
     it('should return candidate by id', async () => {
-      const mockCandidate = { id: '1', fullName: 'Test', email: 'test@test.com' };
+      const mockCandidate = {
+        id: '1',
+        fullName: 'Test',
+        email: 'test@test.com',
+      };
       prisma.candidate.findUnique.mockResolvedValue(mockCandidate);
 
       const result = await service.findOne('1');
@@ -90,7 +103,9 @@ describe('CandidatesService', () => {
   describe('verifyEmail', () => {
     it('should throw BadRequestException for invalid token', async () => {
       prisma.candidate.findUnique.mockResolvedValue(null);
-      await expect(service.verifyEmail('invalid')).rejects.toThrow(BadRequestException);
+      await expect(service.verifyEmail('invalid')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException for expired token', async () => {
@@ -98,7 +113,9 @@ describe('CandidatesService', () => {
         id: '1',
         emailVerificationExpires: new Date(Date.now() - 86400000),
       });
-      await expect(service.verifyEmail('expired')).rejects.toThrow(BadRequestException);
+      await expect(service.verifyEmail('expired')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should verify email successfully', async () => {

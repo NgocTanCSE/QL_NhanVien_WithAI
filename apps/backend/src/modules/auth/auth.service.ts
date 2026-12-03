@@ -1,6 +1,12 @@
-import { Injectable, UnauthorizedException, BadRequestException, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import * as crypto from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { AuditService } from '../audit/audit.service';
 import { MailerService } from '../mailer/mailer.service';
@@ -14,13 +20,12 @@ export class AuthService implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly mailer: MailerService,
     private readonly bruteForce: BruteForceService,
-  ) { }
-  
-  async onModuleInit() {
-  }
+  ) {}
+
+  async onModuleInit() {}
 
   async login(email: string, password: string) {
-    this.bruteForce.check(email);
+    await this.bruteForce.check(email);
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
@@ -41,7 +46,7 @@ export class AuthService implements OnModuleInit {
       action: 'LOGIN_SUCCESS',
       entity: 'User',
       entityId: user.id,
-      details: { email: user.email, role: user.role }
+      details: { email: user.email, role: user.role },
     });
 
     const payload = { sub: user.id, email: user.email, role: user.role };
@@ -57,17 +62,17 @@ export class AuthService implements OnModuleInit {
     }
 
     const email = reqUser.email;
-    
+
     // Kiểm tra xem ứng viên đã tồn tại chưa
     let candidate = await this.prisma.candidate.findUnique({
-      where: { email }
+      where: { email },
     });
 
     const isNew = !candidate;
 
     if (isNew) {
       // 1. TẠO TÀI KHOẢN MỚI LẦN ĐẦU (CHƯA XÁC THỰC)
-      const verificationToken = require('crypto').randomBytes(32).toString('hex');
+      const verificationToken = crypto.randomBytes(32).toString('hex');
       const expires = new Date();
       expires.setHours(expires.getHours() + 24); // Hết hạn sau 24h
 
@@ -77,26 +82,26 @@ export class AuthService implements OnModuleInit {
           fullName: reqUser.fullName || reqUser.firstName || 'Ứng viên',
           googleId: reqUser.googleId,
           avatarUrl: reqUser.picture,
-          phone: '', 
+          phone: '',
           isEmailVerified: false,
           emailVerificationToken: verificationToken,
-          emailVerificationExpires: expires
-        }
+          emailVerificationExpires: expires,
+        },
       });
 
       // 2. GỬI EMAIL XÁC THỰC
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      const verifyLink = `${frontendUrl}/auth/verify?token=${verificationToken}`;
-      
+      const verifyLink = `${frontendUrl}/verify-email?token=${verificationToken}`;
+
       await this.mailer.sendCandidateVerificationEmail(
         email,
         candidate.fullName,
-        verifyLink
+        verifyLink,
       );
 
       return {
         isNew: true,
-        email: email
+        email: email,
       };
     } else {
       // 3. CẬP NHẬT THÔNG TIN NẾU LÀ NGƯỜI DÙNG CŨ
@@ -106,7 +111,7 @@ export class AuthService implements OnModuleInit {
           googleId: reqUser.googleId,
           avatarUrl: reqUser.picture,
           fullName: reqUser.fullName || reqUser.firstName || candidate.fullName,
-        }
+        },
       });
     }
 
@@ -116,20 +121,29 @@ export class AuthService implements OnModuleInit {
       action: 'SOCIAL_LOGIN_SUCCESS',
       entity: 'Candidate',
       entityId: candidate.id,
-      details: { email: candidate.email, provider: 'google', candidateId: candidate.id, isNew }
+      details: {
+        email: candidate.email,
+        provider: 'google',
+        candidateId: candidate.id,
+        isNew,
+      },
     });
 
-    const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };
+    const payload = {
+      sub: candidate.id,
+      email: candidate.email,
+      role: 'CANDIDATE',
+    };
     return {
       token: this.jwt.sign(payload),
       isNew: false,
-      isVerified: candidate.isEmailVerified
+      isVerified: candidate.isEmailVerified,
     };
   }
 
   async verifyCandidateEmail(token: string) {
     const candidate = await this.prisma.candidate.findUnique({
-      where: { emailVerificationToken: token }
+      where: { emailVerificationToken: token },
     });
 
     if (!candidate) {
@@ -146,14 +160,18 @@ export class AuthService implements OnModuleInit {
       data: {
         isEmailVerified: true,
         emailVerificationToken: null,
-        emailVerificationExpires: null
-      }
+        emailVerificationExpires: null,
+      },
     });
 
-    const payload = { sub: candidate.id, email: candidate.email, role: 'CANDIDATE' };
+    const payload = {
+      sub: candidate.id,
+      email: candidate.email,
+      role: 'CANDIDATE',
+    };
     return {
       token: this.jwt.sign(payload),
-      email: candidate.email
+      email: candidate.email,
     };
   }
 
@@ -174,7 +192,7 @@ export class AuthService implements OnModuleInit {
       action: 'USER_REGISTERED',
       entity: 'User',
       entityId: user.id,
-      details: { email: user.email, role: role }
+      details: { email: user.email, role: role },
     });
 
     return user;
@@ -220,7 +238,11 @@ export class AuthService implements OnModuleInit {
     });
   }
 
-  async changePassword(userId: string, oldPassword: string, newPassword: string) {
+  async changePassword(
+    userId: string,
+    oldPassword: string,
+    newPassword: string,
+  ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new UnauthorizedException('Nguoi dung khong ton tai');
@@ -251,10 +273,13 @@ export class AuthService implements OnModuleInit {
   async forgotPassword(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
-      return { message: 'Neu email ton tai, ban se nhan duoc lien ket dat lai mat khau.' };
+      return {
+        message:
+          'Neu email ton tai, ban se nhan duoc lien ket dat lai mat khau.',
+      };
     }
 
-    const crypto = require('crypto');
+    // crypto import sẵn ở đầu file
     const resetToken = crypto.randomBytes(32).toString('hex');
     const expires = new Date();
     expires.setHours(expires.getHours() + 1);
@@ -272,7 +297,9 @@ export class AuthService implements OnModuleInit {
 
     await this.mailer.sendPasswordResetEmail(email, resetLink).catch(() => {});
 
-    return { message: 'Neu email ton tai, ban se nhan duoc lien ket dat lai mat khau.' };
+    return {
+      message: 'Neu email ton tai, ban se nhan duoc lien ket dat lai mat khau.',
+    };
   }
 
   async resetPassword(token: string, newPassword: string) {
@@ -284,7 +311,9 @@ export class AuthService implements OnModuleInit {
     });
 
     if (!user) {
-      throw new BadRequestException('Token dat lai mat khau khong hop le hoac da het han');
+      throw new BadRequestException(
+        'Token dat lai mat khau khong hop le hoac da het han',
+      );
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);

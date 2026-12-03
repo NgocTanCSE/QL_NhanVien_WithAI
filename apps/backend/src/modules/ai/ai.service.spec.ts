@@ -25,10 +25,7 @@ describe('AiService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AiService,
-        { provide: ConfigService, useValue: config },
-      ],
+      providers: [AiService, { provide: ConfigService, useValue: config }],
     }).compile();
 
     service = module.get<AiService>(AiService);

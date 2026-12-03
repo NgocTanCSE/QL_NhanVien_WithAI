@@ -1,4 +1,17 @@
-import { Controller, Post, Body, Get, Param, Delete, UseGuards, Req, Res, Query, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+  Delete,
+  UseGuards,
+  Req,
+  Res,
+  Query,
+  BadRequestException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -17,7 +30,10 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @ApiOperation({ summary: 'User login with email/password' })
-  @ApiResponse({ status: 200, description: 'Đăng nhập thành công, trả về accessToken và thông tin user' })
+  @ApiResponse({
+    status: 200,
+    description: 'Đăng nhập thành công, trả về accessToken và thông tin user',
+  })
   @ApiResponse({ status: 401, description: 'Sai email hoặc mật khẩu' })
   @Post('login')
   login(@Body() dto: LoginDto) {
@@ -35,7 +51,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Redirect to Google OAuth' })
   @Get('google')
   @UseGuards(AuthGuard('google'))
-  async googleAuth(@Req() req) {}
+  async googleAuth() {}
 
   @ApiOperation({ summary: 'Google OAuth callback handling' })
   @Get('google/callback')
@@ -45,14 +61,20 @@ export class AuthController {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
 
     if (result.isNew) {
-      return res.redirect(`${frontendUrl}/auth/verify-pending?email=${result.email}`);
+      return res.redirect(
+        `${frontendUrl}/auth/verify-pending?email=${result.email}`,
+      );
     }
 
     if (result.isVerified === false) {
-      return res.redirect(`${frontendUrl}/auth/verify-pending?email=${req.user.email}&resend=true`);
+      return res.redirect(
+        `${frontendUrl}/auth/verify-pending?email=${req.user.email}&resend=true`,
+      );
     }
 
-    res.redirect(`${frontendUrl}/auth/callback?token=${result.token}&isCandidate=true`);
+    res.redirect(
+      `${frontendUrl}/auth/callback?token=${result.token}&isCandidate=true`,
+    );
   }
 
   @ApiOperation({ summary: 'Verify candidate email via token' })
@@ -61,11 +83,39 @@ export class AuthController {
     try {
       const result = await this.authService.verifyCandidateEmail(token);
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      res.redirect(`${frontendUrl}/auth/callback?token=${result.token}&verified=true`);
+      res.redirect(
+        `${frontendUrl}/auth/callback?token=${result.token}&verified=true`,
+      );
     } catch (err) {
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      res.redirect(`${frontendUrl}/auth/login?error=verification_failed&message=${err.message}`);
+      res.redirect(
+        `${frontendUrl}/auth/login?error=verification_failed&message=${err.message}`,
+      );
     }
+  }
+
+  @ApiOperation({
+    summary:
+      'Verify candidate email via token (JSON — dùng cho trang /verify-email)',
+  })
+  @Get('verify-email')
+  async verifyEmailJson(@Query('token') token: string) {
+    try {
+      await this.authService.verifyCandidateEmail(token);
+      return { success: true, message: 'Xác thực email thành công!' };
+    } catch (err) {
+      // 400 (không phải 401) để FE response interceptor không redirect /login?unauthorized=1
+      throw new BadRequestException(err.message);
+    }
+  }
+
+  @ApiOperation({
+    summary: 'Get current logged-in user info (source of truth từ JWT)',
+  })
+  @UseGuards(AuthGuard('jwt'))
+  @Get('me')
+  me(@Req() req) {
+    return { id: req.user.id, email: req.user.email, role: req.user.role };
   }
 
   @ApiOperation({ summary: 'Register a new user (admin only)' })
@@ -81,11 +131,27 @@ export class AuthController {
   @UseGuards(AuthGuard('jwt'))
   @Post('change-password')
   async changePassword(@Req() req, @Body() dto: ChangePasswordDto) {
-    return this.authService.changePassword(req.user.sub, dto.oldPassword, dto.newPassword);
+    try {
+      return await this.authService.changePassword(
+        req.user.id,
+        dto.oldPassword,
+        dto.newPassword,
+      );
+    } catch (err) {
+      // 400 thay vì 401: FE response interceptor bắt 401 → redirect /login?unauthorized=1,
+      // khiến lỗi "sai mật khẩu hiện tại" không hiển thị được toast.error ở trang settings.
+      if (err instanceof UnauthorizedException) {
+        throw new BadRequestException(err.message);
+      }
+      throw err;
+    }
   }
 
   @ApiOperation({ summary: 'Request password reset link' })
-  @ApiResponse({ status: 200, description: 'Email đặt lại mật khẩu đã được gửi' })
+  @ApiResponse({
+    status: 200,
+    description: 'Email đặt lại mật khẩu đã được gửi',
+  })
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto.email);
@@ -119,7 +185,9 @@ export class AuthController {
   @Post('users/:id/role')
   updateUser(@Param('id') id: string, @Body('role') role: string) {
     if (!Object.values(UserRole).includes(role as UserRole)) {
-      throw new BadRequestException(`Invalid role: ${role}. Must be one of: ${Object.values(UserRole).join(', ')}`);
+      throw new BadRequestException(
+        `Invalid role: ${role}. Must be one of: ${Object.values(UserRole).join(', ')}`,
+      );
     }
     return this.authService.updateUser(id, role);
   }

@@ -4,7 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('EvaluationsService', () => {
   let service: EvaluationsService;
-  let prisma: any;
+  let prisma: {
+    evaluation: {
+      findMany: jest.Mock;
+      findUnique: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -30,19 +37,31 @@ describe('EvaluationsService', () => {
     expect(service).toBeDefined();
   });
 
-  describe('findAll', () => {
+  describe('findByApplication', () => {
     it('should return list of evaluations', async () => {
       const mockEvals = [{ id: '1', skillsScore: 4 }];
       prisma.evaluation.findMany.mockResolvedValue(mockEvals);
 
-      const result = await service.findAll();
+      const result = await service.findByApplication('app1');
       expect(result).toEqual(mockEvals);
+      expect(prisma.evaluation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { applicationId: 'app1' },
+        }),
+      );
     });
   });
 
   describe('create', () => {
     it('should create a new evaluation', async () => {
-      const dto = { applicationId: 'app1', interviewerId: 'user1', skillsScore: 4, attitudeScore: 5, englishScore: 3, isPassed: true };
+      const dto = {
+        applicationId: 'app1',
+        interviewerId: 'user1',
+        skillsScore: 4,
+        attitudeScore: 5,
+        englishScore: 3,
+        isPassed: true,
+      };
       const mockCreated = { id: '1', ...dto, overallScore: 4 };
       prisma.evaluation.create.mockResolvedValue(mockCreated);
 

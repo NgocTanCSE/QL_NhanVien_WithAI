@@ -6,14 +6,36 @@ import { AuditService } from '../audit/audit.service';
 import { MailerService } from '../mailer/mailer.service';
 import { BruteForceService } from './brute-force.service';
 import { UnauthorizedException } from '@nestjs/common';
+// bcrypt là native module: jest.spyOn phải nhắm module GỐC (requireActual) —
+// `import * as` bị TS __importStar copy getter non-configurable → spyOn ném
+// 'Cannot redefine property'. requireActual ≠ require() → vẫn satisfy lint rule.
+const bcryptNative = jest.requireActual('bcrypt');
 
 describe('AuthService', () => {
   let service: AuthService;
-  let prisma: { user: { findUnique: jest.Mock; create: jest.Mock; update: jest.Mock; delete: jest.Mock; findMany: jest.Mock }; candidate: { findUnique: jest.Mock; create: jest.Mock; update: jest.Mock; findMany: jest.Mock } };
+  let prisma: {
+    user: {
+      findUnique: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+      delete: jest.Mock;
+      findMany: jest.Mock;
+    };
+    candidate: {
+      findUnique: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+      findMany: jest.Mock;
+    };
+  };
   let jwt: { sign: jest.Mock };
   let audit: { log: jest.Mock };
   let mailer: { sendCandidateVerificationEmail: jest.Mock };
-  let bruteForce: { check: jest.Mock; recordFailure: jest.Mock; reset: jest.Mock };
+  let bruteForce: {
+    check: jest.Mock;
+    recordFailure: jest.Mock;
+    reset: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -34,7 +56,11 @@ describe('AuthService', () => {
     jwt = { sign: jest.fn().mockReturnValue('mock-token') };
     audit = { log: jest.fn() };
     mailer = { sendCandidateVerificationEmail: jest.fn() };
-    bruteForce = { check: jest.fn(), recordFailure: jest.fn(), reset: jest.fn() };
+    bruteForce = {
+      check: jest.fn(),
+      recordFailure: jest.fn(),
+      reset: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -57,7 +83,9 @@ describe('AuthService', () => {
   describe('login', () => {
     it('should throw UnauthorizedException when user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.login('wrong@test.com', 'pass')).rejects.toThrow(UnauthorizedException);
+      await expect(service.login('wrong@test.com', 'pass')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it('should throw UnauthorizedException when password does not match', async () => {
@@ -67,8 +95,10 @@ describe('AuthService', () => {
         passwordHash: '$2b$10$hashedpassword',
         role: 'HR',
       });
-      jest.spyOn(require('bcrypt'), 'compare').mockResolvedValue(false as any);
-      await expect(service.login('test@test.com', 'wrongpass')).rejects.toThrow(UnauthorizedException);
+      jest.spyOn(bcryptNative, 'compare').mockResolvedValue(false as any);
+      await expect(service.login('test@test.com', 'wrongpass')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it('should return accessToken and user on successful login', async () => {
@@ -78,7 +108,7 @@ describe('AuthService', () => {
         passwordHash: '$2b$10$hashedpassword',
         role: 'HR',
       });
-      jest.spyOn(require('bcrypt'), 'compare').mockResolvedValue(true as any);
+      jest.spyOn(bcryptNative, 'compare').mockResolvedValue(true as any);
 
       const result = await service.login('test@test.com', 'correctpass');
       expect(result.accessToken).toBe('mock-token');
@@ -96,7 +126,11 @@ describe('AuthService', () => {
         createdAt: new Date(),
       });
 
-      const result = await service.register('new@test.com', 'password123', 'HR');
+      const result = await service.register(
+        'new@test.com',
+        'password123',
+        'HR',
+      );
       expect(result.email).toBe('new@test.com');
       expect(prisma.user.create).toHaveBeenCalled();
       expect(audit.log).toHaveBeenCalledWith(
@@ -108,7 +142,9 @@ describe('AuthService', () => {
   describe('verifyCandidateEmail', () => {
     it('should throw UnauthorizedException for invalid token', async () => {
       prisma.candidate.findUnique.mockResolvedValue(null);
-      await expect(service.verifyCandidateEmail('invalid-token')).rejects.toThrow(UnauthorizedException);
+      await expect(
+        service.verifyCandidateEmail('invalid-token'),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should throw UnauthorizedException for expired token', async () => {
@@ -118,7 +154,9 @@ describe('AuthService', () => {
         email: 'c@test.com',
         emailVerificationExpires: pastDate,
       });
-      await expect(service.verifyCandidateEmail('expired-token')).rejects.toThrow(UnauthorizedException);
+      await expect(
+        service.verifyCandidateEmail('expired-token'),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should verify email and return token for valid token', async () => {
@@ -139,7 +177,9 @@ describe('AuthService', () => {
   describe('changePassword', () => {
     it('should throw UnauthorizedException when user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.changePassword('nonexistent', 'old', 'new')).rejects.toThrow(UnauthorizedException);
+      await expect(
+        service.changePassword('nonexistent', 'old', 'new'),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should throw UnauthorizedException when old password does not match', async () => {
@@ -148,8 +188,10 @@ describe('AuthService', () => {
         email: 'test@test.com',
         passwordHash: '$2b$10$hashedpassword',
       });
-      jest.spyOn(require('bcrypt'), 'compare').mockResolvedValue(false as any);
-      await expect(service.changePassword('1', 'wrongold', 'newpass123')).rejects.toThrow(UnauthorizedException);
+      jest.spyOn(bcryptNative, 'compare').mockResolvedValue(false as any);
+      await expect(
+        service.changePassword('1', 'wrongold', 'newpass123'),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should update password successfully when old password matches', async () => {
@@ -158,8 +200,10 @@ describe('AuthService', () => {
         email: 'test@test.com',
         passwordHash: '$2b$10$oldhash',
       });
-      jest.spyOn(require('bcrypt'), 'compare').mockResolvedValue(true as any);
-      jest.spyOn(require('bcrypt'), 'hash').mockResolvedValue('$2b$10$newhash' as any);
+      jest.spyOn(bcryptNative, 'compare').mockResolvedValue(true as any);
+      jest
+        .spyOn(bcryptNative, 'hash')
+        .mockResolvedValue('$2b$10$newhash' as any);
       prisma.user.update.mockResolvedValue({});
 
       const result = await service.changePassword('1', 'oldpass', 'newpass123');

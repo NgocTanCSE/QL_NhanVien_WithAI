@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  NotFoundException,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -15,13 +26,19 @@ import { UpdateInterviewStatusDto } from './dto/update-interview-status.dto';
 export class InterviewsController {
   constructor(private readonly interviewsService: InterviewsService) {}
 
-  @ApiOperation({ summary: 'List all interviews, optionally filtered by applicationId' })
+  @ApiOperation({
+    summary: 'List all interviews, optionally filtered by applicationId',
+  })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER)
   @Get()
   findAll(@Query('applicationId') applicationId?: string) {
     return this.interviewsService.findAll(applicationId);
   }
 
   @ApiOperation({ summary: 'Get a specific interview by ID' })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.HR, UserRole.INTERVIEWER)
   @Get(':id')
   async findOne(@Param('id') id: string) {
     const interview = await this.interviewsService.findOne(id);

@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { CreateJobDto } from './dto/create-job.dto';
 import { UpdateJobDto } from './dto/update-job.dto';
 import { JobsService } from './jobs.service';
@@ -12,7 +23,7 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 @ApiTags('jobs')
 @Controller('jobs')
 export class JobsController {
-  constructor(private readonly jobsService: JobsService) { }
+  constructor(private readonly jobsService: JobsService) {}
 
   // Public: Danh sách job đang mở (Cho Career Site)
   @ApiOperation({ summary: 'Get list of open jobs (public)' })
@@ -30,16 +41,22 @@ export class JobsController {
   }
 
   // Protected: Danh sách toàn bộ job (Admin/HR)
-  @ApiOperation({ summary: 'Get all jobs with optional status filter and pagination' })
+  @ApiOperation({
+    summary: 'Get all jobs with optional status filter and pagination',
+  })
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.HR, UserRole.ADMIN)
   @Get()
-  findAll(@Query('status') status?: JobStatus, @Query() pagination?: PaginationDto) {
+  findAll(
+    @Query('status') status?: JobStatus,
+    @Query() pagination?: PaginationDto,
+  ) {
     return this.jobsService.findAll(status, pagination);
   }
 
   @ApiOperation({ summary: 'Get job detail by ID (protected)' })
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.HR)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.jobsService.findOne(id);

@@ -8,19 +8,25 @@ export class CommentsService {
   async findByApplication(applicationId: string) {
     return this.prisma.comment.findMany({
       where: { applicationId },
-      include: { user: { select: { id: true, fullName: true, email: true, role: true } } },
+      include: {
+        user: { select: { id: true, fullName: true, email: true, role: true } },
+      },
       orderBy: { createdAt: 'asc' },
     });
   }
 
   async create(userId: string, applicationId: string, content: string) {
-    const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
+    const application = await this.prisma.application.findUnique({
+      where: { id: applicationId },
+    });
     if (!application) {
       throw new NotFoundException('Application not found');
     }
     return this.prisma.comment.create({
       data: { applicationId, userId, content },
-      include: { user: { select: { id: true, fullName: true, email: true, role: true } } },
+      include: {
+        user: { select: { id: true, fullName: true, email: true, role: true } },
+      },
     });
   }
 
