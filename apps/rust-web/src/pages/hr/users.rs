@@ -143,7 +143,7 @@ pub fn Users() -> Element {
             p { class: "page-subtitle", "Tài khoản hệ thống, vai trò và trạng thái hoạt động." }
             div { class: "card", style: "max-width:none; margin-top:16px;",
                 div { class: "card-title", style: "font-size:16px;", "Tạo người dùng" }
-                div { style: "display:grid; grid-template-columns:1.4fr 1fr 1fr 140px; gap:10px;",
+                div { class: "create-user-grid",
                     Input { label: Some("Email".to_string()), r#type: "email".to_string(), value: "{email}", onchange: move |e: FormEvent| email.set(e.value()) }
                     Input { label: Some("Họ tên".to_string()), value: "{full_name}", onchange: move |e: FormEvent| full_name.set(e.value()) }
                     Input { label: Some("Mật khẩu".to_string()), placeholder: "Mặc định Welcome@123".to_string(), r#type: "password".to_string(), value: "{password}", onchange: move |e: FormEvent| password.set(e.value()) }

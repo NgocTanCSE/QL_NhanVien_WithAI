@@ -380,7 +380,7 @@ pub fn ApplicationDetail(id: String) -> Element {
                             }
                         }
 
-                        div { style: "display:grid; grid-template-columns:2fr 1fr; gap:18px; margin-top:16px; align-items:start;",
+                        div { class: "appdetail-grid", style: "margin-top:16px;",
                             // ---------- LEFT ----------
                             div {
                                 div { class: "card", style: "max-width:none;",
@@ -451,7 +451,7 @@ pub fn ApplicationDetail(id: String) -> Element {
                                                 let delete_comment = delete_comment.clone();
                                                 rsx! {
                                                     div { key: "{cid}", style: "padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);",
-                                                        div { style: "display:flex;justify-content:space-between;gap:8px;align-items:center;",
+                                                        div { style: "display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;",
                                                             span { style: "font-weight:800;font-size:12px;", "{author}" }
                                                             div { style: "display:flex;gap:8px;align-items:center;",
                                                                 span { class: "hint", style: "margin:0;", "{created}" }
@@ -568,7 +568,7 @@ pub fn ApplicationDetail(id: String) -> Element {
                                                 let link = format!("{}/portal/test?test={}", origin(), tid);
                                                 rsx! {
                                                     div { key: "{tid}", style: "margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);",
-                                                        div { style: "display:flex;justify-content:space-between;gap:8px;",
+                                                        div { style: "display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;",
                                                             span { class: "hint", style: "margin:0;",
                                                                 if tstatus == "COMPLETED" { "Đã hoàn thành — {score.unwrap_or(0.0):.0} điểm" } else { "Trạng thái: {tstatus}" }
                                                             }

@@ -107,7 +107,7 @@ pub fn AdminPosts() -> Element {
             p { class: "page-subtitle", "Tin tức, thông báo và bài viết tuyển dụng." }
             div { class: "card", style: "max-width:none; margin-top:16px;",
                 div { class: "card-title", style: "font-size:16px;", if editing.read().is_some() { "Sửa bài viết" } else { "Tạo bài viết mới" } }
-                div { style: "display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px;",
+                div { class: "post-form-grid",
                     Input { label: Some("Tiêu đề".to_string()), value: "{title}", onchange: move |e: FormEvent| title.set(e.value()) }
                     Input { label: Some("Danh mục".to_string()), value: "{category}", onchange: move |e: FormEvent| category.set(e.value()) }
                     div { class: "field",

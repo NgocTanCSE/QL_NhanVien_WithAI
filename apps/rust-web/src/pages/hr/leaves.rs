@@ -63,14 +63,14 @@ pub fn HrLeaves() -> Element {
             if !can {
                 div { class: "card", style: "max-width:none;margin-top:16px;", div { class: "hint", "Cần quyền HR/Admin." } }
             } else {
-                div { style: "display:flex; gap:8px; margin-top:14px;",
+                div { style: "display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;",
                     for (value, label) in [("", "Tất cả"), ("PENDING", "Chờ duyệt"), ("APPROVED", "Đã duyệt"), ("REJECTED", "Từ chối")] {
                         {
                             let active = filter() == value;
                             let bg = if active { "var(--accent)" } else { "transparent" };
                             let fg = if active { "#0b0b0c" } else { "var(--muted)" };
                             rsx! { button {
-                                class: "btn", style: "height:32px;padding:0 12px;border:1px solid var(--line);background:{bg};color:{fg};",
+                                class: "btn btn-sm", style: "border:1px solid var(--line);background:{bg};color:{fg};",
                                 onclick: move |_| filter.set(value.to_string()),
                                 "{label}"
                             } }

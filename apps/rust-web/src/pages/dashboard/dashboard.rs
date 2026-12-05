@@ -55,7 +55,7 @@ pub fn Dashboard() -> Element {
                         ("Người dùng".to_string(), s.total_users.unwrap_or(0), "👥"),
                     ];
                     rsx! {
-                        div { style: "display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:16px; margin-top:18px;",
+                        div { class: "metrics-grid",
                             for (title, value, icon) in cards {
                                 div { class: "card", style: "max-width:none;",
                                     div { style: "font-size:22px;", "{icon}" }

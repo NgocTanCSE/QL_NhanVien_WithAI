@@ -85,7 +85,7 @@ pub fn EmployeeLeaves() -> Element {
         DashboardShell {
             h1 { class: "page-title", "Nghỉ phép của tôi" }
             p { class: "page-subtitle", "Phép năm: {used}/{total} đã dùng · còn {remaining} ngày." }
-            div { style: "display:grid; grid-template-columns:1fr 1.4fr; gap:16px; margin-top:14px; align-items:start;",
+            div { class: "leave-grid", style: "margin-top:14px;",
                 form { class: "card", style: "max-width:none;",
                     div { class: "card-title", style: "font-size:16px;", "Tạo đơn nghỉ" }
                     Input { label: Some("Từ ngày".to_string()), r#type: "date".to_string(), value: "{start_date}", onchange: move |e: FormEvent| start_date.set(e.value()) }

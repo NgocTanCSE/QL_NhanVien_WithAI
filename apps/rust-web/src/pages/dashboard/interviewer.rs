@@ -51,7 +51,7 @@ pub fn Interviewer() -> Element {
             } else {
                 if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
                 if let Some(e) = error_val { div { class: "error", "{e}" } }
-                div { style: "display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px;align-items:start;",
+                div { class: "appdetail-grid", style: "gap:16px;margin-top:16px;",
                     div {
                         div { class: "card-title", style: "font-size:16px;margin-bottom:8px;", "Lịch phỏng vấn sắp tới ({scheduled_count})" }
                         if scheduled.is_empty() {

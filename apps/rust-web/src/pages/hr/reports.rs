@@ -72,7 +72,7 @@ pub fn Reports() -> Element {
             } else {
                 if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
                 if let Some(e) = error_val { div { class: "error", "{e}" } }
-                div { style: "display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-top:16px;",
+                div { class: "kpi-grid",
                     {kpi("Tin đang mở", n(dash_val.as_ref(), "totalJobs"))}
                     {kpi("Ứng viên", n(dash_val.as_ref(), "totalCandidates"))}
                     {kpi("Hồ sơ", n(dash_val.as_ref(), "totalApplications"))}
@@ -102,13 +102,13 @@ pub fn Reports() -> Element {
                         }
                     }
                 }
-                div { style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;",
+                div { class: "split-grid", style: "margin-top:20px;",
                     div { class: "card", style: "max-width:none;",
                         div { class: "card-title", style: "font-size:16px;", "Nguồn ứng viên" }
                         for s in sources_val {
                             {let name = s.get("source").and_then(|v| v.as_str()).unwrap_or("").to_string();
                              let count = s.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
-                             rsx! { div { style: "display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);",
+                             rsx! { div { style: "display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);",
                                 span { "{name}" }
                                 span { style: "font-weight:800;color:var(--accent);", "{count}" }
                              } }}

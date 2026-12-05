@@ -261,7 +261,7 @@ pub fn Hr() -> Element {
             if let Some(e) = error_val { div { class: "error", "{e}" } }
 
             // ---------- Metrics ----------
-            div { style: "display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-top:18px;",
+            div { class: "metrics-grid",
                 {
                     let metrics = [
                         ("TIN TUYỂN DỤNG", stats_val.as_ref().and_then(|s| s.total_jobs).unwrap_or(0), "Active", true),
@@ -306,7 +306,7 @@ pub fn Hr() -> Element {
             }
 
             // ---------- Create job + Bulk AI ----------
-            div { style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; align-items:start;",
+            div { class: "split-grid", style: "margin-top:18px;",
                 div { class: "card", style: "max-width:none;",
                     div { class: "card-title", style: "font-size:16px;", "Đăng tin tuyển dụng" }
                     Input { label: Some("Tiêu đề".to_string()), value: "{job_title}", onchange: move |e: FormEvent| job_title.set(e.value()) }
@@ -337,9 +337,9 @@ pub fn Hr() -> Element {
 
             // ---------- Recent applications ----------
             div { class: "card", style: "margin-top:18px; max-width:none;",
-                div { style: "display:flex; justify-content:space-between; align-items:center;",
-                    div { style: "font-weight:800;", "Hồ sơ mới chờ duyệt" }
-                    div { style: "display:flex; gap:8px;",
+                div { style: "display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;",
+                    div { style: "font-weight:800; min-width:0;", "Hồ sơ mới chờ duyệt" }
+                    div { style: "display:flex; gap:8px; align-items:center; flex-wrap:wrap;",
                         button { class: "btn btn-ghost", r#type: "button", onclick: export_csv, "Xuất CSV" }
                         Link { to: Route::DashboardJobs {}, style: "font-size:13px; font-weight:700; color:var(--accent);", "Xem tất cả" }
                     }

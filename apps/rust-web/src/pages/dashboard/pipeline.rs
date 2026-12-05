@@ -261,7 +261,7 @@ pub fn Pipeline() -> Element {
                                 let change_stage = change_stage.clone();
                                 rsx! {
                                     div { key: "{app_id}", class: "card", style: "max-width:none;",
-                                        div { style: "display:flex;justify-content:space-between;gap:8px;align-items:flex-start;",
+                                        div { style: "display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;",
                                             div {
                                                 div { style: "font-weight:900;font-size:15px;", "{name}" }
                                                 div { class: "hint", "{email}" }

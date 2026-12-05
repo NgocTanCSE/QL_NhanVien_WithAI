@@ -47,8 +47,11 @@
 - `apps/rust-web`: `cargo fmt --check`, `trunk build --release` pass.
 - Duyệt **41 route × 12 width** (320→1440): **overflow ngang = 0**.
 - Duyệt **41 route × 390/768/1366**: **overlap = 0**.
+- Polish layout: bỏ `.card max-width:420px` (chỉ giữ cho card auth), grid KPI/metric/split
+  hạ cột theo breakpoint, bảng nhiều cột cuộn ngang trong `.table-wrap`, sửa hàng job card
+  và nút filter ở mobile. Quét lại **29 route × 15 width** (320→1920): overflow = 0, overlap = 0.
 - Docker `docker compose up --build`: health 200, login 200, parity **PASS=118 FAIL=0**.
-- Modal mobile cuộn được; grid inline 1 cột ≤700px; sidebar 1 hàng scroll ngang.
+- Modal mobile cuộn được; grid inline 1 cột ≤700px; sidebar wrap gọn ≤700px.
 
 
 ## Gate

@@ -76,13 +76,13 @@ pub fn Admin() -> Element {
             } else {
                 if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
                 if let Some(e) = error_val { div { class: "error", "{e}" } }
-                div { style: "display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px;",
+                div { class: "metrics-grid", style: "gap:12px; margin-top:16px;",
                     div { class: "card", style: "max-width:none;", div { class: "hint", "Người dùng" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalUsers\")}" } }
                     div { class: "card", style: "max-width:none;", div { class: "hint", "Tin tuyển dụng" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalJobs\")}" } }
                     div { class: "card", style: "max-width:none;", div { class: "hint", "Ứng viên" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalCandidates\")}" } }
                     div { class: "card", style: "max-width:none;", div { class: "hint", "Hồ sơ" } div { style: "font-size:30px;font-weight:900;color:var(--accent);", "{n(dash_val.as_ref(), \"totalApplications\")}" } }
                 }
-                div { style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;",
+                div { class: "split-grid", style: "margin-top:18px;",
                     div { class: "card", style: "max-width:none;",
                         div { class: "card-title", style: "font-size:16px;", "Phân bổ vai trò" }
                         for r in roles {
@@ -109,8 +109,8 @@ pub fn Admin() -> Element {
                             let created = iso_datetime(u.get("created_at").and_then(|v| v.as_str()).map(str::to_string));
                             let initial = email.chars().next().unwrap_or('?').to_ascii_uppercase();
                             rsx! {
-                                div { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);",
-                                    div { style: "display:flex;align-items:center;gap:10px;",
+                                div { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);",
+                                    div { style: "display:flex;align-items:center;gap:10px;min-width:0;",
                                         div { style: "width:28px;height:28px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);", "{initial}" }
                                         div {
                                             div { style: "font-weight:700;font-size:12px;", "{email}" }
