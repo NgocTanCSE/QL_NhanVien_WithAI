@@ -57,67 +57,68 @@ pub fn Home() -> Element {
             // ---- Hero ----
             section { class: "hero",
                 div { class: "hero-glow" }
-                div { class: "hero-badge",
-                    span { class: "hero-badge-icon", "✨" }
-                    "{badge_text}"
-                }
-                h1 { class: "hero-title",
-                    "Kết nối tài năng với cơ hội"
-                    br {}
-                    span { "thông qua nền tảng tuyển dụng thông minh" }
-                }
-                p { class: "hero-sub",
-                    "Nền tảng ATS Premium tích hợp AI giúp tự động hoá quy trình lọc hồ sơ, chấm điểm ứng viên và tối ưu quy trình tuyển dụng."
-                }
-                Link { to: Route::Jobs {},
-                    div { class: "hero-cta",
-                        span { "Xem vị trí tuyển dụng" }
-                        span { class: "hero-cta-arrow", "→" }
+                div { class: "hero-inner",
+                    div { class: "hero-badge",
+                        span { class: "hero-badge-icon", "✨" }
+                        "{badge_text}"
                     }
-                }
+                    h1 { class: "hero-title",
+                        "Kết nối tài năng với cơ hội"
+                        br {}
+                        span { "thông qua nền tảng tuyển dụng thông minh" }
+                    }
+                    p { class: "hero-sub",
+                        "Nền tảng ATS Premium tích hợp AI giúp tự động hoá quy trình lọc hồ sơ, chấm điểm ứng viên và tối ưu quy trình tuyển dụng."
+                    }
+                    Link { to: Route::Jobs {},
+                        div { class: "hero-cta",
+                            span { "Xem vị trí tuyển dụng" }
+                            span { class: "hero-cta-arrow", "→" }
+                        }
+                    }
 
-                // ---- Jobs mới ----
-                div { class: "jobs-section",
-                    div { class: "section-head",
-                        h2 { "Vị trí nổi bật" }
-                        Link { to: Route::Jobs {}, class: "section-head-link",
-                            "Xem tất cả"
-                            span { class: "section-head-link-arrow", "→" }
+                    // ---- Jobs mới ----
+                    div { class: "jobs-section",
+                        div { class: "section-head",
+                            h2 { "Vị trí nổi bật" }
+                            Link { to: Route::Jobs {}, class: "section-head-link",
+                                "Xem tất cả"
+                                span { class: "section-head-link-arrow", "→" }
+                            }
                         }
-                    }
-                    if loading() {
-                        div { class: "jobs-grid",
-                            { (0..3).map(|_| rsx! {
-                                div { class: "job-card",
-                                    div { class: "job-card-icon", style: "background:var(--accent-soft);color:var(--accent-hi);", "🖥" }
-                                    div { class: "job-card-mock" }
-                                    SkeletonPlaceholder {}
-                                }
-                            }) }
-                        }
-                    } else if let Some(msg) = load_error.read().clone() {
-                        div { class: "empty-state",
-                            p { class: "empty-state-title", "Không tải được danh sách việc làm" }
-                            p { class: "empty-state-sub", "{msg}" }
-                            Link { to: Route::Jobs {}, "Thử lại" }
-                        }
-                    } else {
-                        div { class: "jobs-grid",
-                            { display_jobs.iter().enumerate().map(|(i, job)| {
-                                let id = job.id.clone();
-                                let title = job.title.clone();
-                                let dept = department(job);
-                                let bg = icon_bg(i);
-                                rsx! {
-                                    Link { to: Route::JobDetail { id }, class: "job-card-link",
-                                        div { class: "job-card",
+                        if loading() {
+                            div { class: "jobs-grid",
+                                { (0..3).map(|_| rsx! {
+                                    div { class: "job-card",
+                                        div { class: "job-card-icon", style: "background:var(--accent-soft);color:var(--accent-hi);", "🖥" }
+                                        div { class: "job-card-mock" }
+                                        SkeletonPlaceholder {}
+                                    }
+                                }) }
+                            }
+                        } else if let Some(msg) = load_error.read().clone() {
+                            div { class: "empty-state",
+                                p { class: "empty-state-title", "Không tải được danh sách việc làm" }
+                                p { class: "empty-state-sub", "{msg}" }
+                                Link { to: Route::Jobs {}, "Thử lại" }
+                            }
+                        } else {
+                            div { class: "jobs-grid",
+                                { display_jobs.iter().enumerate().map(|(i, job)| {
+                                    let id = job.id.clone();
+                                    let title = job.title.clone();
+                                    let dept = department(job);
+                                    let bg = icon_bg(i);
+                                    let icon = match i % 3 { 0 => "🖥", 1 => "💻", _ => "💼" };
+                                    rsx! {
+                                        Link { to: Route::JobDetail { id }, class: "job-card",
                                             if job.is_featured == Some(true) {
                                                 div { class: "job-card-flag",
                                                     span { "⭐" }
                                                     "NỔI BẬT"
                                                 }
                                             }
-                                            div { class: "job-card-icon", style: "background:{bg};", "icon" }
+                                            div { class: "job-card-icon", style: "background:{bg};", "{icon}" }
                                             h3 { class: "job-card-title", "{title}" }
                                             div { class: "job-card-dept", "{dept}" }
                                             p { class: "job-card-desc",
@@ -129,8 +130,8 @@ pub fn Home() -> Element {
                                             }
                                         }
                                     }
-                                }
-                            }) }
+                                }) }
+                            }
                         }
                     }
                 }
