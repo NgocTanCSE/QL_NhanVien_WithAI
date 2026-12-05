@@ -114,6 +114,21 @@ fn h_cookie_without_origin_passes() {
 }
 
 #[test]
+fn j_same_origin_host_allowed_even_if_not_in_list() {
+    let h = headers(&[
+        ("origin", "http://127.0.0.1:8080"),
+        ("host", "127.0.0.1:8080"),
+    ]);
+    assert_eq!(check_unsafe(&h, &allowed()), Ok(()));
+}
+
+#[test]
+fn k_evil_origin_does_not_match_host() {
+    let h = headers(&[("origin", "https://evil.com"), ("host", "127.0.0.1:8080")]);
+    assert_eq!(check_unsafe(&h, &allowed()), Err("CSRF origin not allowed"));
+}
+
+#[test]
 fn i_referer_origin_allowed_and_evil() {
     let ok = headers(&[("referer", "http://localhost:8080/dashboard?x=1")]);
     assert_eq!(check_unsafe(&ok, &allowed()), Ok(()));

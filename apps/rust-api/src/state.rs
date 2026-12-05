@@ -15,6 +15,8 @@ pub struct AppState {
     pub brute: BruteForce,
     pub rate: Arc<Mutex<HashMap<String, RateRecord>>>,
     pub started: Instant,
+    /// True khi axum serve FE static: API nằm dưới `/api`, static không bị rate-limit.
+    pub static_mode: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -31,6 +33,7 @@ impl AppState {
             brute: BruteForce::new(),
             rate: Arc::new(Mutex::new(HashMap::new())),
             started: Instant::now(),
+            static_mode: false,
         }
     }
 }

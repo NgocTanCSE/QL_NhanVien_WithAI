@@ -215,7 +215,6 @@ pub fn JobDetail(id: String) -> Element {
     };
 
     let handle_apply = move |e: FormEvent| {
-        e.prevent_default();
         let full_name_v = full_name_ha();
         let email_v = email_ha();
         let phone_v = phone_ha();

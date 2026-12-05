@@ -87,12 +87,14 @@ pub fn Admin() -> Element {
                         }
                     }
                 }
-                Table {
-                    thead { tr { th { "Chỉ số" } th { "Giá trị" } } }
-                    tbody {
-                        tr { td { "Uptime (giây)" } td { "{n(stats_val.as_ref(), \"uptimeSeconds\")}" } }
-                        tr { td { "RAM" } td { "{stats_val.as_ref().and_then(|s| s.get(\"memory\")).and_then(|m| m.get(\"rss\")).and_then(|v| v.as_str()).unwrap_or(\"—\")}" } }
-                        tr { td { "Tổng hồ sơ" } td { "{n(stats_val.as_ref(), \"totalApplications\")}" } }
+                div { style: "margin-top:18px;",
+                    Table {
+                        thead { tr { th { "Chỉ số" } th { "Giá trị" } } }
+                        tbody {
+                            tr { td { "Uptime (giây)" } td { "{n(stats_val.as_ref(), \"uptimeSeconds\")}" } }
+                            tr { td { "RAM" } td { "{stats_val.as_ref().and_then(|s| s.get(\"memory\")).and_then(|m| m.get(\"rss\")).and_then(|v| v.as_str()).unwrap_or(\"—\")}" } }
+                            tr { td { "Tổng hồ sơ" } td { "{n(stats_val.as_ref(), \"totalApplications\")}" } }
+                        }
                     }
                 }
             }

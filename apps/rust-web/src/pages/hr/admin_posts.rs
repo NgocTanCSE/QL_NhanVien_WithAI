@@ -120,7 +120,7 @@ pub fn AdminPosts() -> Element {
             if let Some(e) = error_val { div { class: "error", "{e}" } }
             div { style: "margin-top:16px;",
                 Table {
-                    thead { tr { th { "Tiêu đề" } th { "Danh mục" } th { "Trạng thái" } th { "Ngày" } th { "" } } }
+                    thead { tr { th { "Tiêu đề" } th { "Danh mục" } th { "Trạng thái" } th { "Ngày" } th { "Thao tác" } } }
                     tbody {
                         if rows_val.is_empty() { tr { td { colspan: "5", class: "hint", style: "text-align:center;padding:30px;", "Chưa có bài viết" } } }
                         for r in rows_val {
@@ -138,10 +138,10 @@ pub fn AdminPosts() -> Element {
                                 let st_edit = st.clone();
                                 let id_del = id.clone();
                                 rsx! { tr { key: "{id}",
-                                    td { div { style: "font-weight:700;", "{t}" } div { class: "hint", "{date}" } }
+                                    td { div { style: "font-weight:700;", "{t}" } }
                                     td { "{cat}" }
                                     td { span { class: "badge badge-info", "{st}" } }
-                                    td { "{date}" }
+                                    td { class: "nowrap", "{date}" }
                                     td {
                                         div { style: "display:flex;gap:6px;",
                                             button { class: "btn btn-secondary", r#type: "button",

@@ -35,13 +35,17 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-blockchain}:${POSTGRES_PASSWORD:-blockchain_main}@postgres:5432/${POSTGRES_DB:-ats_rust}
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
       PORT: "8080"
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8090}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8090}
       RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
       RATE_LIMIT_WINDOW_SEC: ${RATE_LIMIT_WINDOW_SEC:-60}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash-lite}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:8080/api/auth/google/callback}
       AUTO_SEED: ${AUTO_SEED:-true}
+      SERVE_STATIC: "true"
       # FE dist đã nằm trong image (SPA fallback → index.html).
       STATIC_DIR: /app/web
     ports:

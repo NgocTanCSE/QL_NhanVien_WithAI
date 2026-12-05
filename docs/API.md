@@ -7,9 +7,9 @@ Backend API viết bằng Rust (axum 0.8 + SQLx). Contract đầy đủ 118 endp
 
 | Môi trường | URL |
 |---|---|
-| Dev | `http://localhost:8080` |
-| Docker | `http://localhost:8080` |
-| FE static | cùng origin với API (SPA fallback) |
+| Dev (API-only) | `http://localhost:8080` — path gốc |
+| Docker (API + FE) | `http://localhost:8080/api` — FE ở root |
+| FE static | cùng origin, API prefix `/api` |
 
 ## Auth
 

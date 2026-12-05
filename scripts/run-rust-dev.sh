@@ -13,6 +13,8 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://blockchain:blockchain_main@127
 export JWT_SECRET="${JWT_SECRET:-dev-only-jwt-secret-change-me}"
 export FRONTEND_URL="${FRONTEND_URL:-http://localhost:8090}"
 export PORT="${PORT:-8080}"
+# Dev: FE chạy trunk :8090 gọi API root; không serve static trong BE.
+export SERVE_STATIC="${SERVE_STATIC:-false}"
 
 BE_PID=""
 FE_PID=""

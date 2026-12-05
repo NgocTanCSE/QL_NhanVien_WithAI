@@ -34,6 +34,7 @@
 #
 # Env: BASE_URL (default http://localhost:8082), TOKEN (Bearer), APP_ID,
 #      DATABASE_URL (APP_ID/psql + --start), JWT_SECRET (--start).
+# Docker (axum serve FE): BASE_URL=http://localhost:8080/api (API nest dưới /api).
 
 set -u
 
@@ -112,6 +113,7 @@ if ! server_up; then
     export JWT_SECRET="${JWT_SECRET:-rust-parity-dev-secret}"
     PORT="${BASE_URL##*:}"
     export PORT
+    export SERVE_STATIC=false
     BIN="$SCRIPT_DIR/../apps/rust-api/target/debug/ats-api"
     if [[ ! -x "$BIN" ]]; then
         echo "[parity] Chưa build — chạy cargo build..."

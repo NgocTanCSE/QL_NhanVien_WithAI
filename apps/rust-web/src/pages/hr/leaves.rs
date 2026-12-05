@@ -81,7 +81,7 @@ pub fn HrLeaves() -> Element {
                 if let Some(e) = error_val { div { class: "error", "{e}" } }
                 div { style: "margin-top:14px;",
                     Table {
-                        thead { tr { th { "Nhân viên" } th { "Loại" } th { "Từ" } th { "Đến" } th { "Lý do" } th { "Trạng thái" } th { "" } } }
+                        thead { tr { th { "Nhân viên" } th { "Loại" } th { "Từ" } th { "Đến" } th { "Lý do" } th { "Trạng thái" } th { "Thao tác" } } }
                         tbody {
                             if rows_val.is_empty() { tr { td { colspan: "7", class: "hint", style: "text-align:center;padding:30px;", "Chưa có đơn" } } }
                             for r in rows_val {
@@ -100,8 +100,8 @@ pub fn HrLeaves() -> Element {
                                         tr { key: "{id}",
                                             td { "{name}" }
                                             td { "{ty}" }
-                                            td { "{start}" }
-                                            td { "{end}" }
+                                            td { class: "nowrap", "{start}" }
+                                            td { class: "nowrap", "{end}" }
                                             td { class: "hint", "{reason}" }
                                             td { span { class: "badge badge-info", "{status}" } }
                                             td {

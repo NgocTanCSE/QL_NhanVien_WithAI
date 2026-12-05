@@ -20,7 +20,6 @@ pub fn Login() -> Element {
     let mut loading = use_signal(|| false);
 
     let onsubmit = move |evt: FormEvent| {
-        evt.prevent_default();
         let e = email();
         let p = password();
         if e.trim().is_empty() || p.is_empty() {

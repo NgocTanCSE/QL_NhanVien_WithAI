@@ -8,20 +8,17 @@ use wasm_bindgen::JsValue;
 /// "2026-07-15..." → "15/07/2026"; input không khớp/missing → raw hoặc "—".
 pub fn iso_date_str(d: &str) -> String {
     let d = d.trim();
-    if d.len() >= 10 {
-        let (y, r1) = d.split_at(4);
-        let (s1, r2) = r1.split_at(1);
-        let (m, r3) = r2.split_at(1);
-        let (s2, r4) = r3.split_at(1);
-        let (day, _) = r4.split_at(1);
-        if s1 == "-"
-            && s2 == "-"
-            && y.bytes().all(|b| b.is_ascii_digit())
-            && m.bytes().all(|b| b.is_ascii_digit())
-            && day.bytes().all(|b| b.is_ascii_digit())
-        {
-            return format!("{day}/{m}/{y}");
-        }
+    let b = d.as_bytes();
+    // YYYY-MM-DD: kiểm tra đúng 2 chữ số cho tháng/ngày (trước đây split 1 ký tự
+    // làm ngày luôn trả raw ISO).
+    if b.len() >= 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b[..4].iter().all(u8::is_ascii_digit)
+        && b[5..7].iter().all(u8::is_ascii_digit)
+        && b[8..10].iter().all(u8::is_ascii_digit)
+    {
+        return format!("{}/{}/{}", &d[8..10], &d[5..7], &d[0..4]);
     }
     d.to_string()
 }

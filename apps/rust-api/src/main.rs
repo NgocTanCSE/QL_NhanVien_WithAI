@@ -35,8 +35,10 @@ async fn spa_index(State(state): State<AppState>) -> Response {
     }
 }
 
-fn build_router(state: AppState) -> Router {
-    let mut app: Router<AppState> = Router::new()
+/// Toàn bộ API (118 route). Khi serve FE static, router này được nest dưới `/api`
+/// để tránh trùng path với route FE (`/jobs`, `/jobs/:id`, ...).
+fn api_router() -> Router<AppState> {
+    Router::new()
         .merge(modules::health::router())
         .merge(modules::monitoring::router())
         .merge(modules::auth::router())
@@ -57,10 +59,27 @@ fn build_router(state: AppState) -> Router {
         .merge(modules::reports::router())
         .merge(modules::storage::router())
         .merge(modules::tests::router())
-        .merge(modules::users::router());
+        .merge(modules::users::router())
+        .fallback(fallback_404)
+}
+
+fn build_router(state: AppState) -> Router {
+    let app: Router<AppState> = if state.static_mode {
+        // Root: FE static + health/metrics cho infra. API: `/api/*`.
+        let spa = Router::new().fallback(spa_index).with_state(state.clone());
+        let serve = tower_http::services::ServeDir::new(&state.config.static_dir).fallback(spa);
+        Router::new()
+            .merge(modules::health::router())
+            .merge(modules::monitoring::router())
+            .nest("/api", api_router())
+            .fallback_service(serve)
+    } else {
+        // API-only (dev/parity): giữ nguyên path gốc như contract.
+        api_router()
+    };
 
     // Rate limit (trong) → CSRF (ngoài) → Trace → CORS (ngoài cùng, xử lý preflight).
-    app = app
+    let app = app
         .layer(axum_mw::from_fn_with_state(
             state.clone(),
             ats_middleware::rate_limit::rate_limit_middleware,
@@ -99,14 +118,7 @@ fn build_router(state: AppState) -> Router {
                 ])
         });
 
-    let index_path = format!("{}/index.html", state.config.static_dir);
-    if std::path::Path::new(&index_path).exists() {
-        let spa = Router::new().fallback(spa_index).with_state(state.clone());
-        let serve = tower_http::services::ServeDir::new(&state.config.static_dir).fallback(spa);
-        app.with_state(state).fallback_service(serve)
-    } else {
-        app.with_state(state).fallback(fallback_404)
-    }
+    app.with_state(state)
 }
 
 #[tokio::main]
@@ -141,7 +153,9 @@ async fn main() {
         }
     }
 
-    let state = AppState::new(pool, config);
+    let mut state = AppState::new(pool, config);
+    state.static_mode =
+        std::path::Path::new(&format!("{}/index.html", state.config.static_dir)).exists();
     let app = build_router(state);
 
     let addr = std::net::SocketAddr::from(([0, 0, 0, 0], port));

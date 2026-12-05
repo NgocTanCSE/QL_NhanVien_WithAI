@@ -75,9 +75,20 @@ pub fn check_unsafe(headers: &HeaderMap, allowed_origins: &[String]) -> Result<(
 
     if let Some(origin) = origin {
         let origin = normalize_origin(&origin);
-        let allowed = allowed_origins
-            .iter()
-            .any(|a| normalize_origin(a) == origin);
+        // Same-origin (Origin host == Host header) luôn hợp lệ, kể cả khi domain
+        // production chưa được khai báo trong CORS_ORIGINS.
+        let origin_host = origin
+            .split("://")
+            .nth(1)
+            .and_then(|rest| rest.split('/').next());
+        let same_origin = match (origin_host, header(headers, "host")) {
+            (Some(o), Some(h)) => o.eq_ignore_ascii_case(h),
+            _ => false,
+        };
+        let allowed = same_origin
+            || allowed_origins
+                .iter()
+                .any(|a| normalize_origin(a) == origin);
         if !allowed {
             return Err("CSRF origin not allowed");
         }

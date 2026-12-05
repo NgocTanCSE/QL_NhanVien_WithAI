@@ -6,6 +6,7 @@ RAW: trả bytes/redirect trực tiếp, KHÔNG bọc envelope (`@Res`).
 JWT claims: `{sub,email,role}` — role string (ADMIN/HR/INTERVIEWER/EMPLOYEE/CANDIDATE).
 Cookie: `ats_access_token` HttpOnly; CSRF cookie `XSRF-TOKEN` (JS đọc được) + header `x-xsrf-token`.
 Guards/Roles: `class:...` = khai ở class; còn lại ở method. Thiếu RolesGuard = chỉ cần đăng nhập.
+Khi axum serve FE static (Docker), toàn bộ API nằm dưới prefix `/api` (health/metrics vẫn ở root).
 
 Module | Method | Path | Guards | Roles | Body | Param | Query | Note
 --- | --- | --- | --- | --- | --- | --- | --- | ---

@@ -59,6 +59,11 @@ pub async fn rate_limit_middleware(
     let ip = client_ip(&req);
     let path = req.uri().to_string();
 
+    // Static mode: chỉ rate-limit API `/api/*`; asset/SPA không đốt quota.
+    if state.static_mode && !path.starts_with("/api") {
+        return next.run(req).await;
+    }
+
     {
         let mut map = state.rate.lock().unwrap();
         let now = Instant::now();

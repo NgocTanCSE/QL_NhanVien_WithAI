@@ -104,7 +104,7 @@ pub fn HrEmployees() -> Element {
                                     rsx! {
                                         tr { key: "{row_id}",
                                             td { "{code}" }
-                                            td { div { style: "font-weight:700;", "{name}" } div { class: "hint", "Vào làm: {join}" } }
+                                            td { div { style: "font-weight:700;", "{name}" } div { class: "hint nowrap", "Vào làm: {join}" } }
                                             td { "{email}" }
                                             td { "{dept}" }
                                             td { "{pos}" }

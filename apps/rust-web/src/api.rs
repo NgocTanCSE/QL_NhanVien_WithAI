@@ -21,9 +21,11 @@ pub fn api_base() -> String {
     };
     let origin = win.location().origin().unwrap_or_default();
     if origin.ends_with(":8090") {
+        // Dev: trunk serve :8090 → API Rust :8080 (API-only, path gốc).
         "http://localhost:8080".to_string()
     } else {
-        origin
+        // Production: axum serve FE ở root, API nest dưới /api.
+        format!("{origin}/api")
     }
 }
 

@@ -54,6 +54,7 @@ Dockerfile multi-stage build cả BE lẫn FE (stage `web-builder` dùng trunk),
 docker compose up --build
 # API + static: http://localhost:8080  (FE nằm trong image tại /app/web, STATIC_DIR=/app/web)
 # API tự migrate + tự seed khi DB trống (AUTO_SEED=true mặc định).
+# FE ở root; API ở /api (tránh trùng route FE /jobs). Health/metrics ở root.
 # PG chỉ trong network compose; debug: docker compose exec postgres psql -U blockchain -d ats_rust
 ```
 
@@ -69,13 +70,15 @@ user non-root UID 10001, `ENTRYPOINT ["/usr/local/bin/ats-api"]`.
 | DATABASE_URL   | Có       | (panics nếu thiếu)                                | postgresql://blockchain:blockchain_main@postgres:5432/ats_rust |
 | JWT_SECRET     | Có       | (panics nếu thiếu)                                | dev-only-jwt-secret-change-me                 |
 | PORT           | Không    | 8080                                              | 8080                                          |
-| FRONTEND_URL   | Không    | localhost:8090 (cho CORS/redirect)                | http://localhost:8090                         |
+| FRONTEND_URL   | Không    | http://localhost:8080 (CORS/redirect)             | http://localhost:8080                         |
 | STATIC_DIR     | Không    | ../rust-web/dist (từ CWD)                         | /app/web                                      |
 | CORS_ORIGINS   | Không    | FRONTEND_URL + localhost:8090                     | —                                             |
 | JWT_EXPIRES_IN | Không    | (xem config.rs)                                   | —                                             |
 | GEMINI_API_KEY / GEMINI_MODEL | Không | — (AI trả lỗi mềm nếu thiếu)     | —                                             |
 | RATE_LIMIT_MAX / RATE_LIMIT_WINDOW_SEC | Không | 100 / 60                          | —                                             |
 | AUTO_SEED      | Không    | true (chỉ seed khi bảng users trống)              | true                                          |
+| SERVE_STATIC   | Không    | true (nếu có index.html)                          | true (Docker); false khi dev/parity            |
+| GOOGLE_CALLBACK_URL | Không | `{BACKEND_URL}/auth/google/callback`           | `http://localhost:8080/api/auth/google/callback` |
 
 ## CI (.github/workflows/ci.yml)
 

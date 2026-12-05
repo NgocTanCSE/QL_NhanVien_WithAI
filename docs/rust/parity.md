@@ -247,7 +247,7 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
 
 ## Final gate 2026-12-05
 - `cargo fmt --check` PASS cho cả `apps/rust-api` và `apps/rust-web` (đã thêm vào CI).
-- `cargo test`: **39 passed, 0 failed** (thêm test `text_response` giữ đúng status 404).
+- `cargo test`: **41 passed, 0 failed** (thêm test `text_response` giữ đúng status 404 + 2 test CSRF same-origin).
 - Docker image self-contained: stage `web-builder` (trunk 0.22.2) build FE → `/app/web`;
   compose không còn mount `dist`; smoke health/login/SPA/CSS/WASM đều 200.
 - E2E seed thật: login admin/hr/employee; employee bị 403 ở `/users`, `/audit/logs`;
@@ -257,5 +257,7 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
 - **Một lệnh Docker**: `docker compose up --build` tự migrate + tự seed khi `users` trống
   (`AUTO_SEED=true`); không cần chạy `trunk`, `cargo` hay `seed` bên ngoài.
   PG không expose ra host (debug bằng `docker compose exec postgres psql ...`).
-- Parity trên stack Docker: `RATE_LIMIT_MAX=100000 docker compose up -d` → **PASS=118 FAIL=0**.
-  Mặc định 100 req/phút sẽ khiến script parity 118 request bị 21 RATE (không FAIL).
+- Parity trên stack Docker: `BASE_URL=http://localhost:8080/api RATE_LIMIT_MAX=100000 docker compose up -d`
+  → **PASS=118 FAIL=0**. Mặc định 100 req/phút sẽ khiến script parity 118 request bị 21 RATE (không FAIL).
+- Static mode: FE ở root, API nest dưới `/api` để tránh trùng route `/jobs`; health/metrics vẫn root.
+  `SERVE_STATIC=false` cho dev/parity API-only.

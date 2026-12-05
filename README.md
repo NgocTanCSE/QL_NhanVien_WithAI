@@ -92,7 +92,7 @@ cd apps/rust-api && cargo test
 cd apps/rust-web && trunk build
 
 # Parity 118 endpoint (cần server đang chạy + token admin)
-BASE_URL=http://127.0.0.1:8080 TOKEN=... bash scripts/rust-parity.sh
+BASE_URL=http://127.0.0.1:8080/api TOKEN=... bash scripts/rust-parity.sh
 ```
 
 Kết quả parity hiện tại: **PASS=118 / STUB=0 / FAIL=0** (8 route RAW trả bytes/redirect trực tiếp). Xem `docs/rust/parity.md`.

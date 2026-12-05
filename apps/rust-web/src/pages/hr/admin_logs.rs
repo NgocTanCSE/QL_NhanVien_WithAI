@@ -66,7 +66,7 @@ pub fn AdminLogs() -> Element {
                                 let details = r.get("details").map(|v| v.to_string()).unwrap_or_default();
                                 let date = iso_datetime(r.get("created_at").and_then(|v| v.as_str()).map(str::to_string));
                                 rsx! { tr {
-                                    td { class: "hint", "{date}" }
+                                    td { class: "hint nowrap", "{date}" }
                                     td { style: "font-weight:700;", "{action}" }
                                     td { "{entity}" }
                                     td { class: "hint", "{entity_id}" }
