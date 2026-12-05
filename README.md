@@ -62,15 +62,16 @@ Tài khoản seed (mật khẩu `password123`):
 ## Build production
 
 ```bash
-# Image multi-stage tự build cả BE lẫn FE (trunk), không cần build trước trên host.
+# Một lệnh duy nhất: build BE+FE, chạy PostgreSQL, tự migrate + tự seed khi DB trống.
 docker compose up --build
-# Lần đầu: seed dữ liệu mẫu
-docker compose exec rust-api /usr/local/bin/seed
 # API + FE: http://localhost:8080
-# PG:       127.0.0.1:55432 (blockchain / blockchain_main / ats_rust)
+# PG chỉ trong network compose; debug:
+#   docker compose exec postgres psql -U blockchain -d ats_rust
 ```
 
-Hoặc build image BE:
+Không cần chạy `cargo`, `trunk`, `seed` hay bất kỳ service nào bên ngoài Docker.
+
+Hoặc build image độc lập (đã gồm FE):
 
 ```bash
 docker build -t ats-rust .

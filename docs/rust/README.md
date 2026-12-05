@@ -52,10 +52,9 @@ Dockerfile multi-stage build cả BE lẫn FE (stage `web-builder` dùng trunk),
 
 ```bash
 docker compose up --build
-# Lần đầu (DB trống): seed dữ liệu mẫu
-docker compose exec rust-api /usr/local/bin/seed
 # API + static: http://localhost:8080  (FE nằm trong image tại /app/web, STATIC_DIR=/app/web)
-# PG: 127.0.0.1:55432, user/pass/db: blockchain / blockchain_main / ats_rust (volume pgdata)
+# API tự migrate + tự seed khi DB trống (AUTO_SEED=true mặc định).
+# PG chỉ trong network compose; debug: docker compose exec postgres psql -U blockchain -d ats_rust
 ```
 
 `Dockerfile`: stage `builder` (rust:1-slim-bookworm, cache manifests + dummy src, build
@@ -76,6 +75,7 @@ user non-root UID 10001, `ENTRYPOINT ["/usr/local/bin/ats-api"]`.
 | JWT_EXPIRES_IN | Không    | (xem config.rs)                                   | —                                             |
 | GEMINI_API_KEY / GEMINI_MODEL | Không | — (AI trả lỗi mềm nếu thiếu)     | —                                             |
 | RATE_LIMIT_MAX / RATE_LIMIT_WINDOW_SEC | Không | 100 / 60                          | —                                             |
+| AUTO_SEED      | Không    | true (chỉ seed khi bảng users trống)              | true                                          |
 
 ## CI (.github/workflows/ci.yml)
 

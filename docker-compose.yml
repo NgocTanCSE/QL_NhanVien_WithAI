@@ -1,5 +1,6 @@
 # docker-compose.yml — ATS stack Rust (BE axum + PostgreSQL + FE Dioxus).
 # Image self-contained: multi-stage Dockerfile build cả rust-api lẫn rust-web/trunk.
+# API tự migrate + tự seed khi DB trống (AUTO_SEED=true) — không cần chạy seed riêng.
 # Không có redis: rate-limit của ats-api là in-memory.
 #
 # Usage:
@@ -15,8 +16,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-blockchain}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blockchain_main}
       POSTGRES_DB: ${POSTGRES_DB:-ats_rust}
-    ports:
-      - "${POSTGRES_PORT:-55432}:5432"
+    # Không expose PG ra host — chỉ truy cập nội bộ qua network compose.
+    # Debug: docker compose exec postgres psql -U blockchain -d ats_rust
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -40,6 +41,7 @@ services:
       RATE_LIMIT_WINDOW_SEC: ${RATE_LIMIT_WINDOW_SEC:-60}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash-lite}
+      AUTO_SEED: ${AUTO_SEED:-true}
       # FE dist đã nằm trong image (SPA fallback → index.html).
       STATIC_DIR: /app/web
     ports:

@@ -122,6 +122,25 @@ async fn main() {
     ats_api::db::run_migrations(&pool)
         .await
         .expect("run migrations failed");
+
+    // Tự seed khi DB trống (lần đầu `docker compose up`), tránh bước chạy riêng.
+    // Đặt AUTO_SEED=false để tắt (DB production đã có dữ liệu thật).
+    let auto_seed = std::env::var("AUTO_SEED")
+        .map(|v| v != "false" && v != "0")
+        .unwrap_or(true);
+    if auto_seed {
+        let count: i64 = sqlx::query_scalar("SELECT count(*) FROM users")
+            .fetch_one(&pool)
+            .await
+            .expect("check users count failed");
+        if count == 0 {
+            tracing::info!("DB trống — tự động seed dữ liệu mẫu");
+            ats_api::db::seed::seed_all(&pool)
+                .await
+                .expect("auto seed failed");
+        }
+    }
+
     let state = AppState::new(pool, config);
     let app = build_router(state);
 

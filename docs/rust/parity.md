@@ -242,7 +242,7 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
 - Repo còn đúng 2 app Rust: `apps/rust-api` + `apps/rust-web`.
 - Deploy artifact chính thức: `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`.
 - Schema Prisma giữ làm tham chiếu tại `docs/rust/schema.prisma`.
-- Docker compose smoke (2026-12-04): `docker compose up --build` + `docker compose exec rust-api /usr/local/bin/seed`
+- Docker compose smoke: `docker compose up --build` (API tự migrate + tự seed khi DB trống)
   → health 200, login 200, SPA `/` và `/dashboard/users` 200, CSS/WASM 200, parity trên container **PASS=118 FAIL=0**.
 
 ## Final gate 2026-12-05
@@ -254,3 +254,8 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
   tạo đơn nghỉ → HR duyệt → balance cập nhật; đổi application status rồi restore;
   export payslip PDF magic `%PDF-1.4`.
 - Fix bug: `text_response` trước đây bỏ qua status (404 thành 200) — đã sửa + test.
+- **Một lệnh Docker**: `docker compose up --build` tự migrate + tự seed khi `users` trống
+  (`AUTO_SEED=true`); không cần chạy `trunk`, `cargo` hay `seed` bên ngoài.
+  PG không expose ra host (debug bằng `docker compose exec postgres psql ...`).
+- Parity trên stack Docker: `RATE_LIMIT_MAX=100000 docker compose up -d` → **PASS=118 FAIL=0**.
+  Mặc định 100 req/phút sẽ khiến script parity 118 request bị 21 RATE (không FAIL).
