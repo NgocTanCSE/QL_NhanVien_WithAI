@@ -27,7 +27,10 @@ pub fn router() -> Router<AppState> {
         .route("/candidates/send-verification", post(send_verification))
         .route("/candidates/verify-email", get(verify_email))
         .route("/candidates/check-status", get(check_status))
-        .route("/candidates/applications-by-email", get(applications_by_email))
+        .route(
+            "/candidates/applications-by-email",
+            get(applications_by_email),
+        )
         .route("/candidates", post(create))
         .route("/candidates", get(find_all))
         .route("/candidates/export/csv", get(export_csv))
@@ -104,8 +107,16 @@ fn base64_encode(bytes: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(ALPHABET[(n >> 18) as usize & 63] as char);
         out.push(ALPHABET[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { ALPHABET[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { ALPHABET[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            ALPHABET[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -129,7 +140,12 @@ async fn find_one(state: &AppState, id: &str) -> Result<Option<CandidateRow>, Ap
 }
 
 fn text_response(status: StatusCode, body: String) -> Response {
-    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response()
+    (
+        status,
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        body,
+    )
+        .into_response()
 }
 
 fn redirect_response(location: &str) -> Response {
@@ -154,21 +170,6 @@ async fn extract_field(body: Bytes, key: &str) -> Result<String, AppError> {
         return Err(AppError::bad_request(format!("Thiếu field '{key}'")));
     }
     Ok(text)
-}
-
-async fn extract_bool_field(body: Bytes, key: &str) -> Result<bool, AppError> {
-    let text = String::from_utf8_lossy(&body).trim().to_string();
-    if let Ok(v) = serde_json::from_str::<Value>(&text) {
-        return v
-            .get(key)
-            .and_then(|x| x.as_bool())
-            .ok_or_else(|| AppError::bad_request(format!("Thiếu field '{key}'")));
-    }
-    match text.as_str() {
-        "true" | "TRUE" | "1" => Ok(true),
-        "false" | "FALSE" | "0" => Ok(false),
-        _ => Err(AppError::bad_request(format!("Field '{key}' phải là boolean"))),
-    }
 }
 
 // ---------------------------------------------------------------------
@@ -206,7 +207,12 @@ async fn send_verification(
          RETURNING id",
     )
     .bind(&id)
-    .bind(dto.full_name.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| "Ứng viên".to_string()))
+    .bind(
+        dto.full_name
+            .clone()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "Ứng viên".to_string()),
+    )
     .bind("")
     .bind(&email)
     .bind(CANDIDATE_SOURCE_DIRECT)
@@ -269,12 +275,11 @@ async fn check_status(
     Query(q): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<Value>, AppError> {
     let email = q.get("email").cloned().unwrap_or_default();
-    let row: Option<(bool,)> = sqlx::query_as(
-        "SELECT is_email_verified FROM candidates WHERE email = $1",
-    )
-    .bind(&email)
-    .fetch_optional(&state.db)
-    .await?;
+    let row: Option<(bool,)> =
+        sqlx::query_as("SELECT is_email_verified FROM candidates WHERE email = $1")
+            .bind(&email)
+            .fetch_optional(&state.db)
+            .await?;
     Ok(ok(
         &uri.to_string(),
         json!({ "isVerified": row.map(|r| r.0).unwrap_or(false) }),
@@ -352,10 +357,11 @@ async fn applications_by_email(
         "SELECT i.id, i.application_id, i.scheduled_at, i.status::text AS status \
          FROM interviews i WHERE i.application_id = ANY($1) ORDER BY i.scheduled_at",
     )
-    .bind(&apps.iter().map(|a| a.0.clone()).collect::<Vec<_>>())
+    .bind(apps.iter().map(|a| a.0.clone()).collect::<Vec<_>>())
     .fetch_all(&state.db)
     .await?;
-    let mut int_map: std::collections::HashMap<String, Vec<Value>> = std::collections::HashMap::new();
+    let mut int_map: std::collections::HashMap<String, Vec<Value>> =
+        std::collections::HashMap::new();
     for (id, app_id, scheduled_at, status) in ints {
         int_map.entry(app_id).or_default().push(json!({
             "id": id,
@@ -406,9 +412,16 @@ async fn create(
     if full_name.is_empty() || email.is_empty() || !email.contains('@') {
         return Err(AppError::bad_request("Full name và email không hợp lệ"));
     }
-    let source = dto.source.unwrap_or_else(|| CANDIDATE_SOURCE_DIRECT.to_string());
-    if ![CANDIDATE_SOURCE_FACEBOOK, CANDIDATE_SOURCE_LINKEDIN, CANDIDATE_SOURCE_DIRECT, CANDIDATE_SOURCE_OTHER]
-        .contains(&source.as_str())
+    let source = dto
+        .source
+        .unwrap_or_else(|| CANDIDATE_SOURCE_DIRECT.to_string());
+    if ![
+        CANDIDATE_SOURCE_FACEBOOK,
+        CANDIDATE_SOURCE_LINKEDIN,
+        CANDIDATE_SOURCE_DIRECT,
+        CANDIDATE_SOURCE_OTHER,
+    ]
+    .contains(&source.as_str())
     {
         return Err(AppError::bad_request(format!(
             "Source must be one of: {CANDIDATE_SOURCE_FACEBOOK}, {CANDIDATE_SOURCE_LINKEDIN}, {CANDIDATE_SOURCE_DIRECT}, {CANDIDATE_SOURCE_OTHER}"
@@ -489,29 +502,41 @@ async fn find_all(
 }
 
 /// Export CSV RAW (không envelope) — port candidates.controller.ts exportCsv.
-async fn export_csv(
-    State(state): State<AppState>,
-    user: AuthUser,
-) -> Result<Response, AppError> {
+async fn export_csv(State(state): State<AppState>, user: AuthUser) -> Result<Response, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
-    let rows: Vec<(String, String, String, Option<String>, String, bool, NaiveDateTime)> =
-        sqlx::query_as(
-            "SELECT id, full_name, email, phone, source::text AS source, is_blacklisted, \
+    let rows: Vec<(
+        String,
+        String,
+        String,
+        Option<String>,
+        String,
+        bool,
+        NaiveDateTime,
+    )> = sqlx::query_as(
+        "SELECT id, full_name, email, phone, source::text AS source, is_blacklisted, \
              created_at FROM candidates ORDER BY created_at DESC",
-        )
-        .fetch_all(&state.db)
-        .await?;
+    )
+    .fetch_all(&state.db)
+    .await?;
 
     fn csv_cell(v: &str) -> String {
         format!("\"{}\"", v.replace('"', "\"\""))
     }
     let mut lines: Vec<String> = vec![];
     lines.push(
-        ["ID", "Full Name", "Email", "Phone", "Source", "Blacklisted", "Created At"]
-            .iter()
-            .map(|h| csv_cell(h))
-            .collect::<Vec<_>>()
-            .join(","),
+        [
+            "ID",
+            "Full Name",
+            "Email",
+            "Phone",
+            "Source",
+            "Blacklisted",
+            "Created At",
+        ]
+        .iter()
+        .map(|h| csv_cell(h))
+        .collect::<Vec<_>>()
+        .join(","),
     );
     for (id, full_name, email, phone, source, is_blacklisted, created_at) in &rows {
         lines.push(
@@ -529,10 +554,8 @@ async fn export_csv(
     }
     let csv = lines.join("\n");
     let mut res = Response::new(csv.into());
-    res.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/csv"),
-    );
+    res.headers_mut()
+        .insert(header::CONTENT_TYPE, HeaderValue::from_static("text/csv"));
     res.headers_mut().insert(
         header::CONTENT_DISPOSITION,
         HeaderValue::from_static("attachment; filename=\"candidates.csv\""),
@@ -633,7 +656,11 @@ async fn view_cv(
         ));
     };
 
-    let is_db_cv = candidate.cv_url.as_deref().map(|u| u.starts_with("database://")).unwrap_or(false)
+    let is_db_cv = candidate
+        .cv_url
+        .as_deref()
+        .map(|u| u.starts_with("database://"))
+        .unwrap_or(false)
         || candidate.cv_binary.is_some();
     if is_db_cv {
         let Some(bytes) = candidate.cv_binary.clone() else {
@@ -668,7 +695,10 @@ async fn view_cv(
             );
             Ok(res)
         }
-        Err(e) => Ok(text_response(StatusCode::INTERNAL_SERVER_ERROR, e.message.clone())),
+        Err(e) => Ok(text_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            e.message.clone(),
+        )),
     }
 }
 
@@ -676,8 +706,18 @@ async fn view_cv(
 fn encode_uri_component(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'~'
-            | b'*' | b'\'' | b'(' | b')' => (b as char).to_string(),
+            b'A'..=b'Z'
+            | b'a'..=b'z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'_'
+            | b'.'
+            | b'!'
+            | b'~'
+            | b'*'
+            | b'\''
+            | b'('
+            | b')' => (b as char).to_string(),
             _ => format!("%{b:02X}"),
         })
         .collect()
@@ -697,10 +737,7 @@ async fn download_cv(
     };
 
     let file_name = format!("CV_{}.pdf", candidate.full_name.replace(' ', "_"));
-    let ascii_name: String = file_name
-        .chars()
-        .filter(|c| c.is_ascii())
-        .collect();
+    let ascii_name: String = file_name.chars().filter(|c| c.is_ascii()).collect();
     let disposition = format!(
         "attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{}",
         encode_uri_component(&file_name)
@@ -712,7 +749,11 @@ async fn download_cv(
             .unwrap_or_else(|_| HeaderValue::from_static("attachment")),
     );
 
-    let is_db_cv = candidate.cv_url.as_deref().map(|u| u.starts_with("database://")).unwrap_or(false)
+    let is_db_cv = candidate
+        .cv_url
+        .as_deref()
+        .map(|u| u.starts_with("database://"))
+        .unwrap_or(false)
         || candidate.cv_binary.is_some();
     if is_db_cv {
         let Some(bytes) = candidate.cv_binary.clone() else {
@@ -746,6 +787,20 @@ async fn download_cv(
                 .unwrap();
             Ok(res)
         }
-        Err(e) => Ok(text_response(StatusCode::INTERNAL_SERVER_ERROR, e.message.clone())),
+        Err(e) => Ok(text_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            e.message.clone(),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_response_preserves_status_code() {
+        let res = text_response(StatusCode::NOT_FOUND, "missing".to_string());
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
     }
 }

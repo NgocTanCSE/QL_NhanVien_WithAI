@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_date;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input, Table};
+use crate::components::ui::{BtnVariant, Button, Input, Table};
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 #[component]
@@ -26,7 +26,10 @@ pub fn HrEmployees() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/employees/admin/all").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -34,7 +37,9 @@ pub fn HrEmployees() -> Element {
     });
 
     let save = move |_| {
-        let Some(id) = editing.read().clone() else { return };
+        let Some(id) = editing.read().clone() else {
+            return;
+        };
         let body = json!({
             "department": department.read().clone(),
             "position": position.read().clone(),
@@ -42,7 +47,11 @@ pub fn HrEmployees() -> Element {
         });
         spawn(async move {
             match api::put_json::<Value>(&format!("/employees/admin/{id}"), &body).await {
-                Ok(_) => { toast_ok("Đã cập nhật nhân viên"); editing.set(None); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã cập nhật nhân viên");
+                    editing.set(None);
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });

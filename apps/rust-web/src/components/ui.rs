@@ -191,7 +191,11 @@ pub fn Skeleton(
 
 #[component]
 pub fn Progress(value: f64, #[props(default = 0.0)] max: f64) -> Element {
-    let pct = if max > 0.0 { (value / max * 100.0).clamp(0.0, 100.0) } else { value.clamp(0.0, 100.0) };
+    let pct = if max > 0.0 {
+        (value / max * 100.0).clamp(0.0, 100.0)
+    } else {
+        value.clamp(0.0, 100.0)
+    };
     rsx! {
         div { class: "progress",
             div { class: "progress-bar", style: "width: {pct}%" }

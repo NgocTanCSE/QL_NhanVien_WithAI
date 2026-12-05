@@ -15,11 +15,17 @@ use crate::state::AppState;
 
 /// Cho phép override khi test/parity (mặc định 100 req/60s như TS).
 fn max_requests() -> u32 {
-    std::env::var("RATE_LIMIT_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(100)
+    std::env::var("RATE_LIMIT_MAX")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(100)
 }
 fn window() -> Duration {
     Duration::from_secs(
-        std::env::var("RATE_LIMIT_WINDOW_SEC").ok().and_then(|v| v.parse().ok()).unwrap_or(60),
+        std::env::var("RATE_LIMIT_WINDOW_SEC")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(60),
     )
 }
 const MAX_TRACKED_IPS: usize = 5000;
@@ -61,7 +67,9 @@ pub async fn rate_limit_middleware(
             map.retain(|_, r| now.duration_since(r.start) <= window());
         }
 
-        let record = map.get_mut(&ip).filter(|r| now.duration_since(r.start) <= window());
+        let record = map
+            .get_mut(&ip)
+            .filter(|r| now.duration_since(r.start) <= window());
 
         match record {
             Some(r) if r.count >= max_requests() => {
@@ -78,7 +86,13 @@ pub async fn rate_limit_middleware(
             }
             Some(r) => r.count += 1,
             None => {
-                map.insert(ip, crate::state::RateRecord { count: 1, start: now });
+                map.insert(
+                    ip,
+                    crate::state::RateRecord {
+                        count: 1,
+                        start: now,
+                    },
+                );
             }
         }
     }

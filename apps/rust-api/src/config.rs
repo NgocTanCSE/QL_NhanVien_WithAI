@@ -44,7 +44,10 @@ impl Config {
         let jwt_expires_in = match std::env::var("JWT_EXPIRES_IN") {
             Ok(v) => {
                 let trimmed = v.trim();
-                let numeric = trimmed.strip_suffix('d').or_else(|| trimmed.strip_suffix('D')).unwrap_or(trimmed);
+                let numeric = trimmed
+                    .strip_suffix('d')
+                    .or_else(|| trimmed.strip_suffix('D'))
+                    .unwrap_or(trimmed);
                 match numeric.parse::<usize>() {
                     Ok(days) if days > 0 => days,
                     _ => {
@@ -56,22 +59,34 @@ impl Config {
             Err(_) => 7,
         };
 
-        let port = std::env::var("PORT").ok().and_then(|v| v.parse::<u16>().ok()).unwrap_or(8080);
-        let frontend_url = std::env::var("FRONTEND_URL").ok().filter(|v| !v.is_empty())
+        let port = std::env::var("PORT")
+            .ok()
+            .and_then(|v| v.parse::<u16>().ok())
+            .unwrap_or(8080);
+        let frontend_url = std::env::var("FRONTEND_URL")
+            .ok()
+            .filter(|v| !v.is_empty())
             .unwrap_or_else(|| "http://localhost:8080".to_string());
 
         // CORS_ORIGINS: CSV; mặc định = FRONTEND_URL + http://localhost:8090.
         let cors_origins = match std::env::var("CORS_ORIGINS").ok().filter(|v| !v.is_empty()) {
-            Some(csv) => csv.split(',').map(|o| o.trim().to_string()).filter(|o| !o.is_empty()).collect(),
+            Some(csv) => csv
+                .split(',')
+                .map(|o| o.trim().to_string())
+                .filter(|o| !o.is_empty())
+                .collect(),
             None => vec![frontend_url.clone(), "http://localhost:8090".to_string()],
         };
 
-        let static_dir = std::env::var("STATIC_DIR").ok().filter(|v| !v.is_empty())
+        let static_dir = std::env::var("STATIC_DIR")
+            .ok()
+            .filter(|v| !v.is_empty())
             .unwrap_or_else(|| "../rust-web/dist".to_string());
 
         let node_env = std::env::var("NODE_ENV").unwrap_or_else(|_| "development".to_string());
         let is_prod = node_env == "production";
-        let app_version = std::env::var("APP_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
+        let app_version =
+            std::env::var("APP_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
 
         let hf_space_url = std::env::var("HF_SPACE_URL").ok().filter(|v| !v.is_empty());
 
@@ -80,13 +95,25 @@ impl Config {
             .ok()
             .filter(|v| !v.is_empty())
             .unwrap_or_else(|| "localhost:3001,127.0.0.1:3001".to_string());
-        let bff_hosts = bff_hosts.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()).collect();
+        let bff_hosts = bff_hosts
+            .split(',')
+            .map(|h| h.trim().to_string())
+            .filter(|h| !h.is_empty())
+            .collect();
 
-        let google_client_id = std::env::var("GOOGLE_CLIENT_ID").ok().filter(|v| !v.is_empty());
-        let google_client_secret = std::env::var("GOOGLE_CLIENT_SECRET").ok().filter(|v| !v.is_empty());
-        let backend_url = std::env::var("BACKEND_URL").ok().filter(|v| !v.is_empty())
+        let google_client_id = std::env::var("GOOGLE_CLIENT_ID")
+            .ok()
+            .filter(|v| !v.is_empty());
+        let google_client_secret = std::env::var("GOOGLE_CLIENT_SECRET")
+            .ok()
+            .filter(|v| !v.is_empty());
+        let backend_url = std::env::var("BACKEND_URL")
+            .ok()
+            .filter(|v| !v.is_empty())
             .unwrap_or_else(|| "http://localhost:4000".to_string());
-        let google_callback_url = std::env::var("GOOGLE_CALLBACK_URL").ok().filter(|v| !v.is_empty())
+        let google_callback_url = std::env::var("GOOGLE_CALLBACK_URL")
+            .ok()
+            .filter(|v| !v.is_empty())
             .unwrap_or_else(|| format!("{backend_url}/auth/google/callback"));
 
         Self {

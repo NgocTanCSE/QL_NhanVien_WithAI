@@ -4,8 +4,6 @@
 //! - `models`: 20 struct `FromRow` (1 file mỗi domain, re-export ở `models/mod.rs`).
 //! - `seed`: port 1:1 `packages/db/prisma/seed.ts`.
 
-use sqlx::PgPool;
-
 pub mod models;
 pub mod seed;
 

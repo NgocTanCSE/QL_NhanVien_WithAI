@@ -55,17 +55,14 @@ Tài khoản seed (mật khẩu `password123`):
 | Email | Role |
 |---|---|
 | admin@ats.com | ADMIN |
-| hr@ats.com | HR |
-| interviewer@ats.com | INTERVIEWER |
-| employee@ats.com | EMPLOYEE |
+| hr@example.com | HR |
+| interviewer@example.com | INTERVIEWER |
+| employee@example.com | EMPLOYEE |
 
 ## Build production
 
 ```bash
-# 1) FE
-cd apps/rust-web && trunk build --release     # → apps/rust-web/dist
-
-# 2) Full stack (API serve luôn FE static)
+# Image multi-stage tự build cả BE lẫn FE (trunk), không cần build trước trên host.
 docker compose up --build
 # Lần đầu: seed dữ liệu mẫu
 docker compose exec rust-api /usr/local/bin/seed
@@ -80,9 +77,8 @@ docker build -t ats-rust .
 docker run --rm -p 8080:8080 \
   -e DATABASE_URL=postgresql://... \
   -e JWT_SECRET=... \
-  -e STATIC_DIR=/app/web \
-  -v "$PWD/apps/rust-web/dist:/app/web:ro" \
   ats-rust
+# FE đã nằm trong image tại /app/web (STATIC_DIR mặc định)
 ```
 
 ## Kiểm thử

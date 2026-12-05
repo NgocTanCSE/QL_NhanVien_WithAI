@@ -52,10 +52,21 @@ async fn list(
     Query(q): Query<std::collections::HashMap<String, String>>,
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
-    let status = q.get("status").cloned().unwrap_or_else(|| "PUBLISHED".to_string());
+    let status = q
+        .get("status")
+        .cloned()
+        .unwrap_or_else(|| "PUBLISHED".to_string());
     let all = status.is_empty() || status == "ALL";
-    let page: i64 = q.get("page").and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
-    let limit: i64 = q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(20).clamp(1, 100);
+    let page: i64 = q
+        .get("page")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1)
+        .max(1);
+    let limit: i64 = q
+        .get("limit")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(20)
+        .clamp(1, 100);
     let rows: Vec<Post> = sqlx::query_as(
         "SELECT id, title, content, excerpt, category, status::text AS status, author_id, \
          published_at, created_at, updated_at FROM posts \
@@ -159,7 +170,10 @@ async fn remove(
         .fetch_optional(&state.db)
         .await?;
     match row {
-        Some((deleted,)) => Ok(ok(&uri.to_string(), json!({ "id": deleted, "deleted": true }))),
+        Some((deleted,)) => Ok(ok(
+            &uri.to_string(),
+            json!({ "id": deleted, "deleted": true }),
+        )),
         None => Err(AppError::not_found("Bai dang khong ton tai")),
     }
 }

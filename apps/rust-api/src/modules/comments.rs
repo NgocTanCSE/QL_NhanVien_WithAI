@@ -80,10 +80,11 @@ async fn create(
     }
 
     // Kiểm application tồn tại (404 như comments.service.ts create()).
-    let application: Option<(String,)> = sqlx::query_as("SELECT id FROM applications WHERE id = $1")
-        .bind(&dto.application_id)
-        .fetch_optional(&state.db)
-        .await?;
+    let application: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM applications WHERE id = $1")
+            .bind(&dto.application_id)
+            .fetch_optional(&state.db)
+            .await?;
     if application.is_none() {
         return Err(AppError::not_found("Application not found"));
     }
@@ -118,7 +119,10 @@ async fn create(
     };
     Ok(ok(
         &uri.to_string(),
-        comment_json(&comment, Some((&c.user_id_join, c.full_name.as_deref(), &c.email, &c.role))),
+        comment_json(
+            &comment,
+            Some((&c.user_id_join, c.full_name.as_deref(), &c.email, &c.role)),
+        ),
     ))
 }
 

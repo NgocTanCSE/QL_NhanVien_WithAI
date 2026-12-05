@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_datetime;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input, Table};
+use crate::components::ui::{BtnVariant, Button, Input, Table};
 use crate::pages::dashboard::DashboardShell;
 
 #[component]
@@ -28,7 +28,10 @@ pub fn AdminPosts() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/posts?status=ALL").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -38,7 +41,10 @@ pub fn AdminPosts() -> Element {
     let submit = move |_| {
         let t = title.read().clone();
         let c = content.read().clone();
-        if t.trim().is_empty() || c.trim().is_empty() { toast_err("Nhập tiêu đề và nội dung"); return; }
+        if t.trim().is_empty() || c.trim().is_empty() {
+            toast_err("Nhập tiêu đề và nội dung");
+            return;
+        }
         let body = json!({
             "title": t, "content": c,
             "excerpt": if excerpt.read().is_empty() { Value::Null } else { Value::String(excerpt.read().clone()) },
@@ -54,8 +60,11 @@ pub fn AdminPosts() -> Element {
             match result {
                 Ok(_) => {
                     toast_ok("Đã lưu bài viết");
-                    title.set(String::new()); content.set(String::new()); excerpt.set(String::new());
-                    editing.set(None); reload.set(reload() + 1);
+                    title.set(String::new());
+                    content.set(String::new());
+                    excerpt.set(String::new());
+                    editing.set(None);
+                    reload.set(reload() + 1);
                 }
                 Err(e) => toast_err(e.message),
             }
@@ -65,7 +74,10 @@ pub fn AdminPosts() -> Element {
     let remove = move |id: String| {
         spawn(async move {
             match api::delete_json::<Value>(&format!("/posts/{id}")).await {
-                Ok(_) => { toast_ok("Đã xoá bài viết"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã xoá bài viết");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });

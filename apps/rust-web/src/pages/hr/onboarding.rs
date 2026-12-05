@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_datetime;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input, Table};
+use crate::components::ui::{BtnVariant, Button, Input, Table};
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 #[component]
@@ -23,7 +23,10 @@ pub fn HrOnboarding() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/employees/all-onboarding").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -32,10 +35,19 @@ pub fn HrOnboarding() -> Element {
 
     let setup = move |_| {
         let id = user_id.read().clone();
-        if id.trim().is_empty() { toast_err("Nhập user id"); return; }
+        if id.trim().is_empty() {
+            toast_err("Nhập user id");
+            return;
+        }
         spawn(async move {
-            match api::post_json::<Value>(&format!("/employees/{id}/setup-onboarding"), &json!({})).await {
-                Ok(_) => { toast_ok("Đã tạo onboarding"); user_id.set(String::new()); reload.set(reload() + 1); }
+            match api::post_json::<Value>(&format!("/employees/{id}/setup-onboarding"), &json!({}))
+                .await
+            {
+                Ok(_) => {
+                    toast_ok("Đã tạo onboarding");
+                    user_id.set(String::new());
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });

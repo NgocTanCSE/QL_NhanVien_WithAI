@@ -21,8 +21,8 @@ pub use jobs::*;
 pub use login::*;
 pub use portal::*;
 
-use dioxus::prelude::*;
 use crate::pages::placeholder::Placeholder;
+use dioxus::prelude::*;
 
 #[component]
 pub fn NotFound(segments: Vec<String>) -> Element {

@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use serde_json::Value;
 
 use crate::api;
-use crate::components::ui::{Table};
+use crate::components::ui::Table;
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 fn kpi(label: &str, value: i64) -> Element {
@@ -32,12 +32,21 @@ pub fn Reports() -> Element {
         let mut loading = loading;
         async move {
             match api::get_json::<Value>("/reports/dashboard").await {
-                Ok(v) => { dash.set(Some(v)); error.set(None); }
+                Ok(v) => {
+                    dash.set(Some(v));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
-            if let Ok(v) = api::get_json::<Vec<Value>>("/reports/funnel").await { funnel.set(Some(v)); }
-            if let Ok(v) = api::get_json::<Vec<Value>>("/reports/sources").await { sources.set(Some(v)); }
-            if let Ok(v) = api::get_json::<Value>("/reports/system-stats").await { stats.set(Some(v)); }
+            if let Ok(v) = api::get_json::<Vec<Value>>("/reports/funnel").await {
+                funnel.set(Some(v));
+            }
+            if let Ok(v) = api::get_json::<Vec<Value>>("/reports/sources").await {
+                sources.set(Some(v));
+            }
+            if let Ok(v) = api::get_json::<Value>("/reports/system-stats").await {
+                stats.set(Some(v));
+            }
             loading.set(false);
         }
     });
@@ -48,7 +57,11 @@ pub fn Reports() -> Element {
     let stats_val = stats.read().clone();
     let error_val = error.read().clone();
 
-    let n = |v: Option<&Value>, key: &str| v.and_then(|x| x.get(key)).and_then(|x| x.as_i64()).unwrap_or(0);
+    let n = |v: Option<&Value>, key: &str| {
+        v.and_then(|x| x.get(key))
+            .and_then(|x| x.as_i64())
+            .unwrap_or(0)
+    };
 
     rsx! {
         DashboardShell {

@@ -27,7 +27,10 @@ pub fn DashboardJobs() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<JobDto>>("/jobs").await {
-                Ok(list) => { jobs.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    jobs.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -45,7 +48,10 @@ pub fn DashboardJobs() -> Element {
         });
         spawn(async move {
             match api::post_json::<serde_json::Value>("/jobs", &body).await {
-                Ok(_) => { toast_ok("Đã tạo tin tuyển dụng"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã tạo tin tuyển dụng");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });

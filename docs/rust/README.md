@@ -12,6 +12,7 @@ apps/rust-api   BE — axum 0.8 + SQLx 0.9, binary `ats-api` (+ bin `seed`).
 
 apps/rust-web   FE — Dioxus 0.6 + trunk. `trunk build --release` → dist/ (wasm/js/css).
                 Dev: `trunk serve --port 8090`, gọi API :8080.
+                Production: Dockerfile stage `web-builder` build sẵn, copy vào /app/web.
 ```
 
 | Layer        | Stack                       | Chạy ở đâu                        |
@@ -21,6 +22,10 @@ apps/rust-web   FE — Dioxus 0.6 + trunk. `trunk build --release` → dist/ (wa
 | DB           | PostgreSQL 16               | container `postgres` (compose)    |
 | Mail         | stub                        | in-process                        |
 | Rate-limit   | in-memory                   | BE process (không redis)          |
+
+Tài khoản seed (mật khẩu `password123`): `admin@ats.com` (ADMIN),
+`hr@example.com` (HR), `interviewer@example.com` (INTERVIEWER),
+`employee@example.com` (EMPLOYEE).
 
 ## Chạy dev (host, không Docker)
 
@@ -43,20 +48,20 @@ cd apps/rust-api && cargo run --bin seed
 
 ## Build production (Docker)
 
-FE build riêng bởi trunk — **không** build trong image (trunk build nặng):
+Dockerfile multi-stage build cả BE lẫn FE (stage `web-builder` dùng trunk), image self-contained:
 
 ```bash
-cd apps/rust-web && trunk build --release   # ra apps/rust-web/dist
 docker compose up --build
 # Lần đầu (DB trống): seed dữ liệu mẫu
 docker compose exec rust-api /usr/local/bin/seed
-# API + static: http://localhost:8080  (dist được mount vào /app/web, STATIC_DIR=/app/web)
+# API + static: http://localhost:8080  (FE nằm trong image tại /app/web, STATIC_DIR=/app/web)
 # PG: 127.0.0.1:55432, user/pass/db: blockchain / blockchain_main / ats_rust (volume pgdata)
 ```
 
-`Dockerfile`: builder `rust:1-slim-bookworm` (cache layer manifests + dummy src trước,
-build deps, sau đó copy src + migrations thật); runtime `debian:bookworm-slim`,
-binary `/usr/local/bin/ats-api`, user non-root UID 10001, `ENTRYPOINT ["/usr/local/bin/ats-api"]`.
+`Dockerfile`: stage `builder` (rust:1-slim-bookworm, cache manifests + dummy src, build
+`ats-api` + `seed`); stage `web-builder` (trunk 0.22.2 prebuilt, wasm32, `trunk build --release`);
+runtime `debian:bookworm-slim`, binary `/usr/local/bin/{ats-api,seed}` + FE `/app/web`,
+user non-root UID 10001, `ENTRYPOINT ["/usr/local/bin/ats-api"]`.
 
 ## Env
 
@@ -74,12 +79,13 @@ binary `/usr/local/bin/ats-api`, user non-root UID 10001, `ENTRYPOINT ["/usr/loc
 
 ## CI (.github/workflows/ci.yml)
 
-- `check`: dtolnay/rust-toolchain@stable (+wasm32), Swatinem/rust-cache, `cargo check --bin ats-api`,
-  `cargo test`. **Không** gate `cargo fmt --check` — repo chưa fmt sạch (sẽ bật lại sau khi fmt).
+- `check`: dtolnay/rust-toolchain@stable (+wasm32), Swatinem/rust-cache, `cargo fmt --check`,
+  `cargo check --bin ats-api`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
   `cargo test` chạy không set DATABASE_URL: test DB (`src/db/db_test.rs`) tự skip theo convention
   của repo khi thiếu env.
-- `web`: taiki-e/install-action@trunk → `trunk build --release` trong `apps/rust-web`.
+- `web`: taiki-e/install-action@trunk → `cargo fmt --check` + `trunk build --release` trong `apps/rust-web`.
 - `docker`: `docker build -f Dockerfile -t ats-rust:ci .` (chỉ chạy sau khi check+web pass).
+  Image self-contained: stage `web-builder` build FE, runtime copy vào `/app/web`.
 
 ## Deviances / khác biệt đã biết
 
@@ -90,7 +96,7 @@ binary `/usr/local/bin/ats-api`, user non-root UID 10001, `ENTRYPOINT ["/usr/loc
 - **Rate-limit in-memory** — không cần redis, nhưng không shared giữa replicas.
 - **`users.role`**: model `User.role` là `String`; một số test DB cũ có thể lệch enum PG.
   Seed sạch + DB mới migrate là pass.
-- FE static cần `trunk build` trước khi `docker compose up` (image BE không build wasm).
+- Image Docker đã build FE; chỉ cần `trunk build` khi chạy FE dev trên host.
 
 ## Lịch sử cutover
 
@@ -98,4 +104,5 @@ binary `/usr/local/bin/ats-api`, user non-root UID 10001, `ENTRYPOINT ["/usr/loc
 2. Chạy song song stack Rust; sửa 8 module BE còn stub + 15 page HR/Admin.
 3. **Đã xoá** `apps/frontend`, `apps/api`, `apps/backend`, `apps/ai-service`, toàn bộ
    `packages/*` TS và Dockerfile/compose/CI cũ.
-4. Artifact chính thức: `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`.
+4. Artifact chính thức: `Dockerfile` (self-contained BE+FE), `docker-compose.yml`,
+   `.github/workflows/ci.yml`.

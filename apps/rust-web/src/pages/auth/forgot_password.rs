@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 use crate::router::Route;
 
 #[component]
@@ -21,7 +21,12 @@ pub fn ForgotPassword() -> Element {
         spawn(async move {
             let body = serde_json::json!({ "email": email_v });
             match api::post_json::<serde_json::Value>("/auth/forgot-password", &body).await {
-                Ok(v) => message.set(Some(v.get("message").and_then(|m| m.as_str()).unwrap_or("Nếu email tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu.").to_string())),
+                Ok(v) => message.set(Some(
+                    v.get("message")
+                        .and_then(|m| m.as_str())
+                        .unwrap_or("Nếu email tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu.")
+                        .to_string(),
+                )),
                 Err(e) => message.set(Some(e.message)),
             }
             loading.set(false);

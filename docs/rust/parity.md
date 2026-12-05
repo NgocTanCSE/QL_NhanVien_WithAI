@@ -44,7 +44,7 @@ HTTP 200
 HTTP 503
 ```
 
-## Tóm tắt chạy parity
+## Tóm tắt lần chạy đầu (2026-12-03, trước khi port 8 module)
 
 ```
 PASS=78 STUB=40 RATE=0 RAW=8 FAIL=0   (118 route)
@@ -65,28 +65,28 @@ PASS=78 STUB=40 RATE=0 RAW=8 FAIL=0   (118 route)
 | --- | --- | --- | --- | --- |
 | 1 | ai | 4 | ✅ 4/4 PASS | 4 route ADMIN/HR → 401 đúng (không token) |
 | 2 | applications | 10 | ✅ 10/10 PASS | bao gồm `/applications/:id/analyze` (Gemini) |
-| 3 | audit | 1 | ⬜ STUB | `/audit/logs` chưa port |
+| 3 | audit | 1 | ✅ 1/1 PASS | `/audit/logs` (ADMIN) |
 | 4 | auth | 15 | ✅ 15/15 PASS | OAuth `/auth/google` 503 (chưa config), callback 302 |
 | 5 | candidates | 11 | ✅ 11/11 PASS | export-csv + view-cv/download-cv RAW PASS |
 | 6 | comments | 3 | ✅ 3/3 PASS | |
-| 7 | employees | 8 | ⬜ STUB | toàn bộ chưa port |
+| 7 | employees | 8 | ✅ 8/8 PASS | profile/onboarding/admin |
 | 8 | evaluations | 5 | ✅ 5/5 PASS | |
 | 9 | health | 2 | ✅ 2/2 PASS | `/health`, `/health/z` |
 | 10 | interviews | 6 | ✅ 6/6 PASS | |
 | 11 | jobs | 8 | ✅ 8/8 PASS | |
-| 12 | leaves | 5 | ⬜ STUB | toàn bộ chưa port |
+| 12 | leaves | 5 | ✅ 5/5 PASS | my-leaves/balance/create/all/status |
 | 13 | monitoring | 1 | ✅ 1/1 PASS | `/metrics` |
-| 14 | notifications | 7 | ⬜ STUB | toàn bộ chưa port |
+| 14 | notifications | 7 | ✅ 7/7 PASS | list/unread/prefs/read/delete |
 | 15 | offers | 6 | ✅ 6/6 PASS | `/offers/:id/view` RAW PASS |
-| 16 | payslips | 6 | ⬜ STUB | toàn bộ chưa port |
-| 17 | posts | 5 | ⬜ STUB | toàn bộ chưa port |
-| 18 | reports | 4 | ⬜ STUB | toàn bộ chưa port |
+| 16 | payslips | 6 | ✅ 6/6 PASS | payroll VN + export PDF |
+| 17 | posts | 5 | ✅ 5/5 PASS | CRUD + `?status=ALL` cho admin |
+| 18 | reports | 4 | ✅ 4/4 PASS | dashboard/funnel/sources/system-stats |
 | 19 | storage | 1 | ✅ 1/1 PASS | `/storage/admin/sync` |
 | 20 | tests | 6 | ✅ 6/6 PASS | `/tests/quiz/categories` PASS — deviation: contract ghi guard nhưng TS/Rust KHÔNG guard |
-| 21 | users | 4 | ⬜ STUB | toàn bộ chưa port |
-| | **Tổng** | **118** | **78 ✅ / 40 ⬜** | **FAIL=0 RATE=0 RAW=8** |
+| 21 | users | 4 | ✅ 4/4 PASS | CRUD + role/active |
+| | **Tổng** | **118** | **118 ✅ / 0 ⬜** | **FAIL=0 RATE=0 RAW=8** |
 
-## Chi tiết từng route (verbatim run)
+## Chi tiết từng route — lần chạy đầu (verbatim, trước khi port 8 module)
 
 ```
 [parity] BASE_URL=http://localhost:8082 APP_ID=00000000-0000-0000-0000-000000000000 TOKEN=<unset>
@@ -244,3 +244,13 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
 - Schema Prisma giữ làm tham chiếu tại `docs/rust/schema.prisma`.
 - Docker compose smoke (2026-12-04): `docker compose up --build` + `docker compose exec rust-api /usr/local/bin/seed`
   → health 200, login 200, SPA `/` và `/dashboard/users` 200, CSS/WASM 200, parity trên container **PASS=118 FAIL=0**.
+
+## Final gate 2026-12-05
+- `cargo fmt --check` PASS cho cả `apps/rust-api` và `apps/rust-web` (đã thêm vào CI).
+- `cargo test`: **39 passed, 0 failed** (thêm test `text_response` giữ đúng status 404).
+- Docker image self-contained: stage `web-builder` (trunk 0.22.2) build FE → `/app/web`;
+  compose không còn mount `dist`; smoke health/login/SPA/CSS/WASM đều 200.
+- E2E seed thật: login admin/hr/employee; employee bị 403 ở `/users`, `/audit/logs`;
+  tạo đơn nghỉ → HR duyệt → balance cập nhật; đổi application status rồi restore;
+  export payslip PDF magic `%PDF-1.4`.
+- Fix bug: `text_response` trước đây bỏ qua status (404 thành 200) — đã sửa + test.

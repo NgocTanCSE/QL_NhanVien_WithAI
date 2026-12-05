@@ -1,7 +1,7 @@
 //! Users module — 4 endpoint (port users.controller.ts + users.service.ts).
 use axum::extract::{OriginalUri, Path, Query, State};
-use axum::{Json, Router};
 use axum::routing::get;
+use axum::{Json, Router};
 use chrono::{NaiveDateTime, Utc};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -62,8 +62,16 @@ async fn list(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
-    let page: i64 = q.get("page").and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
-    let limit: i64 = q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(20).clamp(1, 100);
+    let page: i64 = q
+        .get("page")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1)
+        .max(1);
+    let limit: i64 = q
+        .get("limit")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(20)
+        .clamp(1, 100);
     let rows: Vec<UserRow> = sqlx::query_as(
         "SELECT id, email, role::text AS role, full_name, is_active, created_at \
          FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2",
@@ -162,7 +170,10 @@ async fn remove(
         .fetch_optional(&state.db)
         .await?;
     match row {
-        Some((deleted,)) => Ok(ok(&uri.to_string(), json!({ "id": deleted, "deleted": true }))),
+        Some((deleted,)) => Ok(ok(
+            &uri.to_string(),
+            json!({ "id": deleted, "deleted": true }),
+        )),
         None => Err(AppError::not_found("Nguoi dung khong ton tai")),
     }
 }

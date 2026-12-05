@@ -61,7 +61,9 @@ fn assert_can_access(user: &AuthUser, candidate_id: &str) -> Result<(), AppError
     if user.role == "CANDIDATE" && user.id == candidate_id {
         return Ok(());
     }
-    Err(AppError::forbidden("Bạn không có quyền truy cập thư mời này"))
+    Err(AppError::forbidden(
+        "Bạn không có quyền truy cập thư mời này",
+    ))
 }
 
 /// Offer + application/candidate/job — dùng chung cho detail, status, access check.
@@ -230,7 +232,7 @@ async fn list(
     let limit: i64 = q
         .get("limit")
         .and_then(|v| v.parse().ok())
-        .map(|l: i64| l.max(1).min(100))
+        .map(|l: i64| l.clamp(1, 100))
         .unwrap_or(50);
     let offset = (page - 1) * limit;
 
@@ -276,7 +278,9 @@ async fn create(
         return Err(AppError::bad_request("applicationId should not be empty"));
     }
     if dto.salary_offered <= 0.0 {
-        return Err(AppError::bad_request("salaryOffered must be a positive number"));
+        return Err(AppError::bad_request(
+            "salaryOffered must be a positive number",
+        ));
     }
     // FK integrity check thay vì 500 từ lỗi ràng buộc (deviation nhỏ so TS).
     let exists: Option<(String,)> = sqlx::query_as("SELECT id FROM applications WHERE id = $1")
@@ -289,22 +293,30 @@ async fn create(
 
     let id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now().naive_utc();
-    let row: (String, String, f64, Option<String>, Option<String>, String, NaiveDateTime, NaiveDateTime) =
-        sqlx::query_as(
-            "INSERT INTO offers (id, application_id, salary_offered, benefits, offer_file_url, \
+    let row: (
+        String,
+        String,
+        f64,
+        Option<String>,
+        Option<String>,
+        String,
+        NaiveDateTime,
+        NaiveDateTime,
+    ) = sqlx::query_as(
+        "INSERT INTO offers (id, application_id, salary_offered, benefits, offer_file_url, \
              status, created_at, updated_at) \
              VALUES ($1,$2,$3,$4,NULL,$5::text::\"OfferStatus\",$6,$6) \
              RETURNING id, application_id, salary_offered::float8, benefits, offer_file_url, \
              status::text AS status, created_at, updated_at",
-        )
-        .bind(&id)
-        .bind(&dto.application_id)
-        .bind(dto.salary_offered)
-        .bind(&dto.benefits)
-        .bind(enums::OFFER_STATUS_PENDING)
-        .bind(now)
-        .fetch_one(&state.db)
-        .await?;
+    )
+    .bind(&id)
+    .bind(&dto.application_id)
+    .bind(dto.salary_offered)
+    .bind(&dto.benefits)
+    .bind(enums::OFFER_STATUS_PENDING)
+    .bind(now)
+    .fetch_one(&state.db)
+    .await?;
     Ok(ok(
         &uri.to_string(),
         json!({
@@ -464,22 +476,31 @@ async fn remove(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &[enums::USER_ROLE_ADMIN, enums::USER_ROLE_HR])?;
-    let existing: Option<(String,)> = sqlx::query_as("SELECT id FROM offers WHERE application_id = $1")
-        .bind(&application_id)
-        .fetch_optional(&state.db)
-        .await?;
+    let existing: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM offers WHERE application_id = $1")
+            .bind(&application_id)
+            .fetch_optional(&state.db)
+            .await?;
     if existing.is_none() {
         return Err(AppError::not_found("Thư mời không tồn tại"));
     }
-    let row: (String, String, f64, Option<String>, Option<String>, String, NaiveDateTime, NaiveDateTime) =
-        sqlx::query_as(
-            "DELETE FROM offers WHERE application_id = $1 \
+    let row: (
+        String,
+        String,
+        f64,
+        Option<String>,
+        Option<String>,
+        String,
+        NaiveDateTime,
+        NaiveDateTime,
+    ) = sqlx::query_as(
+        "DELETE FROM offers WHERE application_id = $1 \
              RETURNING id, application_id, salary_offered::float8, benefits, offer_file_url, \
              status::text AS status, created_at, updated_at",
-        )
-        .bind(&application_id)
-        .fetch_one(&state.db)
-        .await?;
+    )
+    .bind(&application_id)
+    .fetch_one(&state.db)
+    .await?;
     Ok(ok(
         &uri.to_string(),
         json!({
@@ -499,6 +520,7 @@ async fn remove(
 // Offer ACCEPTED → User EMPLOYEE + EmployeeProfile + OnboardingTask + HIRED
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)]
 struct OfferProvisionCtx {
     application_id: String,
     candidate_id: String,
@@ -587,7 +609,11 @@ async fn provision_employee(
 
     let mut code_offset: i64 = 0;
     for attempt in 0..10 {
-        let mut tx = state.db.begin().await.map_err(|e| AppError::internal(e.to_string()))?;
+        let mut tx = state
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppError::internal(e.to_string()))?;
         let result = provision_tx(&mut tx, ctx, actor_is_staff, code_offset).await;
         match result {
             Ok(tp) => {
@@ -635,7 +661,8 @@ async fn provision_tx<'c>(
         id
     } else {
         let plain = random_password_8();
-        let hash = crate::auth::password::hash(&plain).map_err(|e| ProvisionError::Hash(e.message))?;
+        let hash =
+            crate::auth::password::hash(&plain).map_err(|e| ProvisionError::Hash(e.message))?;
         let id = uuid::Uuid::new_v4().to_string();
         let now = chrono::Utc::now().naive_utc();
         sqlx::query(
@@ -658,12 +685,11 @@ async fn provision_tx<'c>(
     };
 
     // (b) EmployeeProfile EMP-%04d (format seed EMP-0001), retry offset khi trùng.
-    let existing_profile: Option<(String,)> = sqlx::query_as(
-        "SELECT id FROM employee_profiles WHERE user_id = $1",
-    )
-    .bind(&user_id)
-    .fetch_optional(&mut **tx)
-    .await?;
+    let existing_profile: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM employee_profiles WHERE user_id = $1")
+            .bind(&user_id)
+            .fetch_optional(&mut **tx)
+            .await?;
     if existing_profile.is_none() {
         let count: (i64,) = sqlx::query_as("SELECT count(*) FROM employee_profiles")
             .fetch_one(&mut **tx)
@@ -700,12 +726,11 @@ async fn provision_tx<'c>(
     }
 
     // (c) 4 OnboardingTask mặc định (chỉ khi user chưa có task nào).
-    let task_count: (i64,) = sqlx::query_as(
-        "SELECT count(*) FROM onboarding_tasks WHERE user_id = $1",
-    )
-    .bind(&user_id)
-    .fetch_one(&mut **tx)
-    .await?;
+    let task_count: (i64,) =
+        sqlx::query_as("SELECT count(*) FROM onboarding_tasks WHERE user_id = $1")
+            .bind(&user_id)
+            .fetch_one(&mut **tx)
+            .await?;
     if task_count.0 == 0 {
         for (title, description) in DEFAULT_ONBOARDING_TASKS {
             sqlx::query(
@@ -738,12 +763,11 @@ async fn provision_tx<'c>(
 
 /// Kiểm tra headcount sau khi ghi nhận — port `checkAndCloseJob` trong jobs.service.ts.
 async fn check_and_close_job(state: &AppState, job_id: &str) -> Result<(), AppError> {
-    let job: Option<(i32, Option<NaiveDateTime>)> = sqlx::query_as(
-        "SELECT headcount, deadline FROM job_postings WHERE id = $1",
-    )
-    .bind(job_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let job: Option<(i32, Option<NaiveDateTime>)> =
+        sqlx::query_as("SELECT headcount, deadline FROM job_postings WHERE id = $1")
+            .bind(job_id)
+            .fetch_optional(&state.db)
+            .await?;
     let Some((headcount, deadline)) = job else {
         return Ok(());
     };
@@ -760,13 +784,11 @@ async fn check_and_close_job(state: &AppState, job_id: &str) -> Result<(), AppEr
         .map(|d| d < chrono::Utc::now().naive_utc())
         .unwrap_or(false);
     if hired.0 >= headcount as i64 || is_expired {
-        sqlx::query(
-            "UPDATE job_postings SET status = $1::text::\"JobStatus\" WHERE id = $2",
-        )
-        .bind(enums::JOB_STATUS_CLOSED)
-        .bind(job_id)
-        .execute(&state.db)
-        .await?;
+        sqlx::query("UPDATE job_postings SET status = $1::text::\"JobStatus\" WHERE id = $2")
+            .bind(enums::JOB_STATUS_CLOSED)
+            .bind(job_id)
+            .execute(&state.db)
+            .await?;
     }
     Ok(())
 }
@@ -781,7 +803,8 @@ mod tests {
             let p = random_password_8();
             assert_eq!(p.len(), 8, "password length must be 8");
             assert!(
-                p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
+                p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
                 "password must be base64url: {p}"
             );
         }

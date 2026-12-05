@@ -55,12 +55,16 @@ fn gemini_config() -> Option<(String, String)> {
 /// Cắt đoạn JSON con từ text model: strip ```json fences, lấy từ '{' đầu
 /// tiên đến '}' cuối cùng (giống parse_json_response của ai-service/main.py).
 fn extract_json(text: &str) -> Result<Value, String> {
-    let clean = text.replace("```json", "").replace("```", "").trim().to_string();
+    let clean = text
+        .replace("```json", "")
+        .replace("```", "")
+        .trim()
+        .to_string();
     match (clean.find('{'), clean.rfind('}')) {
-        (Some(s), Some(e)) if e > s => serde_json::from_str(&clean[s..=e])
-            .map_err(|e| format!("JSON parse lỗi: {e}: {clean}")),
-        _ => serde_json::from_str(&clean)
-            .map_err(|e| format!("JSON parse lỗi: {e}: {clean}")),
+        (Some(s), Some(e)) if e > s => {
+            serde_json::from_str(&clean[s..=e]).map_err(|e| format!("JSON parse lỗi: {e}: {clean}"))
+        }
+        _ => serde_json::from_str(&clean).map_err(|e| format!("JSON parse lỗi: {e}: {clean}")),
     }
 }
 
@@ -85,22 +89,25 @@ async fn gemini_generate(prompt: &str, model: &str, api_key: &str) -> Result<Val
         .send()
         .await
         .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("Gemini request lỗi: {e}")))?;
-    let resp = resp.error_for_status().map_err(|e| {
+    let resp = resp
+        .error_for_status()
+        .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("Gemini API lỗi: {e}")))?;
+    let resp_json: Value = resp.json().await.map_err(|e| {
         err(
             StatusCode::BAD_GATEWAY,
-            format!("Gemini API lỗi: {e}"),
+            format!("Gemini response parse lỗi: {e}"),
         )
     })?;
-    let resp_json: Value = resp
-        .json()
-        .await
-        .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("Gemini response parse lỗi: {e}")))?;
     let text = resp_json["candidates"][0]["content"]["parts"][0]["text"]
         .as_str()
         .ok_or_else(|| err(StatusCode::BAD_GATEWAY, "Gemini response thiếu text"))?
         .to_string();
-    extract_json(&text)
-        .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("Gemini trả về không phải JSON: {e}")))
+    extract_json(&text).map_err(|e| {
+        err(
+            StatusCode::BAD_GATEWAY,
+            format!("Gemini trả về không phải JSON: {e}"),
+        )
+    })
 }
 
 // ---------------------------------------------------------------------
@@ -206,6 +213,7 @@ struct SummarizeCvDto {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct BulkJobDto {
     cv_text: String,
     job_description: String,
@@ -361,10 +369,7 @@ async fn bulk_cv(
     let ids: Vec<String> = (0..dto.jobs.len())
         .map(|_| uuid::Uuid::new_v4().to_string())
         .collect();
-    Ok(ok(
-        &uri.to_string(),
-        json!({ "queuedJobIds": ids }),
-    ))
+    Ok(ok(&uri.to_string(), json!({ "queuedJobIds": ids })))
 }
 
 // ---------------------------------------------------------------------

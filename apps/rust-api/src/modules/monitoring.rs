@@ -32,7 +32,10 @@ async fn metrics(State(state): State<AppState>) -> Response {
         state.config.app_version,
     );
     (
-        [(header::CONTENT_TYPE, "text/plain; version=0.0.4; charset=utf-8")],
+        [(
+            header::CONTENT_TYPE,
+            "text/plain; version=0.0.4; charset=utf-8",
+        )],
         body,
     )
         .into_response()

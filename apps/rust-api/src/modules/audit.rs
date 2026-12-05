@@ -22,8 +22,16 @@ async fn list(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN"])?;
-    let page: i64 = q.get("page").and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
-    let limit: i64 = q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(50).clamp(1, 200);
+    let page: i64 = q
+        .get("page")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1)
+        .max(1);
+    let limit: i64 = q
+        .get("limit")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(50)
+        .clamp(1, 200);
     let rows: Vec<AuditLog> = sqlx::query_as(
         "SELECT id, user_id, action, entity, entity_id, details, created_at \
          FROM audit_logs ORDER BY created_at DESC LIMIT $1 OFFSET $2",

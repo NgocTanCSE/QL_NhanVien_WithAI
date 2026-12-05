@@ -20,8 +20,14 @@ use crate::state::AppState;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/evaluations", post(create))
-        .route("/evaluations/application/{applicationId}", get(by_application))
-        .route("/evaluations/application/{applicationId}/average", get(average))
+        .route(
+            "/evaluations/application/{applicationId}",
+            get(by_application),
+        )
+        .route(
+            "/evaluations/application/{applicationId}/average",
+            get(average),
+        )
         .route("/evaluations/{id}", put(update).delete(remove))
 }
 
@@ -106,9 +112,7 @@ async fn create(
     validate_score("attitudeScore", dto.attitude_score)?;
     validate_score("englishScore", dto.english_score)?;
 
-    let overall = round2(
-        (dto.skills_score + dto.attitude_score + dto.english_score) as f64 / 3.0,
-    );
+    let overall = round2((dto.skills_score + dto.attitude_score + dto.english_score) as f64 / 3.0);
     let id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now().naive_utc();
     let e: Evaluation = sqlx::query_as(
@@ -201,16 +205,10 @@ async fn average(
     .await?;
     // count(*) luôn trả 1 row; guard cho case edge.
     let Some((count, avg)) = row else {
-        return Ok(ok(
-            &uri.to_string(),
-            json!({ "count": 0, "average": 0 }),
-        ));
+        return Ok(ok(&uri.to_string(), json!({ "count": 0, "average": 0 })));
     };
     if count == 0 {
-        return Ok(ok(
-            &uri.to_string(),
-            json!({ "count": 0, "average": 0 }),
-        ));
+        return Ok(ok(&uri.to_string(), json!({ "count": 0, "average": 0 })));
     }
     Ok(ok(
         &uri.to_string(),

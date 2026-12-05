@@ -119,5 +119,8 @@ fn i_referer_origin_allowed_and_evil() {
     assert_eq!(check_unsafe(&ok, &allowed()), Ok(()));
 
     let evil = headers(&[("referer", "https://evil.com/attack")]);
-    assert_eq!(check_unsafe(&evil, &allowed()), Err("CSRF origin not allowed"));
+    assert_eq!(
+        check_unsafe(&evil, &allowed()),
+        Err("CSRF origin not allowed")
+    );
 }

@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use crate::api::{self, post_json};
 use crate::auth;
 use crate::components::toast::toast_ok;
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 use crate::router::Route;
 
 #[component]

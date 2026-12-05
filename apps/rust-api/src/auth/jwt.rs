@@ -1,4 +1,7 @@
-use jsonwebtoken::{decode as jwt_decode, encode as jwt_encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{
+    decode as jwt_decode, encode as jwt_encode, Algorithm, DecodingKey, EncodingKey, Header,
+    Validation,
+};
 use serde::{Deserialize, Serialize};
 
 /// JWT claims (HS256): {sub, email, role, exp} — role là string (ADMIN/HR/INTERVIEWER/EMPLOYEE/CANDIDATE).
@@ -11,7 +14,13 @@ pub struct Claims {
 }
 
 /// Encode JWT cho user. `days` = ngày hết hạn (từ JWT_EXPIRES_IN, mặc định 7).
-pub fn encode(sub: &str, email: &str, role: &str, secret: &str, days: usize) -> Result<String, jsonwebtoken::errors::Error> {
+pub fn encode(
+    sub: &str,
+    email: &str,
+    role: &str,
+    secret: &str,
+    days: usize,
+) -> Result<String, jsonwebtoken::errors::Error> {
     let exp = chrono::Utc::now()
         .checked_add_signed(chrono::TimeDelta::days(days as i64))
         .map(|d| d.timestamp() as usize)
@@ -77,9 +86,8 @@ mod tests {
     }
 
     fn encode_claims(claims: &Claims, secret: &str) -> String {
-        use jsonwebtoken::{encode as jwt_encode_inner, EncodingKey, Header, Algorithm};
+        use jsonwebtoken::{encode as jwt_encode_inner, Algorithm, EncodingKey, Header};
         let key = EncodingKey::from_secret(secret.as_bytes()).expect("key");
-        jwt_encode_inner(&Header::new(Algorithm::HS256), claims, &key)
-            .expect("encode direct")
+        jwt_encode_inner(&Header::new(Algorithm::HS256), claims, &key).expect("encode direct")
     }
 }

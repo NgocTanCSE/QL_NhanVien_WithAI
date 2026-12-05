@@ -32,7 +32,12 @@ pub fn ApplicationDetail(id: String) -> Element {
             loading.set(true);
             match api::get_json::<Value>(&format!("/applications/{id}")).await {
                 Ok(a) => {
-                    notes.set(a.get("notes").and_then(|v| v.as_str()).unwrap_or("").to_string());
+                    notes.set(
+                        a.get("notes")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
                     eval_score.set(
                         a.get("evaluationScore")
                             .and_then(|v| v.as_f64())
@@ -73,7 +78,12 @@ pub fn ApplicationDetail(id: String) -> Element {
         analyzing.set(true);
         let id_analyze = id_for_analyze.clone();
         spawn(async move {
-            match api::post_json::<Value>(&format!("/applications/{id_analyze}/analyze"), &json!({})).await {
+            match api::post_json::<Value>(
+                &format!("/applications/{id_analyze}/analyze"),
+                &json!({}),
+            )
+            .await
+            {
                 Ok(_) => {
                     toast_ok("Đã chạy phân tích AI");
                     reload.set(reload() + 1);

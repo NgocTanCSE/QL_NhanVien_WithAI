@@ -11,7 +11,7 @@ use crate::api;
 use crate::auth;
 use crate::components::layout::PublicLayout;
 use crate::components::toast::{toast_err, toast_err_desc, toast_ok_desc};
-use crate::components::ui::{Button, BtnVariant, Input, Label, Modal, Select};
+use crate::components::ui::{BtnVariant, Button, Input, Label, Modal, Select};
 use crate::router::Route;
 use crate::types::{format_date, format_salary, CheckStatus, JobDto};
 
@@ -54,8 +54,18 @@ pub fn JobDetail(id: String) -> Element {
         let mut email = email;
         let mut is_verified = is_verified;
         if let Some(u) = auth::load_user() {
-            full_name.set(u.get("fullName").and_then(|v| v.as_str()).unwrap_or("").to_string());
-            email.set(u.get("email").and_then(|v| v.as_str()).unwrap_or("").to_string());
+            full_name.set(
+                u.get("fullName")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+            );
+            email.set(
+                u.get("email")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+            );
             if u.get("email").and_then(|v| v.as_str()).is_some() {
                 is_verified.set(true);
             }
@@ -80,7 +90,11 @@ pub fn JobDetail(id: String) -> Element {
                 if email.is_empty() || !email.contains('@') {
                     continue;
                 }
-                match api::get_json::<CheckStatus>(&format!("/candidates/check-status?email={email}")).await {
+                match api::get_json::<CheckStatus>(&format!(
+                    "/candidates/check-status?email={email}"
+                ))
+                .await
+                {
                     Ok(r) if r.is_verified => {
                         is_verified.set(true);
                         toast_ok_desc("Xác thực email thành công!", "Bây giờ bạn có thể nộp đơn.");
@@ -210,16 +224,27 @@ pub fn JobDetail(id: String) -> Element {
         let job_id = job_id_ha.clone();
 
         if !is_verified_ha() {
-            toast_err_desc("Email chưa được xác thực", "Vui lòng nhấn nút Xác thực email trước.");
+            toast_err_desc(
+                "Email chưa được xác thực",
+                "Vui lòng nhấn nút Xác thực email trước.",
+            );
             return;
         }
         // Họ tên chỉ chứa chữ cái + khoảng trắng (port regex /^[a-zA-ZÀ-ỹ\s]+$/).
-        if !full_name_v.chars().all(|c| c.is_alphabetic() || c.is_whitespace()) || full_name_v.trim().is_empty() {
-            toast_err_desc("Họ tên không hợp lệ", "Họ tên chỉ được chứa chữ cái và khoảng trắng.");
+        if !full_name_v
+            .chars()
+            .all(|c| c.is_alphabetic() || c.is_whitespace())
+            || full_name_v.trim().is_empty()
+        {
+            toast_err_desc(
+                "Họ tên không hợp lệ",
+                "Họ tên chỉ được chứa chữ cái và khoảng trắng.",
+            );
             return;
         }
         // SĐT 10–11 chữ số.
-        if phone_v.len() < 10 || phone_v.len() > 11 || !phone_v.chars().all(|c| c.is_ascii_digit()) {
+        if phone_v.len() < 10 || phone_v.len() > 11 || !phone_v.chars().all(|c| c.is_ascii_digit())
+        {
             toast_err_desc("Số điện thoại không hợp lệ", "SĐT phải từ 10-11 chữ số.");
             return;
         }
@@ -235,7 +260,10 @@ pub fn JobDetail(id: String) -> Element {
                 Ok(f) => f,
                 Err(js) => {
                     is_applying_ha.set(false);
-                    toast_err_desc("Lỗi khi nộp đơn", format!("Không tạo được FormData: {js:?}"));
+                    toast_err_desc(
+                        "Lỗi khi nộp đơn",
+                        format!("Không tạo được FormData: {js:?}"),
+                    );
                     return;
                 }
             };
@@ -254,7 +282,10 @@ pub fn JobDetail(id: String) -> Element {
                         .and_then(|m| m.as_str())
                         .unwrap_or("Nộp đơn thành công!")
                         .to_string();
-                    let is_update = data.get("isUpdate").and_then(|v| v.as_bool()).unwrap_or(false);
+                    let is_update = data
+                        .get("isUpdate")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
                     let desc = if is_update {
                         "Chúng tôi đã ghi nhận bản cập nhật hồ sơ của bạn."
                     } else {
@@ -277,14 +308,22 @@ pub fn JobDetail(id: String) -> Element {
         is_applying_oc.set(true);
         let job_id = job_id_oc.clone();
         spawn(async move {
-            match api::post_json::<Value>("/applications/apply-with-profile", &json!({ "jobId": job_id.as_str() })).await {
+            match api::post_json::<Value>(
+                "/applications/apply-with-profile",
+                &json!({ "jobId": job_id.as_str() }),
+            )
+            .await
+            {
                 Ok(data) => {
                     let message = data
                         .get("message")
                         .and_then(|m| m.as_str())
                         .unwrap_or("Nộp đơn thành công!")
                         .to_string();
-                    let is_update = data.get("isUpdate").and_then(|v| v.as_bool()).unwrap_or(false);
+                    let is_update = data
+                        .get("isUpdate")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
                     let desc = if is_update {
                         "Bản cập nhật hồ sơ Google của bạn đã được gửi."
                     } else {

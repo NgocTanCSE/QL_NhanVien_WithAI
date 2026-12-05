@@ -31,7 +31,11 @@ async fn dashboard(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
-    let total_jobs = count(&state, "SELECT count(*) FROM job_postings WHERE status::text = 'OPEN'").await;
+    let total_jobs = count(
+        &state,
+        "SELECT count(*) FROM job_postings WHERE status::text = 'OPEN'",
+    )
+    .await;
     let total_candidates = count(&state, "SELECT count(*) FROM candidates").await;
     let total_applications = count(&state, "SELECT count(*) FROM applications").await;
     let pending_interviews = count(
@@ -132,15 +136,18 @@ async fn system_stats(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN"])?;
-    let roles: Vec<(String, i64)> = sqlx::query_as(
-        "SELECT role::text, count(*) FROM users GROUP BY role::text",
-    )
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let roles: Vec<(String, i64)> =
+        sqlx::query_as("SELECT role::text, count(*) FROM users GROUP BY role::text")
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
     let rss_mb = std::fs::read_to_string("/proc/self/statm")
         .ok()
-        .and_then(|s| s.split_whitespace().nth(1).and_then(|v| v.parse::<u64>().ok()))
+        .and_then(|s| {
+            s.split_whitespace()
+                .nth(1)
+                .and_then(|v| v.parse::<u64>().ok())
+        })
         .map(|pages| pages * 4096 / 1024 / 1024)
         .unwrap_or(0);
     Ok(ok(

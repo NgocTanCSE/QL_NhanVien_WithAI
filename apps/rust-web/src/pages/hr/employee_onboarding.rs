@@ -21,7 +21,10 @@ pub fn EmployeeOnboarding() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/employees/onboarding").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -32,7 +35,10 @@ pub fn EmployeeOnboarding() -> Element {
         spawn(async move {
             let body = json!({ "isCompleted": !done });
             match api::put_json::<Value>(&format!("/employees/onboarding/{id}"), &body).await {
-                Ok(_) => { toast_ok("Đã cập nhật"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã cập nhật");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });
@@ -40,7 +46,10 @@ pub fn EmployeeOnboarding() -> Element {
 
     let rows_val = rows.read().clone().unwrap_or_default();
     let error_val = error.read().clone();
-    let done_count = rows_val.iter().filter(|r| r.get("is_completed").and_then(|v| v.as_bool()) == Some(true)).count();
+    let done_count = rows_val
+        .iter()
+        .filter(|r| r.get("is_completed").and_then(|v| v.as_bool()) == Some(true))
+        .count();
     let total = rows_val.len();
 
     rsx! {

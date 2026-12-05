@@ -8,8 +8,18 @@ use crate::router::Route;
 #[component]
 pub fn DashboardShell(children: Element) -> Element {
     let user = auth::load_user();
-    let email = user.as_ref().and_then(|u| u.get("email")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let role = user.as_ref().and_then(|u| u.get("role")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let email = user
+        .as_ref()
+        .and_then(|u| u.get("email"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let role = user
+        .as_ref()
+        .and_then(|u| u.get("role"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
 
     let nav = [
         ("Bảng điều khiển", Route::Dashboard {}),
@@ -26,7 +36,9 @@ pub fn DashboardShell(children: Element) -> Element {
 
     let logout = move |_| {
         spawn(async move {
-            let _ = crate::api::post_json::<serde_json::Value>("/auth/logout", &serde_json::json!({})).await;
+            let _ =
+                crate::api::post_json::<serde_json::Value>("/auth/logout", &serde_json::json!({}))
+                    .await;
             auth::clear_user();
             if let Some(win) = web_sys::window() {
                 let _ = win.location().set_href("/login");

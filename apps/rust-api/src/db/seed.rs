@@ -24,7 +24,7 @@ fn env_or(key: &str, default: &str) -> String {
 }
 
 fn hash_pw(password: &str) -> Result<String> {
-    Ok(bcrypt::hash(password, 12).context("bcrypt hash failed")?)
+    bcrypt::hash(password, 12).context("bcrypt hash failed")
 }
 
 /// Tìm user theo email; nếu chưa có thì tạo mới (port `findUnique` + `create`).
@@ -61,6 +61,7 @@ async fn ensure_user(
 }
 
 /// Tìm job theo title; nếu chưa có thì tạo (port seed.ts 3 jobs mẫu).
+#[allow(clippy::too_many_arguments)]
 async fn ensure_job(
     tx: &mut Transaction<'_, Postgres>,
     created_by: &str,
@@ -73,10 +74,11 @@ async fn ensure_job(
     status: &str,
     is_featured: bool,
 ) -> Result<String> {
-    let existing: Option<(String,)> = sqlx::query_as("SELECT id FROM job_postings WHERE title = $1")
-        .bind(title)
-        .fetch_optional(&mut **tx)
-        .await?;
+    let existing: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM job_postings WHERE title = $1")
+            .bind(title)
+            .fetch_optional(&mut **tx)
+            .await?;
     if let Some((id,)) = existing {
         return Ok(id);
     }
@@ -145,6 +147,7 @@ async fn ensure_candidate(tx: &mut Transaction<'_, Postgres>, email: &str) -> Re
 }
 
 /// Tìm post theo title; nếu chưa có thì tạo.
+#[allow(clippy::too_many_arguments)]
 async fn ensure_post(
     tx: &mut Transaction<'_, Postgres>,
     title: &str,
@@ -155,11 +158,10 @@ async fn ensure_post(
     author_id: &str,
     published_at: Option<chrono::NaiveDateTime>,
 ) -> Result<()> {
-    let existing: Option<(String,)> =
-        sqlx::query_as("SELECT id FROM posts WHERE title = $1")
-            .bind(title)
-            .fetch_optional(&mut **tx)
-            .await?;
+    let existing: Option<(String,)> = sqlx::query_as("SELECT id FROM posts WHERE title = $1")
+        .bind(title)
+        .fetch_optional(&mut **tx)
+        .await?;
     if existing.is_some() {
         return Ok(());
     }
@@ -328,17 +330,44 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     let mut tx = pool.begin().await.context("begin transaction")?;
 
     // ---- 4 persona user (password123; env override cho hr/interviewer/employee) ----
-    let admin_id = ensure_user(&mut tx, "admin@ats.com", "password123", E::USER_ROLE_ADMIN, Some("Hệ Thống Admin")).await?;
-    let hr_id = ensure_user(&mut tx, "hr@example.com", &env_or("SEED_HR_PASSWORD", "password123"), E::USER_ROLE_HR, Some("HR Manager")).await?;
-    let interviewer_id = ensure_user(&mut tx, "interviewer@example.com", &env_or("SEED_INTERVIEWER_PASSWORD", "password123"), E::USER_ROLE_INTERVIEWER, Some("Interviewer User")).await?;
-    let emp_id = ensure_user(&mut tx, "employee@example.com", &env_or("SEED_EMPLOYEE_PASSWORD", "password123"), E::USER_ROLE_EMPLOYEE, Some("John Doe")).await?;
+    let admin_id = ensure_user(
+        &mut tx,
+        "admin@ats.com",
+        "password123",
+        E::USER_ROLE_ADMIN,
+        Some("Hệ Thống Admin"),
+    )
+    .await?;
+    let hr_id = ensure_user(
+        &mut tx,
+        "hr@example.com",
+        &env_or("SEED_HR_PASSWORD", "password123"),
+        E::USER_ROLE_HR,
+        Some("HR Manager"),
+    )
+    .await?;
+    let interviewer_id = ensure_user(
+        &mut tx,
+        "interviewer@example.com",
+        &env_or("SEED_INTERVIEWER_PASSWORD", "password123"),
+        E::USER_ROLE_INTERVIEWER,
+        Some("Interviewer User"),
+    )
+    .await?;
+    let emp_id = ensure_user(
+        &mut tx,
+        "employee@example.com",
+        &env_or("SEED_EMPLOYEE_PASSWORD", "password123"),
+        E::USER_ROLE_EMPLOYEE,
+        Some("John Doe"),
+    )
+    .await?;
 
     // ---- EmployeeProfile EMP-0001 (baseSalary 15.000.000) ----
-    let profile_exists: Option<(String,)> = sqlx::query_as(
-        "SELECT user_id FROM employee_profiles WHERE employee_code = 'EMP-0001'",
-    )
-    .fetch_optional(&mut *tx)
-    .await?;
+    let profile_exists: Option<(String,)> =
+        sqlx::query_as("SELECT user_id FROM employee_profiles WHERE employee_code = 'EMP-0001'")
+            .fetch_optional(&mut *tx)
+            .await?;
     if profile_exists.is_none() {
         let join_date = now();
         sqlx::query(
@@ -359,12 +388,54 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Jobs (seed.ts có 3 jobs mẫu) ----
-    let job1 = ensure_job(&mut tx, &admin_id, "Software Engineer", "<p>Join our tech team to build amazing products.</p>", 15_000_000.0, 25_000_000.0, "Engineering", 3, E::JOB_STATUS_OPEN, true).await?;
-    ensure_job(&mut tx, &admin_id, "Product Manager", "<p>Lead product strategy and execution.</p>", 18_000_000.0, 25_000_000.0, "Product", 1, E::JOB_STATUS_OPEN, false).await?;
-    ensure_job(&mut tx, &admin_id, "UI/UX Designer", "<p>Design beautiful and intuitive user interfaces.</p>", 12_000_000.0, 18_000_000.0, "Design", 2, E::JOB_STATUS_OPEN, true).await?;
+    let job1 = ensure_job(
+        &mut tx,
+        &admin_id,
+        "Software Engineer",
+        "<p>Join our tech team to build amazing products.</p>",
+        15_000_000.0,
+        25_000_000.0,
+        "Engineering",
+        3,
+        E::JOB_STATUS_OPEN,
+        true,
+    )
+    .await?;
+    ensure_job(
+        &mut tx,
+        &admin_id,
+        "Product Manager",
+        "<p>Lead product strategy and execution.</p>",
+        18_000_000.0,
+        25_000_000.0,
+        "Product",
+        1,
+        E::JOB_STATUS_OPEN,
+        false,
+    )
+    .await?;
+    ensure_job(
+        &mut tx,
+        &admin_id,
+        "UI/UX Designer",
+        "<p>Design beautiful and intuitive user interfaces.</p>",
+        12_000_000.0,
+        18_000_000.0,
+        "Design",
+        2,
+        E::JOB_STATUS_OPEN,
+        true,
+    )
+    .await?;
 
     // ---- Candidates + Applications (aiMatchingScore để NULL) ----
-    let candidate_emails = ["alice@example.com", "bob@example.com", "charlie@example.com", "diana@example.com", "eve@example.com"];
+    let candidate_emails = [
+        "alice@example.com",
+        "bob@example.com",
+        "charlie@example.com",
+        "diana@example.com",
+        "eve@example.com",
+    ];
     let mut candidate_ids = Vec::with_capacity(candidate_emails.len());
     for email in candidate_emails {
         candidate_ids.push(ensure_candidate(&mut tx, email).await?);
@@ -379,13 +450,12 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     ];
     for (i, cand_id) in candidate_ids.iter().enumerate() {
         let status = statuses[i % statuses.len()];
-        let exists: Option<(String,)> = sqlx::query_as(
-            "SELECT id FROM applications WHERE candidate_id = $1 AND job_id = $2",
-        )
-        .bind(cand_id)
-        .bind(&job1)
-        .fetch_optional(&mut *tx)
-        .await?;
+        let exists: Option<(String,)> =
+            sqlx::query_as("SELECT id FROM applications WHERE candidate_id = $1 AND job_id = $2")
+                .bind(cand_id)
+                .bind(&job1)
+                .fetch_optional(&mut *tx)
+                .await?;
         if exists.is_some() {
             continue;
         }
@@ -463,18 +533,37 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     println!("Applications with interviews and offers created");
 
     // ---- Posts (3) ----
-    ensure_post(&mut tx, "Welcome to ATS Premium", "<p>Welcome to our new ATS recruitment platform.</p>", None, "announcement", E::POST_STATUS_PUBLISHED, &admin_id, Some(now())).await?;
+    ensure_post(
+        &mut tx,
+        "Welcome to ATS Premium",
+        "<p>Welcome to our new ATS recruitment platform.</p>",
+        None,
+        "announcement",
+        E::POST_STATUS_PUBLISHED,
+        &admin_id,
+        Some(now()),
+    )
+    .await?;
     ensure_post(&mut tx, "Chính sách làm việc từ xa", "<p>Chính sách làm việc từ xa mới có hiệu lực từ tháng sau. Nhân viên được phép làm việc từ xa 3 ngày/tuần.</p>", Some("Chính sách mới về làm việc từ xa"), "policy", E::POST_STATUS_PUBLISHED, &admin_id, Some(now())).await?;
-    ensure_post(&mut tx, "Kết quả Q3/2024", "<p>Chúc mừng toàn thể nhân viên đã hoàn thành xuất sắc quý 3 năm 2024.</p>", None, "announcement", E::POST_STATUS_DRAFT, &hr_id, None).await?;
+    ensure_post(
+        &mut tx,
+        "Kết quả Q3/2024",
+        "<p>Chúc mừng toàn thể nhân viên đã hoàn thành xuất sắc quý 3 năm 2024.</p>",
+        None,
+        "announcement",
+        E::POST_STATUS_DRAFT,
+        &hr_id,
+        None,
+    )
+    .await?;
 
     // ---- Quiz 15 câu ----
     seed_quiz(&mut tx).await?;
 
     // ---- Leaves (2) — guard: chưa có leave nào ----
-    let has_leave: Option<(i32,)> =
-        sqlx::query_as("SELECT 1 FROM leave_requests LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?;
+    let has_leave: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM leave_requests LIMIT 1")
+        .fetch_optional(&mut *tx)
+        .await?;
     if has_leave.is_none() {
         let d = |m, d| {
             chrono::NaiveDate::from_ymd_opt(2024, m, d)
@@ -518,10 +607,9 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Payslips (2) — guard: chưa có payslip nào ----
-    let has_payslip: Option<(i32,)> =
-        sqlx::query_as("SELECT 1 FROM payslips LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?;
+    let has_payslip: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM payslips LIMIT 1")
+        .fetch_optional(&mut *tx)
+        .await?;
     if has_payslip.is_none() {
         sqlx::query(
             "INSERT INTO payslips \
@@ -563,15 +651,26 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Onboarding tasks (4) — guard: chưa có task nào ----
-    let has_onboarding: Option<(i32,)> =
-        sqlx::query_as("SELECT 1 FROM onboarding_tasks LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?;
+    let has_onboarding: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM onboarding_tasks LIMIT 1")
+        .fetch_optional(&mut *tx)
+        .await?;
     if has_onboarding.is_none() {
         let tasks = [
-            ("Hoàn thành hồ sơ nhân sự", Some("Điền đầy đủ thông tin cá nhân"), true),
-            ("Tham gia orientation", Some("Buổi giới thiệu công ty và đội ngũ"), true),
-            ("Setup email và tools", Some("Cấu hình email, Slack, và các tool làm việc"), false),
+            (
+                "Hoàn thành hồ sơ nhân sự",
+                Some("Điền đầy đủ thông tin cá nhân"),
+                true,
+            ),
+            (
+                "Tham gia orientation",
+                Some("Buổi giới thiệu công ty và đội ngũ"),
+                true,
+            ),
+            (
+                "Setup email và tools",
+                Some("Cấu hình email, Slack, và các tool làm việc"),
+                false,
+            ),
             ("Meeting với team", Some("Gặp gỡ team và mentor"), false),
         ];
         for (title, description, is_completed) in tasks {
@@ -592,16 +691,39 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Notifications (4) — guard: chưa có notification nào ----
-    let has_notification: Option<(i32,)> =
-        sqlx::query_as("SELECT 1 FROM notifications LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?;
+    let has_notification: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM notifications LIMIT 1")
+        .fetch_optional(&mut *tx)
+        .await?;
     if has_notification.is_none() {
         let notis = [
-            (&emp_id, "Chào mừng bạn đến với công ty", "Chúc mừng bạn đã gia nhập đội ngũ!", true, Some("/dashboard")),
-            (&emp_id, "Đơn nghỉ phép đã được duyệt", "Đơn nghỉ phép ngày 15/11 đã được HR phê duyệt.", false, Some("/dashboard/employee/leaves")),
-            (&hr_id, "Hồ sơ mới cần duyệt", "Có 2 hồ sơ ứng tuyển mới cần xem xét.", false, Some("/dashboard/hr")),
-            (&interviewer_id, "Lịch phỏng vấn mới", "Bạn có lịch phỏng vấn mới vào ngày mai.", false, Some("/dashboard/interviewer")),
+            (
+                &emp_id,
+                "Chào mừng bạn đến với công ty",
+                "Chúc mừng bạn đã gia nhập đội ngũ!",
+                true,
+                Some("/dashboard"),
+            ),
+            (
+                &emp_id,
+                "Đơn nghỉ phép đã được duyệt",
+                "Đơn nghỉ phép ngày 15/11 đã được HR phê duyệt.",
+                false,
+                Some("/dashboard/employee/leaves"),
+            ),
+            (
+                &hr_id,
+                "Hồ sơ mới cần duyệt",
+                "Có 2 hồ sơ ứng tuyển mới cần xem xét.",
+                false,
+                Some("/dashboard/hr"),
+            ),
+            (
+                &interviewer_id,
+                "Lịch phỏng vấn mới",
+                "Bạn có lịch phỏng vấn mới vào ngày mai.",
+                false,
+                Some("/dashboard/interviewer"),
+            ),
         ];
         for (user_id, title, message, is_read, link) in notis {
             sqlx::query(
@@ -622,15 +744,35 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Audit logs (3) — guard: chưa có log nào ----
-    let has_audit: Option<(i32,)> =
-        sqlx::query_as("SELECT 1 FROM audit_logs LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?;
+    let has_audit: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM audit_logs LIMIT 1")
+        .fetch_optional(&mut *tx)
+        .await?;
     if has_audit.is_none() {
         let logs = [
-            (Some(admin_id.clone()), "LOGIN_SUCCESS", "User", &admin_id, "admin@ats.com", "ADMIN"),
-            (Some(hr_id.clone()), "LOGIN_SUCCESS", "User", &hr_id, "hr@example.com", "HR"),
-            (Some(admin_id.clone()), "USER_REGISTERED", "User", &hr_id, "hr@example.com", "HR"),
+            (
+                Some(admin_id.clone()),
+                "LOGIN_SUCCESS",
+                "User",
+                &admin_id,
+                "admin@ats.com",
+                "ADMIN",
+            ),
+            (
+                Some(hr_id.clone()),
+                "LOGIN_SUCCESS",
+                "User",
+                &hr_id,
+                "hr@example.com",
+                "HR",
+            ),
+            (
+                Some(admin_id.clone()),
+                "USER_REGISTERED",
+                "User",
+                &hr_id,
+                "hr@example.com",
+                "HR",
+            ),
         ];
         for (user_id, action, entity, entity_id, email, role) in logs {
             let details = sqlx::types::Json(serde_json::json!({ "email": email, "role": role }));
@@ -652,16 +794,14 @@ pub async fn seed_all(pool: &PgPool) -> Result<()> {
     }
 
     // ---- Comments (2, trên application đầu tiên theo applied_at) — guard: chưa có comment nào ----
-    let has_comment: Option<(i32,)> =
-        sqlx::query_as("SELECT 1 FROM comments LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?;
-    if has_comment.is_none() {
-        let first_app: Option<(String,)> = sqlx::query_as(
-            "SELECT id FROM applications ORDER BY applied_at ASC LIMIT 1",
-        )
+    let has_comment: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM comments LIMIT 1")
         .fetch_optional(&mut *tx)
         .await?;
+    if has_comment.is_none() {
+        let first_app: Option<(String,)> =
+            sqlx::query_as("SELECT id FROM applications ORDER BY applied_at ASC LIMIT 1")
+                .fetch_optional(&mut *tx)
+                .await?;
         if let Some((first_app_id,)) = first_app {
             sqlx::query(
                 "INSERT INTO comments (id, application_id, user_id, content, created_at) \

@@ -32,7 +32,10 @@ pub struct JobDto {
 
 impl JobDto {
     pub fn applications_count(&self) -> i32 {
-        self.count.as_ref().and_then(|c| c.applications).unwrap_or(0)
+        self.count
+            .as_ref()
+            .and_then(|c| c.applications)
+            .unwrap_or(0)
     }
 }
 
@@ -145,7 +148,9 @@ pub fn format_vnd(v: f64) -> String {
 /// formatSalary(salaryMin, salaryMax) — port y hệt utils.ts.
 pub fn format_salary(min: Option<f64>, max: Option<f64>) -> String {
     match (min, max) {
-        (Some(a), Some(b)) if a > 0.0 && b > 0.0 => format!("{} - {}", format_vnd(a), format_vnd(b)),
+        (Some(a), Some(b)) if a > 0.0 && b > 0.0 => {
+            format!("{} - {}", format_vnd(a), format_vnd(b))
+        }
         (Some(a), None) if a > 0.0 => format_vnd(a),
         (None, Some(b)) if b > 0.0 => format_vnd(b),
         _ => "Thỏa thuận".to_string(),
@@ -164,7 +169,9 @@ pub fn format_date(date: Option<String>) -> String {
         let (m, rest) = rest.split_at(1);
         let (sep2, rest) = rest.split_at(1);
         let (day, _) = rest.split_at(1);
-        if sep1 == "-" && sep2 == "-" && y.bytes().all(|b| b.is_ascii_digit())
+        if sep1 == "-"
+            && sep2 == "-"
+            && y.bytes().all(|b| b.is_ascii_digit())
             && m.bytes().all(|b| b.is_ascii_digit())
             && day.bytes().all(|b| b.is_ascii_digit())
         {
@@ -181,9 +188,15 @@ pub fn is_urgent(deadline: Option<String>) -> bool {
     if d.len() < 10 {
         return false;
     }
-    let Ok(y) = d[0..4].parse::<i32>() else { return false };
-    let Ok(m) = d[5..7].parse::<i32>() else { return false };
-    let Ok(day) = d[8..10].parse::<i32>() else { return false };
+    let Ok(y) = d[0..4].parse::<i32>() else {
+        return false;
+    };
+    let Ok(m) = d[5..7].parse::<i32>() else {
+        return false;
+    };
+    let Ok(day) = d[8..10].parse::<i32>() else {
+        return false;
+    };
     if !(1970..=2100).contains(&y) || !(1..=12).contains(&m) || !(1..=31).contains(&day) {
         return false;
     }

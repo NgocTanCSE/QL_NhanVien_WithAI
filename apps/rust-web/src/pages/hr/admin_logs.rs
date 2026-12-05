@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::helpers::iso_datetime;
 use crate::api;
-use crate::components::ui::{Button, BtnVariant, Table};
+use crate::components::ui::{BtnVariant, Button, Table};
 use crate::pages::dashboard::DashboardShell;
 
 fn can_admin() -> bool {
@@ -32,7 +32,10 @@ pub fn AdminLogs() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>(&format!("/audit/logs?page={p}&limit=50")).await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);

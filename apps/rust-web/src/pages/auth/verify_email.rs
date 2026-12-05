@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 use crate::router::Route;
 
 #[component]
@@ -14,15 +14,24 @@ pub fn VerifyEmail() -> Element {
         let mut message = message;
         let mut success = success;
         async move {
-            let Some(token) = api::query_param("token") else { return };
+            let Some(token) = api::query_param("token") else {
+                return;
+            };
             if token.is_empty() {
                 message.set(Some("Token không hợp lệ".into()));
                 return;
             }
-            match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}")).await {
+            match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}"))
+                .await
+            {
                 Ok(v) => {
                     success.set(true);
-                    message.set(Some(v.get("message").and_then(|m| m.as_str()).unwrap_or("Xác thực email thành công!").to_string()));
+                    message.set(Some(
+                        v.get("message")
+                            .and_then(|m| m.as_str())
+                            .unwrap_or("Xác thực email thành công!")
+                            .to_string(),
+                    ));
                 }
                 Err(e) => message.set(Some(e.message)),
             }
@@ -37,10 +46,17 @@ pub fn VerifyEmail() -> Element {
         }
         message.set(None);
         spawn(async move {
-            match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}")).await {
+            match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}"))
+                .await
+            {
                 Ok(v) => {
                     success.set(true);
-                    message.set(Some(v.get("message").and_then(|m| m.as_str()).unwrap_or("Xác thực email thành công!").to_string()));
+                    message.set(Some(
+                        v.get("message")
+                            .and_then(|m| m.as_str())
+                            .unwrap_or("Xác thực email thành công!")
+                            .to_string(),
+                    ));
                 }
                 Err(e) => message.set(Some(e.message)),
             }

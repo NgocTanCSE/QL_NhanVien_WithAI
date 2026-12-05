@@ -1,9 +1,8 @@
-# docker-compose.yml — ATS stack Rust (BE axum + PostgreSQL + FE static).
-# FE dist được build riêng bằng trunk (xem README) rồi mount vào /app/web.
+# docker-compose.yml — ATS stack Rust (BE axum + PostgreSQL + FE Dioxus).
+# Image self-contained: multi-stage Dockerfile build cả rust-api lẫn rust-web/trunk.
 # Không có redis: rate-limit của ats-api là in-memory.
 #
 # Usage:
-#   cd apps/rust-web && trunk build --release && cd ../..
 #   docker compose up --build
 #   docker compose config   # validate
 
@@ -41,12 +40,10 @@ services:
       RATE_LIMIT_WINDOW_SEC: ${RATE_LIMIT_WINDOW_SEC:-60}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash-lite}
-      # FE dist do trunk build ra, mount vào đây để API serve (SPA fallback → index.html).
+      # FE dist đã nằm trong image (SPA fallback → index.html).
       STATIC_DIR: /app/web
     ports:
       - "8080:8080"
-    volumes:
-      - ./apps/rust-web/dist:/app/web:ro
     depends_on:
       postgres:
         condition: service_healthy

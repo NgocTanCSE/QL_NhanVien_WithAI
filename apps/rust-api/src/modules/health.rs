@@ -51,7 +51,11 @@ async fn check(State(state): State<AppState>, OriginalUri(uri): OriginalUri) -> 
     // nếu không có thì báo 0MB (deviation nhỏ so với process.memoryUsage).
     let rss_mb = std::fs::read_to_string("/proc/self/statm")
         .ok()
-        .and_then(|s| s.split_whitespace().nth(1).and_then(|v| v.parse::<u64>().ok()))
+        .and_then(|s| {
+            s.split_whitespace()
+                .nth(1)
+                .and_then(|v| v.parse::<u64>().ok())
+        })
         .map(|pages| pages * 4096 / 1024 / 1024)
         .unwrap_or(0);
 

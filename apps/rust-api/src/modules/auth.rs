@@ -15,9 +15,9 @@ use chrono::{NaiveDateTime, Utc};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::auth::{jwt, password};
 use crate::auth::extractor::AuthUser;
 use crate::auth::roles::require_role;
+use crate::auth::{jwt, password};
 use crate::error::AppError;
 use crate::response::{iso_z, ok};
 use crate::state::AppState;
@@ -95,11 +95,7 @@ fn with_set_cookie(mut res: Response, cookie: String) -> Response {
 }
 
 fn redirect(location: String) -> Response {
-    (
-        StatusCode::FOUND,
-        [(header::LOCATION, location)],
-    )
-        .into_response()
+    (StatusCode::FOUND, [(header::LOCATION, location)]).into_response()
 }
 
 /// Audit log best-effort (không làm fail request — giống audit.log cũ).
@@ -143,6 +139,7 @@ struct UserRow {
     email: String,
     password_hash: Option<String>,
     role: String,
+    #[allow(dead_code)]
     full_name: Option<String>,
     #[allow(dead_code)]
     is_active: bool,
@@ -640,8 +637,18 @@ async fn google_callback(
     let token_res = client
         .post("https://oauth2.googleapis.com/token")
         .form(&[
-            ("client_id", state.config.google_client_id.clone().unwrap_or_default()),
-            ("client_secret", state.config.google_client_secret.clone().unwrap_or_default()),
+            (
+                "client_id",
+                state.config.google_client_id.clone().unwrap_or_default(),
+            ),
+            (
+                "client_secret",
+                state
+                    .config
+                    .google_client_secret
+                    .clone()
+                    .unwrap_or_default(),
+            ),
             ("code", code),
             ("grant_type", "authorization_code".to_string()),
             ("redirect_uri", state.config.google_callback_url.clone()),

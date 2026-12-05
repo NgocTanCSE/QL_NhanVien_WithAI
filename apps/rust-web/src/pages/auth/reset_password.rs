@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 use crate::router::Route;
 
 #[component]
@@ -35,7 +35,10 @@ pub fn ResetPassword() -> Element {
         spawn(async move {
             let body = serde_json::json!({ "token": token_v, "newPassword": pw });
             match api::post_json::<serde_json::Value>("/auth/reset-password", &body).await {
-                Ok(_) => { done.set(true); message.set(Some("Đặt lại mật khẩu thành công!".into())); }
+                Ok(_) => {
+                    done.set(true);
+                    message.set(Some("Đặt lại mật khẩu thành công!".into()));
+                }
                 Err(e) => message.set(Some(e.message)),
             }
             loading.set(false);

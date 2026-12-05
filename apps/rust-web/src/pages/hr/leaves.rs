@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_date;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Table};
+use crate::components::ui::{BtnVariant, Button, Table};
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 #[component]
@@ -23,9 +23,16 @@ pub fn HrLeaves() -> Element {
         let _ = reload();
         async move {
             loading.set(true);
-            let path = if filter.is_empty() { "/leaves/all".to_string() } else { format!("/leaves/all?status={filter}") };
+            let path = if filter.is_empty() {
+                "/leaves/all".to_string()
+            } else {
+                format!("/leaves/all?status={filter}")
+            };
             match api::get_json::<Vec<Value>>(&path).await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -36,7 +43,10 @@ pub fn HrLeaves() -> Element {
         spawn(async move {
             let body = json!({ "status": status });
             match api::put_json::<Value>(&format!("/leaves/{id}/status"), &body).await {
-                Ok(_) => { toast_ok("Đã cập nhật đơn nghỉ phép"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã cập nhật đơn nghỉ phép");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });

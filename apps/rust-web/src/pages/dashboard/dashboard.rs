@@ -18,7 +18,10 @@ pub fn Dashboard() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<DashboardStats>("/reports/dashboard").await {
-                Ok(s) => { stats.set(Some(s)); error.set(None); }
+                Ok(s) => {
+                    stats.set(Some(s));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);

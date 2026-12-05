@@ -56,11 +56,6 @@ const APPLICATION_STATUSES: [&str; 7] = [
     APPLICATION_STATUS_REJECTED,
 ];
 
-const APP_COLUMNS: &str = "\
-a.id, a.candidate_id, a.job_id, a.status::text AS status, a.ai_matching_score, a.ai_analysis, \
-a.evaluation_score, a.is_talent_pool, a.notes, a.deleted_at, a.applied_at, a.last_action_at, \
-a.updated_at";
-
 #[derive(sqlx::FromRow)]
 struct CandidateLite {
     id: String,
@@ -158,7 +153,9 @@ async fn extract_bool_field(body: Bytes, key: &str) -> Result<bool, AppError> {
     match text.as_str() {
         "true" | "TRUE" | "1" => Ok(true),
         "false" | "FALSE" | "0" => Ok(false),
-        _ => Err(AppError::bad_request(format!("Field '{key}' phải là boolean"))),
+        _ => Err(AppError::bad_request(format!(
+            "Field '{key}' phải là boolean"
+        ))),
     }
 }
 
@@ -208,7 +205,11 @@ fn supabase_config() -> Option<SupabaseConfig> {
     let key = std::env::var("SUPABASE_SERVICE_ROLE_KEY")
         .ok()
         .filter(|v| !v.is_empty())
-        .or_else(|| std::env::var("SUPABASE_ANON_KEY").ok().filter(|v| !v.is_empty()))?;
+        .or_else(|| {
+            std::env::var("SUPABASE_ANON_KEY")
+                .ok()
+                .filter(|v| !v.is_empty())
+        })?;
     if key.is_empty() {
         return None;
     }
@@ -291,10 +292,7 @@ async fn upload_cv_to_supabase(
         uuid4.get(..4).unwrap_or("0000"),
         sanitize_filename(original_name)
     );
-    let path = format!(
-        "{}/storage/v1/object/{}/{}",
-        cfg.url, cfg.bucket, filename
-    );
+    let path = format!("{}/storage/v1/object/{}/{}", cfg.url, cfg.bucket, filename);
     let client = reqwest::Client::new();
     let resp = client
         .post(&path)
@@ -325,8 +323,16 @@ fn base64_encode(bytes: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(ALPHABET[(n >> 18) as usize & 63] as char);
         out.push(ALPHABET[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { ALPHABET[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { ALPHABET[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            ALPHABET[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -340,20 +346,16 @@ async fn find_job(
     job_id: &str,
 ) -> Result<Option<(String, String, String)>, AppError> {
     // (id, title, status::text)
-    let row: Option<(String, String, String)> = sqlx::query_as(
-        "SELECT id, title, status::text AS status FROM job_postings WHERE id = $1",
-    )
-    .bind(job_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let row: Option<(String, String, String)> =
+        sqlx::query_as("SELECT id, title, status::text AS status FROM job_postings WHERE id = $1")
+            .bind(job_id)
+            .fetch_optional(&state.db)
+            .await?;
     Ok(row)
 }
 
 /// Kiểm tra job tồn tại + OPEN (cụ thể hóa 2 exception của TS).
-async fn check_job_open(
-    state: &AppState,
-    job_id: &str,
-) -> Result<(String, String), AppError> {
+async fn check_job_open(state: &AppState, job_id: &str) -> Result<(String, String), AppError> {
     let Some((id, title, status)) = find_job(state, job_id).await? else {
         return Err(AppError::not_found("Tin tuyển dụng không tồnại"));
     };
@@ -389,13 +391,11 @@ async fn create_application(
 
 /// Cập nh� last_action_at cho đơn đã tồn tại (trùng đơn).
 async fn touch_application(state: &AppState, id: &str) -> Result<(), AppError> {
-    sqlx::query(
-        "UPDATE applications SET last_action_at = $1, updated_at = $1 WHERE id = $2",
-    )
-    .bind(Utc::now().naive_utc())
-    .bind(id)
-    .execute(&state.db)
-    .await?;
+    sqlx::query("UPDATE applications SET last_action_at = $1, updated_at = $1 WHERE id = $2")
+        .bind(Utc::now().naive_utc())
+        .bind(id)
+        .execute(&state.db)
+        .await?;
     Ok(())
 }
 
@@ -465,11 +465,8 @@ async fn apply_public(
     let mut cv_url: Option<String> = None;
     let mut cv_binary: Option<Vec<u8>> = None;
     if let Some((original_name, bytes)) = &cv_file {
-        let temp_path = std::env::temp_dir().join(format!(
-            "cv-{}-{}.pdf",
-            millis_now(),
-            uuid::Uuid::new_v4()
-        ));
+        let temp_path =
+            std::env::temp_dir().join(format!("cv-{}-{}.pdf", millis_now(), uuid::Uuid::new_v4()));
         if let Err(e) = std::fs::write(&temp_path, bytes) {
             return Err(AppError::internal(format!("Không ghi được file tạm: {e}")));
         }
@@ -480,7 +477,10 @@ async fn apply_public(
         let url = match upload_result {
             Ok(u) => u,
             Err(e) => {
-                println!("[STORAGE] Upload CV thất bại, fallback database://: {}", e.message);
+                println!(
+                    "[STORAGE] Upload CV thất bại, fallback database://: {}",
+                    e.message
+                );
                 format!("database://{}", sanitize_filename(original_name))
             }
         };
@@ -570,13 +570,12 @@ async fn apply_public(
     };
 
     // 3. Kiểm tra trùng đơn (candidate_id, job_id).
-    let existing: Option<(String,)> = sqlx::query_as(
-        "SELECT id FROM applications WHERE candidate_id = $1 AND job_id = $2",
-    )
-    .bind(&candidate_id)
-    .bind(&job_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let existing: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM applications WHERE candidate_id = $1 AND job_id = $2")
+            .bind(&candidate_id)
+            .bind(&job_id)
+            .fetch_optional(&state.db)
+            .await?;
     if let Some((existing_id,)) = existing {
         touch_application(&state, &existing_id).await?;
         return Ok(ok(
@@ -603,9 +602,7 @@ async fn apply_public(
     )
     .await;
     // Mailer/notification: stub (module mailer/notifications ở R3).
-    println!(
-        "[MAIL-STUB] application received: {email} / {full_name} / {job_title}"
-    );
+    println!("[MAIL-STUB] application received: {email} / {full_name} / {job_title}");
     println!("[NOTIFY-STUB] Hồ sơ ứng tuyển mới: {full_name} vừa ứng tuyển vị trí {job_title}");
 
     Ok(ok(
@@ -640,13 +637,12 @@ async fn apply_with_profile(
         return Err(AppError::not_found("Thông tin ứng viên không tồnại"));
     }
 
-    let existing: Option<(String,)> = sqlx::query_as(
-        "SELECT id FROM applications WHERE candidate_id = $1 AND job_id = $2",
-    )
-    .bind(&user.id)
-    .bind(&job_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let existing: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM applications WHERE candidate_id = $1 AND job_id = $2")
+            .bind(&user.id)
+            .bind(&job_id)
+            .fetch_optional(&state.db)
+            .await?;
     if let Some((existing_id,)) = existing {
         touch_application(&state, &existing_id).await?;
         return Ok(ok(
@@ -725,10 +721,11 @@ async fn find_my(
         "SELECT i.id, i.application_id, i.scheduled_at, i.status::text AS status \
          FROM interviews i WHERE i.application_id = ANY($1) ORDER BY i.scheduled_at",
     )
-    .bind(&apps.iter().map(|a| a.id.clone()).collect::<Vec<_>>())
+    .bind(apps.iter().map(|a| a.id.clone()).collect::<Vec<_>>())
     .fetch_all(&state.db)
     .await?;
-    let mut int_map: std::collections::HashMap<String, Vec<Value>> = std::collections::HashMap::new();
+    let mut int_map: std::collections::HashMap<String, Vec<Value>> =
+        std::collections::HashMap::new();
     for (id, app_id, scheduled_at, status) in int_rows {
         int_map.entry(app_id).or_default().push(json!({
             "id": id,
@@ -741,11 +738,18 @@ async fn find_my(
         .iter()
         .map(|a| {
             let mut v = application_json(a);
-            let mut obj = v.as_object_mut().unwrap();
-            obj.insert("job".into(), jobs_map.get(&a.job_id).cloned().unwrap_or(Value::Null));
+            let obj = v.as_object_mut().unwrap();
+            obj.insert(
+                "job".into(),
+                jobs_map.get(&a.job_id).cloned().unwrap_or(Value::Null),
+            );
             obj.insert(
                 "interviews".into(),
-                int_map.get(&a.id).cloned().map(|v| json!(v)).unwrap_or(Value::Null),
+                int_map
+                    .get(&a.id)
+                    .cloned()
+                    .map(|v| json!(v))
+                    .unwrap_or(Value::Null),
             );
             v
         })
@@ -800,14 +804,21 @@ async fn find_all(
     let job_ids: Vec<String> = apps.iter().map(|a| a.job_id.clone()).collect();
     let mut cand_map = std::collections::HashMap::new();
     if !cand_ids.is_empty() {
-        let cands: Vec<(String, String, String, Option<String>, Option<String>, Value, String)> =
-            sqlx::query_as(
-                "SELECT c.id, c.full_name, c.email, c.phone, c.cv_url, c.skills, \
+        let cands: Vec<(
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+            Value,
+            String,
+        )> = sqlx::query_as(
+            "SELECT c.id, c.full_name, c.email, c.phone, c.cv_url, c.skills, \
                  c.source::text AS source FROM candidates c WHERE c.id = ANY($1)",
-            )
-            .bind(&cand_ids)
-            .fetch_all(&state.db)
-            .await?;
+        )
+        .bind(&cand_ids)
+        .fetch_all(&state.db)
+        .await?;
         for (id, full_name, email, phone, cv_url, skills, source) in cands {
             cand_map.insert(
                 id.clone(),
@@ -825,12 +836,11 @@ async fn find_all(
     }
     let mut jobs_map = std::collections::HashMap::new();
     if !job_ids.is_empty() {
-        let jobs: Vec<(String, String)> = sqlx::query_as(
-            "SELECT id, title FROM job_postings WHERE id = ANY($1)",
-        )
-        .bind(&job_ids)
-        .fetch_all(&state.db)
-        .await?;
+        let jobs: Vec<(String, String)> =
+            sqlx::query_as("SELECT id, title FROM job_postings WHERE id = ANY($1)")
+                .bind(&job_ids)
+                .fetch_all(&state.db)
+                .await?;
         for (id, title) in jobs {
             jobs_map.insert(id.clone(), json!({ "id": id, "title": title }));
         }
@@ -839,10 +849,11 @@ async fn find_all(
         "SELECT i.id, i.application_id, i.scheduled_at, i.status::text AS status \
          FROM interviews i WHERE i.application_id = ANY($1) ORDER BY i.scheduled_at",
     )
-    .bind(&apps.iter().map(|a| a.id.clone()).collect::<Vec<_>>())
+    .bind(apps.iter().map(|a| a.id.clone()).collect::<Vec<_>>())
     .fetch_all(&state.db)
     .await?;
-    let mut int_map: std::collections::HashMap<String, Vec<Value>> = std::collections::HashMap::new();
+    let mut int_map: std::collections::HashMap<String, Vec<Value>> =
+        std::collections::HashMap::new();
     for (id, app_id, scheduled_at, status) in int_rows {
         int_map.entry(app_id).or_default().push(json!({
             "id": id,
@@ -858,12 +869,22 @@ async fn find_all(
             let obj = v.as_object_mut().unwrap();
             obj.insert(
                 "candidate".into(),
-                cand_map.get(&a.candidate_id).cloned().unwrap_or(Value::Null),
+                cand_map
+                    .get(&a.candidate_id)
+                    .cloned()
+                    .unwrap_or(Value::Null),
             );
-            obj.insert("job".into(), jobs_map.get(&a.job_id).cloned().unwrap_or(Value::Null));
+            obj.insert(
+                "job".into(),
+                jobs_map.get(&a.job_id).cloned().unwrap_or(Value::Null),
+            );
             obj.insert(
                 "interviews".into(),
-                int_map.get(&a.id).cloned().map(|v| json!(v)).unwrap_or(Value::Null),
+                int_map
+                    .get(&a.id)
+                    .cloned()
+                    .map(|v| json!(v))
+                    .unwrap_or(Value::Null),
             );
             v
         })
@@ -889,8 +910,21 @@ async fn find_one(
     // candidate {id,fullName,phone,email,cvUrl,googleId,avatarUrl,skills,expectedSalary,
     //   source,isBlacklisted,blacklistReason,isEmailVerified,createdAt,updatedAt}
     let cand: Option<(
-        String, String, Option<String>, String, Option<String>, Option<String>, Option<String>,
-        Value, Option<f64>, String, bool, Option<String>, bool, NaiveDateTime, NaiveDateTime,
+        String,
+        String,
+        Option<String>,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Value,
+        Option<f64>,
+        String,
+        bool,
+        Option<String>,
+        bool,
+        NaiveDateTime,
+        NaiveDateTime,
     )> = sqlx::query_as(
         "SELECT c.id, c.full_name, c.phone, c.email, c.cv_url, c.google_id, c.avatar_url, \
          c.skills, c.expected_salary::float8 AS expected_salary, c.source::text AS source, \
@@ -901,9 +935,23 @@ async fn find_one(
     .fetch_optional(&state.db)
     .await?;
     let candidate = match cand {
-        Some((cid, full_name, phone, email, cv_url, google_id, avatar_url, skills,
-              expected_salary, source, is_blacklisted, blacklist_reason, is_email_verified,
-              created_at, updated_at)) => {
+        Some((
+            cid,
+            full_name,
+            phone,
+            email,
+            cv_url,
+            google_id,
+            avatar_url,
+            skills,
+            expected_salary,
+            source,
+            is_blacklisted,
+            blacklist_reason,
+            is_email_verified,
+            created_at,
+            updated_at,
+        )) => {
             let mut obj = json!({
                 "id": cid,
                 "fullName": full_name,
@@ -931,7 +979,26 @@ async fn find_one(
     };
 
     // job: true (full scalar).
-    let job: Option<Value> = sqlx::query_as::<_, (String, String, String, Option<f64>, Option<f64>, String, i32, String, bool, Option<String>, Option<NaiveDateTime>, String, Option<NaiveDateTime>, NaiveDateTime, NaiveDateTime)>(
+    let job: Option<Value> = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<f64>,
+            Option<f64>,
+            String,
+            i32,
+            String,
+            bool,
+            Option<String>,
+            Option<NaiveDateTime>,
+            String,
+            Option<NaiveDateTime>,
+            NaiveDateTime,
+            NaiveDateTime,
+        ),
+    >(
         "SELECT jp.id, jp.title, jp.description, jp.salary_min::float8 AS salary_min, \
          jp.salary_max::float8 AS salary_max, jp.department, jp.headcount, \
          jp.status::text AS status, jp.is_featured, jp.public_link, jp.deadline, \
@@ -942,9 +1009,23 @@ async fn find_one(
     .fetch_optional(&state.db)
     .await?
     .map(
-        |(id, title, description, salary_min, salary_max, department, headcount, status,
-          is_featured, public_link, deadline, created_by_id, deleted_at, created_at,
-          updated_at)| {
+        |(
+            id,
+            title,
+            description,
+            salary_min,
+            salary_max,
+            department,
+            headcount,
+            status,
+            is_featured,
+            public_link,
+            deadline,
+            created_by_id,
+            deleted_at,
+            created_at,
+            updated_at,
+        )| {
             json!({
                 "id": id,
                 "title": title,
@@ -966,8 +1047,19 @@ async fn find_one(
     );
 
     // evaluations {... , interviewer: {id, email}}
-    let evals: Vec<(String, String, i32, i32, i32, f64, Option<String>, bool, NaiveDateTime,
-                     String, String)> = sqlx::query_as(
+    let evals: Vec<(
+        String,
+        String,
+        i32,
+        i32,
+        i32,
+        f64,
+        Option<String>,
+        bool,
+        NaiveDateTime,
+        String,
+        String,
+    )> = sqlx::query_as(
         "SELECT e.id, e.application_id, e.skills_score, e.attitude_score, e.english_score, \
          e.overall_score, e.note, e.is_passed, e.created_at, u.id AS interviewer_id, \
          u.email AS interviewer_email \
@@ -980,8 +1072,19 @@ async fn find_one(
     let evaluations: Vec<Value> = evals
         .iter()
         .map(
-            |(id, application_id, skills_score, attitude_score, english_score, overall_score,
-              note, is_passed, created_at, interviewer_id, interviewer_email)| {
+            |(
+                id,
+                application_id,
+                skills_score,
+                attitude_score,
+                english_score,
+                overall_score,
+                note,
+                is_passed,
+                created_at,
+                interviewer_id,
+                interviewer_email,
+            )| {
                 json!({
                     "id": id,
                     "applicationId": application_id,
@@ -1000,8 +1103,18 @@ async fn find_one(
         .collect();
 
     // interviews {..., assignments: [{userId, isPrimaryInterviewer, user: {id, email}}]}
-    let ints: Vec<(String, String, String, NaiveDateTime, String, Option<String>, Option<String>,
-                   Option<String>, Option<String>, Option<bool>)> = sqlx::query_as(
+    let ints: Vec<(
+        String,
+        String,
+        String,
+        NaiveDateTime,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<bool>,
+    )> = sqlx::query_as(
         "SELECT i.id, i.application_id, i.title, i.scheduled_at, i.format::text AS format, \
          i.meeting_link, i.status::text AS status, i.notes, ia.user_id AS assignment_user_id, \
          ia.is_primary_interviewer \
@@ -1012,33 +1125,53 @@ async fn find_one(
     .bind(&id)
     .fetch_all(&state.db)
     .await?;
-    let assign_user_ids: Vec<String> = ints
-        .iter()
-        .filter_map(|r| r.8.clone())
-        .collect();
+    let assign_user_ids: Vec<String> = ints.iter().filter_map(|r| r.8.clone()).collect();
     let mut user_map: std::collections::HashMap<String, Value> = std::collections::HashMap::new();
     if !assign_user_ids.is_empty() {
-        let users: Vec<(String, String)> = sqlx::query_as(
-            "SELECT id, email FROM users WHERE id = ANY($1)",
-        )
-        .bind(&assign_user_ids)
-        .fetch_all(&state.db)
-        .await?;
+        let users: Vec<(String, String)> =
+            sqlx::query_as("SELECT id, email FROM users WHERE id = ANY($1)")
+                .bind(&assign_user_ids)
+                .fetch_all(&state.db)
+                .await?;
         for (uid, email) in users {
             user_map.insert(uid.clone(), json!({ "id": uid, "email": email }));
         }
     }
     let mut int_group: std::collections::HashMap<
         String,
-        (String, String, NaiveDateTime, String, Option<String>, Option<String>, Option<String>),
+        (
+            String,
+            String,
+            NaiveDateTime,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        ),
     > = std::collections::HashMap::new();
     let mut int_assigns: std::collections::HashMap<String, Vec<Value>> =
         std::collections::HashMap::new();
-    for (iid, app_id, title, scheduled_at, format, meeting_link, status, notes, user_id,
-         is_primary) in ints
+    for (
+        iid,
+        app_id,
+        title,
+        scheduled_at,
+        format,
+        meeting_link,
+        status,
+        notes,
+        user_id,
+        is_primary,
+    ) in ints
     {
         int_group.entry(iid.clone()).or_insert((
-            app_id, title, scheduled_at, format, meeting_link, status, notes,
+            app_id,
+            title,
+            scheduled_at,
+            format,
+            meeting_link,
+            status,
+            notes,
         ));
         if let Some(uid) = user_id {
             int_assigns.entry(iid).or_default().push(json!({
@@ -1068,7 +1201,19 @@ async fn find_one(
         .collect();
 
     // offer {id,applicationId,salaryOffered,benefits,offerFileUrl,status,createdAt,updatedAt}
-    let offer: Option<Value> = sqlx::query_as::<_, (String, String, Option<f64>, Option<String>, Option<String>, String, NaiveDateTime, NaiveDateTime)>(
+    let offer: Option<Value> = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            Option<f64>,
+            Option<String>,
+            Option<String>,
+            String,
+            NaiveDateTime,
+            NaiveDateTime,
+        ),
+    >(
         "SELECT id, application_id, salary_offered::float8 AS salary_offered, benefits, \
          offer_file_url, status::text AS status, created_at, updated_at \
          FROM offers WHERE application_id = $1",
@@ -1077,8 +1222,16 @@ async fn find_one(
     .fetch_optional(&state.db)
     .await?
     .map(
-        |(id, application_id, salary_offered, benefits, offer_file_url, status, created_at,
-          updated_at)| {
+        |(
+            id,
+            application_id,
+            salary_offered,
+            benefits,
+            offer_file_url,
+            status,
+            created_at,
+            updated_at,
+        )| {
             json!({
                 "id": id,
                 "applicationId": application_id,
@@ -1093,7 +1246,18 @@ async fn find_one(
     );
 
     // tests: true (full scalar)
-    let tests: Vec<Value> = sqlx::query_as::<_, (String, String, String, Option<f64>, String, Option<NaiveDateTime>, NaiveDateTime)>(
+    let tests: Vec<Value> = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<f64>,
+            String,
+            Option<NaiveDateTime>,
+            NaiveDateTime,
+        ),
+    >(
         "SELECT id, application_id, test_url, score, status::text AS status, completed_at, \
          created_at FROM assessment_tests WHERE application_id = $1 ORDER BY created_at",
     )
@@ -1238,7 +1402,26 @@ async fn apply_update(
         })
     });
 
-    let job: Option<Value> = sqlx::query_as::<_, (String, String, String, Option<f64>, Option<f64>, String, i32, String, bool, Option<String>, Option<NaiveDateTime>, String, Option<NaiveDateTime>, NaiveDateTime, NaiveDateTime)>(
+    let job: Option<Value> = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<f64>,
+            Option<f64>,
+            String,
+            i32,
+            String,
+            bool,
+            Option<String>,
+            Option<NaiveDateTime>,
+            String,
+            Option<NaiveDateTime>,
+            NaiveDateTime,
+            NaiveDateTime,
+        ),
+    >(
         "SELECT jp.id, jp.title, jp.description, jp.salary_min::float8 AS salary_min, \
          jp.salary_max::float8 AS salary_max, jp.department, jp.headcount, \
          jp.status::text AS status, jp.is_featured, jp.public_link, jp.deadline, \
@@ -1249,9 +1432,23 @@ async fn apply_update(
     .fetch_optional(&state.db)
     .await?
     .map(
-        |(id, title, description, salary_min, salary_max, department, headcount, status,
-          is_featured, public_link, deadline, created_by_id, deleted_at, created_at,
-          updated_at)| {
+        |(
+            id,
+            title,
+            description,
+            salary_min,
+            salary_max,
+            department,
+            headcount,
+            status,
+            is_featured,
+            public_link,
+            deadline,
+            created_by_id,
+            deleted_at,
+            created_at,
+            updated_at,
+        )| {
             json!({
                 "id": id,
                 "title": title,
@@ -1400,7 +1597,11 @@ async fn gemini_score_match(
         .ok_or_else(|| AppError::internal("Gemini response thiếu text"))?
         .trim()
         .to_string();
-    let clean = text.replace("```json", "").replace("```", "").trim().to_string();
+    let clean = text
+        .replace("```json", "")
+        .replace("```", "")
+        .trim()
+        .to_string();
     let parsed: Value = serde_json::from_str(&clean)
         .map_err(|e| AppError::internal(format!("Gemini JSON parse lỗi: {e}: {clean}")))?;
     Ok(parsed)
@@ -1416,36 +1617,34 @@ async fn analyze(
     let Some(app) = find_application(&state, &id).await? else {
         return Err(AppError::not_found("Đơn ứng tuyển không tồnại"));
     };
-    let job: Option<(String, String)> = sqlx::query_as(
-        "SELECT id, description FROM job_postings WHERE id = $1",
-    )
-    .bind(&app.job_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let job: Option<(String, String)> =
+        sqlx::query_as("SELECT id, description FROM job_postings WHERE id = $1")
+            .bind(&app.job_id)
+            .fetch_optional(&state.db)
+            .await?;
     let Some((_job_id, job_description)) = job else {
         return Err(AppError::not_found("Tin tuyển dụng không tồnại"));
     };
-    let cv_row: Option<(Option<String>, Option<Vec<u8>>)> = sqlx::query_as(
-        "SELECT cv_url, cv_binary FROM candidates WHERE id = $1",
-    )
-    .bind(&app.candidate_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let cv_row: Option<(Option<String>, Option<Vec<u8>>)> =
+        sqlx::query_as("SELECT cv_url, cv_binary FROM candidates WHERE id = $1")
+            .bind(&app.candidate_id)
+            .fetch_optional(&state.db)
+            .await?;
     let (cv_url, cv_binary) = cv_row.unwrap_or((None, None));
-    let has_public_url =
-        cv_url.as_deref().map(|u| !u.starts_with("database://")).unwrap_or(false);
+    let has_public_url = cv_url
+        .as_deref()
+        .map(|u| !u.starts_with("database://"))
+        .unwrap_or(false);
     let mut cv_buffer = cv_binary.clone();
 
     // CV trên storage public → tải về (c/best-effort).
     if cv_buffer.is_none() {
         if let Some(url) = &cv_url {
             if has_public_url {
-                match reqwest::Client::new().get(url).send().await {
-                    Ok(r) => match r.bytes().await {
-                        Ok(b) => cv_buffer = Some(b.to_vec()),
-                        Err(_) => {}
-                    },
-                    Err(_) => {}
+                if let Ok(r) = reqwest::Client::new().get(url).send().await {
+                    if let Ok(b) = r.bytes().await {
+                        cv_buffer = Some(b.to_vec());
+                    }
                 }
             }
         }
@@ -1509,9 +1708,8 @@ async fn analyze(
     let mut ai_analysis = match_result;
     ai_analysis["fallback"] = Value::Bool(false);
     if !has_cv_content {
-        ai_analysis["summaryNote"] = Value::String(
-            "Không đọc được nội dung CV nên chưa tóm tắt được.".to_string(),
-        );
+        ai_analysis["summaryNote"] =
+            Value::String("Không đọc được nội dung CV nên chưa tóm tắt được.".to_string());
     }
     if real_score.is_none() {
         ai_analysis["scoreReason"] = Value::String(
@@ -1591,8 +1789,12 @@ async fn update_offer_status(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
     let status = extract_field(body, "status").await?;
-    if ![OFFER_STATUS_PENDING, OFFER_STATUS_ACCEPTED, OFFER_STATUS_REJECTED]
-        .contains(&status.as_str())
+    if ![
+        OFFER_STATUS_PENDING,
+        OFFER_STATUS_ACCEPTED,
+        OFFER_STATUS_REJECTED,
+    ]
+    .contains(&status.as_str())
     {
         return Err(AppError::bad_request(format!(
             "Status must be one of: {OFFER_STATUS_PENDING}, {OFFER_STATUS_ACCEPTED}, {OFFER_STATUS_REJECTED}"
@@ -1601,8 +1803,16 @@ async fn update_offer_status(
 
     // TS fallback: prisma.offer.update bắn P2025 → 500 khi không có offer;
     // sqlx RowNotFound qua From<sqlx::Error> → 500. Giữ nguyên hành vi.
-    let updated: (String, String, f64, Option<String>, Option<String>, String,
-                  NaiveDateTime, NaiveDateTime) = sqlx::query_as(
+    let updated: (
+        String,
+        String,
+        f64,
+        Option<String>,
+        Option<String>,
+        String,
+        NaiveDateTime,
+        NaiveDateTime,
+    ) = sqlx::query_as(
         "UPDATE offers SET status = $1::text::\"OfferStatus\", updated_at = $2 \
          WHERE application_id = $3 \
          RETURNING id, application_id, salary_offered::float8 AS salary_offered, benefits, \
@@ -1618,8 +1828,16 @@ async fn update_offer_status(
         check_and_close_job(&state, &id).await?;
     }
 
-    let (oid, application_id, salary_offered, benefits, offer_file_url, offer_status,
-         created_at, updated_at) = updated;
+    let (
+        oid,
+        application_id,
+        salary_offered,
+        benefits,
+        offer_file_url,
+        offer_status,
+        created_at,
+        updated_at,
+    ) = updated;
     Ok(ok(
         &uri.to_string(),
         json!({

@@ -14,7 +14,9 @@ pub fn AuthCallback() -> Element {
             match api::get_json::<serde_json::Value>("/auth/me").await {
                 Ok(user) => {
                     auth::store_user(&user);
-                    let target = if is_candidate || user.get("role").and_then(|r| r.as_str()) == Some("CANDIDATE") {
+                    let target = if is_candidate
+                        || user.get("role").and_then(|r| r.as_str()) == Some("CANDIDATE")
+                    {
                         "/portal"
                     } else {
                         "/dashboard"
@@ -24,7 +26,9 @@ pub fn AuthCallback() -> Element {
                     }
                 }
                 Err(_) => {
-                    message.set("Phiên đăng nhập không hợp lệ, chuyển về trang đăng nhập...".to_string());
+                    message.set(
+                        "Phiên đăng nhập không hợp lệ, chuyển về trang đăng nhập...".to_string(),
+                    );
                     if let Some(win) = web_sys::window() {
                         let _ = win.location().set_href("/login");
                     }

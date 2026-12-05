@@ -9,8 +9,18 @@ use crate::components::toast::{toast_err, toast_ok};
 #[component]
 pub fn Settings() -> Element {
     let user = auth::load_user();
-    let email = user.as_ref().and_then(|u| u.get("email")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let role = user.as_ref().and_then(|u| u.get("role")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let email = user
+        .as_ref()
+        .and_then(|u| u.get("email"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let role = user
+        .as_ref()
+        .and_then(|u| u.get("role"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
 
     let mut old_password = use_signal(String::new);
     let mut new_password = use_signal(String::new);
@@ -21,13 +31,24 @@ pub fn Settings() -> Element {
         let old = old_password.read().clone();
         let new = new_password.read().clone();
         let cf = confirm.read().clone();
-        if new.len() < 6 { toast_err("Mật khẩu mới phải có ít nhất 6 ký tự"); return; }
-        if new != cf { toast_err("Mật khẩu xác nhận không khớp"); return; }
+        if new.len() < 6 {
+            toast_err("Mật khẩu mới phải có ít nhất 6 ký tự");
+            return;
+        }
+        if new != cf {
+            toast_err("Mật khẩu xác nhận không khớp");
+            return;
+        }
         loading.set(true);
         spawn(async move {
             let body = json!({ "oldPassword": old, "newPassword": new });
             match api::post_json::<serde_json::Value>("/auth/change-password", &body).await {
-                Ok(_) => { toast_ok("Đổi mật khẩu thành công"); old_password.set(String::new()); new_password.set(String::new()); confirm.set(String::new()); }
+                Ok(_) => {
+                    toast_ok("Đổi mật khẩu thành công");
+                    old_password.set(String::new());
+                    new_password.set(String::new());
+                    confirm.set(String::new());
+                }
                 Err(e) => toast_err(e.message),
             }
             loading.set(false);

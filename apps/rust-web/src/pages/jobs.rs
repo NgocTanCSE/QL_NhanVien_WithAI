@@ -37,7 +37,11 @@ pub fn Jobs() -> Element {
             list.into_iter()
                 .filter(|j| {
                     j.title.to_lowercase().contains(&q)
-                        || j.department.as_deref().unwrap_or("").to_lowercase().contains(&q)
+                        || j.department
+                            .as_deref()
+                            .unwrap_or("")
+                            .to_lowercase()
+                            .contains(&q)
                 })
                 .collect()
         })

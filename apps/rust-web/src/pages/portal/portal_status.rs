@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::api;
 use crate::components::layout::PublicLayout;
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 
 #[component]
 pub fn PortalStatus() -> Element {
@@ -25,11 +25,16 @@ pub fn PortalStatus() -> Element {
         apps.set(None);
         spawn(async move {
             let encoded = encode(&email_v);
-            match api::get_json::<Value>(&format!("/candidates/check-status?email={encoded}")).await {
+            match api::get_json::<Value>(&format!("/candidates/check-status?email={encoded}")).await
+            {
                 Ok(v) => status.set(Some(v)),
                 Err(e) => error.set(Some(e.message)),
             }
-            match api::get_json::<Value>(&format!("/candidates/applications-by-email?email={encoded}")).await {
+            match api::get_json::<Value>(&format!(
+                "/candidates/applications-by-email?email={encoded}"
+            ))
+            .await
+            {
                 Ok(v) => {
                     let list = v
                         .as_array()
@@ -108,7 +113,9 @@ fn encode(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
             b' ' => out.push_str("%20"),
             _ => out.push_str(&format!("%{b:02X}")),
         }

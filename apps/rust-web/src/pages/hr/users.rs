@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input, Select, Table};
+use crate::components::ui::{BtnVariant, Button, Input, Select, Table};
 use crate::pages::dashboard::DashboardShell;
 
 const ROLES: [(&str, &str); 4] = [
@@ -32,7 +32,10 @@ pub fn Users() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/users").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -41,7 +44,10 @@ pub fn Users() -> Element {
 
     let create = move |_| {
         let email_v = email.read().clone();
-        if email_v.trim().is_empty() { toast_err("Nhập email"); return; }
+        if email_v.trim().is_empty() {
+            toast_err("Nhập email");
+            return;
+        }
         let body = json!({
             "email": email_v,
             "password": if password.read().is_empty() { Value::Null } else { Value::String(password.read().clone()) },
@@ -50,7 +56,13 @@ pub fn Users() -> Element {
         });
         spawn(async move {
             match api::post_json::<Value>("/users", &body).await {
-                Ok(_) => { toast_ok("Đã tạo người dùng"); email.set(String::new()); password.set(String::new()); full_name.set(String::new()); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã tạo người dùng");
+                    email.set(String::new());
+                    password.set(String::new());
+                    full_name.set(String::new());
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });
@@ -60,7 +72,10 @@ pub fn Users() -> Element {
         spawn(async move {
             let body = json!({ "role": new_role });
             match api::put_json::<Value>(&format!("/users/{id}"), &body).await {
-                Ok(_) => { toast_ok("Đã đổi vai trò"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã đổi vai trò");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });
@@ -70,7 +85,10 @@ pub fn Users() -> Element {
         spawn(async move {
             let body = json!({ "isActive": !active });
             match api::put_json::<Value>(&format!("/users/{id}"), &body).await {
-                Ok(_) => { toast_ok("Đã cập nhật trạng thái"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã cập nhật trạng thái");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });
@@ -79,7 +97,10 @@ pub fn Users() -> Element {
     let remove = move |id: String| {
         spawn(async move {
             match api::delete_json::<Value>(&format!("/users/{id}")).await {
-                Ok(_) => { toast_ok("Đã xoá người dùng"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã xoá người dùng");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });

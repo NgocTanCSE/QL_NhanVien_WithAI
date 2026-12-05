@@ -30,7 +30,13 @@ pub fn Home() -> Element {
     let jobs_list = jobs.read().clone();
     let featured: Vec<JobDto> = jobs_list
         .as_ref()
-        .map(|list| list.iter().filter(|j| j.is_featured == Some(true)).cloned().take(3).collect())
+        .map(|list| {
+            list.iter()
+                .filter(|j| j.is_featured == Some(true))
+                .cloned()
+                .take(3)
+                .collect()
+        })
         .unwrap_or_default();
     let display_jobs: Vec<JobDto> = if !featured.is_empty() {
         featured
@@ -153,5 +159,7 @@ fn icon_bg(i: usize) -> &'static str {
 }
 
 fn department(job: &JobDto) -> String {
-    job.department.clone().unwrap_or_else(|| "Không xác định".to_string())
+    job.department
+        .clone()
+        .unwrap_or_else(|| "Không xác định".to_string())
 }

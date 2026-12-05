@@ -235,9 +235,15 @@ async fn fetch_application_includes(
     let includes = apps
         .into_iter()
         .map(|a| {
-            let c = cands.iter().find(|c| c.id == a.candidate_id).cloned()
+            let c = cands
+                .iter()
+                .find(|c| c.id == a.candidate_id)
+                .cloned()
                 .expect("candidate for application");
-            let j = jobs.iter().find(|j| j.id == a.job_id).cloned()
+            let j = jobs
+                .iter()
+                .find(|j| j.id == a.job_id)
+                .cloned()
                 .expect("job for application");
             (a, c, j)
         })
@@ -304,7 +310,11 @@ async fn list(
 
     let application_ids: Vec<String> = rows.iter().map(|r| r.application_id.clone()).collect();
     let includes = fetch_application_includes(&state, &application_ids).await?;
-    let assignments = fetch_assignments(&state, &rows.iter().map(|r| r.id.clone()).collect::<Vec<_>>()).await?;
+    let assignments = fetch_assignments(
+        &state,
+        &rows.iter().map(|r| r.id.clone()).collect::<Vec<_>>(),
+    )
+    .await?;
 
     let data: Vec<Value> = rows
         .iter()
@@ -343,15 +353,19 @@ async fn detail(
     let Some(interview) = interview else {
         return Err(AppError::not_found("Lịch phỏng vấn không tồn tại"));
     };
-    let includes = fetch_application_includes(&state, &[interview.application_id.clone()]).await?;
-    let assignments = fetch_assignments(&state, &[id.clone()]).await?;
+    let includes =
+        fetch_application_includes(&state, std::slice::from_ref(&interview.application_id)).await?;
+    let assignments = fetch_assignments(&state, std::slice::from_ref(&id)).await?;
 
     let mut v = interview_json(&interview);
     if let Some((a, c, j)) = includes.first() {
         v["application"] = application_json(a, c, j);
     }
     v["assignments"] = Value::Array(
-        assignments.iter().map(|a| assignment_json(a, true)).collect(),
+        assignments
+            .iter()
+            .map(|a| assignment_json(a, true))
+            .collect(),
     );
     Ok(ok(&uri.to_string(), v))
 }
@@ -386,9 +400,7 @@ async fn create(
 
     let id = uuid::Uuid::new_v4().to_string();
     // TS: data.title ?? 'Phỏng vấn vòng 1' (nullish-only; '' giữ nguyên).
-    let title = dto
-        .title
-        .unwrap_or_else(|| "Phỏng vấn vòng 1".to_string());
+    let title = dto.title.unwrap_or_else(|| "Phỏng vấn vòng 1".to_string());
     let now = chrono::Utc::now().naive_utc();
     let interview: Interview = sqlx::query_as(
         "INSERT INTO interviews (id, application_id, title, scheduled_at, format, meeting_link, \
@@ -424,11 +436,16 @@ async fn create(
     }
 
     // Mailer chưa port (R3) — log thay vì gửi, giống forgot-password trong auth.rs.
-    let includes = fetch_application_includes(&state, &[interview.application_id.clone()]).await?;
+    let includes =
+        fetch_application_includes(&state, std::slice::from_ref(&interview.application_id)).await?;
     if let Some((_, c, j)) = includes.first() {
         println!(
             "[MAIL-STUB] interview invite -> to={} candidate={} job={} scheduledAt={} link={:?}",
-            c.email, c.full_name, j.title, ts(&interview.scheduled_at), interview.meeting_link
+            c.email,
+            c.full_name,
+            j.title,
+            ts(&interview.scheduled_at),
+            interview.meeting_link
         );
     }
 
@@ -496,15 +513,19 @@ async fn update(
     .await?;
     let interview = row.expect("interview checked above");
 
-    let includes = fetch_application_includes(&state, &[interview.application_id.clone()]).await?;
-    let assignments = fetch_assignments(&state, &[id.clone()]).await?;
+    let includes =
+        fetch_application_includes(&state, std::slice::from_ref(&interview.application_id)).await?;
+    let assignments = fetch_assignments(&state, std::slice::from_ref(&id)).await?;
 
     let mut v = interview_json(&interview);
     if let Some((a, c, j)) = includes.first() {
         v["application"] = application_json(a, c, j);
     }
     v["assignments"] = Value::Array(
-        assignments.iter().map(|a| assignment_json(a, false)).collect(),
+        assignments
+            .iter()
+            .map(|a| assignment_json(a, false))
+            .collect(),
     );
     Ok(ok(&uri.to_string(), v))
 }
@@ -559,10 +580,11 @@ async fn remove(
         .bind(&id)
         .execute(&state.db)
         .await?;
-    let row: Option<(String,)> = sqlx::query_as("DELETE FROM interviews WHERE id = $1 RETURNING id")
-        .bind(&id)
-        .fetch_optional(&state.db)
-        .await?;
+    let row: Option<(String,)> =
+        sqlx::query_as("DELETE FROM interviews WHERE id = $1 RETURNING id")
+            .bind(&id)
+            .fetch_optional(&state.db)
+            .await?;
     let Some((deleted_id,)) = row else {
         return Err(AppError::not_found("Lịch phỏng vấn không tồn tại"));
     };

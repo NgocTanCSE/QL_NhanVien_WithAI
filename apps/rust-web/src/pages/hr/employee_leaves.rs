@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_date;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input, Select, Table};
+use crate::components::ui::{BtnVariant, Button, Input, Select, Table};
 use crate::pages::dashboard::DashboardShell;
 
 #[component]
@@ -28,7 +28,10 @@ pub fn EmployeeLeaves() -> Element {
         async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/leaves/my-leaves").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             if let Ok(b) = api::get_json::<Value>("/leaves/balance").await {
@@ -50,7 +53,10 @@ pub fn EmployeeLeaves() -> Element {
         spawn(async move {
             let body = json!({ "startDate": start, "endDate": end, "reason": why, "type": ty });
             match api::post_json::<Value>("/leaves", &body).await {
-                Ok(_) => { toast_ok("Đã gửi đơn nghỉ phép"); reload.set(reload() + 1); }
+                Ok(_) => {
+                    toast_ok("Đã gửi đơn nghỉ phép");
+                    reload.set(reload() + 1);
+                }
                 Err(e) => toast_err(e.message),
             }
         });
@@ -59,9 +65,21 @@ pub fn EmployeeLeaves() -> Element {
     let rows_val = rows.read().clone().unwrap_or_default();
     let balance_val = balance.read().clone();
     let error_val = error.read().clone();
-    let total = balance_val.as_ref().and_then(|b| b.get("total")).and_then(|v| v.as_i64()).unwrap_or(12);
-    let used = balance_val.as_ref().and_then(|b| b.get("used")).and_then(|v| v.as_i64()).unwrap_or(0);
-    let remaining = balance_val.as_ref().and_then(|b| b.get("remaining")).and_then(|v| v.as_i64()).unwrap_or(12);
+    let total = balance_val
+        .as_ref()
+        .and_then(|b| b.get("total"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(12);
+    let used = balance_val
+        .as_ref()
+        .and_then(|b| b.get("used"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
+    let remaining = balance_val
+        .as_ref()
+        .and_then(|b| b.get("remaining"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(12);
 
     rsx! {
         DashboardShell {

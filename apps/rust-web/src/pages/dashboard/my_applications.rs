@@ -2,14 +2,19 @@ use dioxus::prelude::*;
 
 use super::{fmt_date, DashboardShell};
 use crate::api;
-use crate::router::Route;
 use crate::auth;
+use crate::router::Route;
 use crate::types::PortalApplication;
 
 #[component]
 pub fn MyApplications() -> Element {
     let user = auth::load_user();
-    let email = user.as_ref().and_then(|u| u.get("email")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let email = user
+        .as_ref()
+        .and_then(|u| u.get("email"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
 
     let mut apps = use_signal(|| None::<Vec<PortalApplication>>);
     let mut error = use_signal(|| None::<String>);
@@ -27,7 +32,11 @@ pub fn MyApplications() -> Element {
                 return;
             }
             let encoded = encode(&email);
-            match api::get_json::<serde_json::Value>(&format!("/candidates/applications-by-email?email={encoded}")).await {
+            match api::get_json::<serde_json::Value>(&format!(
+                "/candidates/applications-by-email?email={encoded}"
+            ))
+            .await
+            {
                 Ok(v) => {
                     let items = v
                         .as_array()
@@ -83,7 +92,9 @@ fn encode(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
             b' ' => out.push_str("%20"),
             _ => out.push_str(&format!("%{b:02X}")),
         }

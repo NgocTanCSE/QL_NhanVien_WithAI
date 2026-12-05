@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 use crate::router::Route;
 
 #[component]
@@ -21,8 +21,11 @@ pub fn VerifyPending() -> Element {
         message.set(None);
         spawn(async move {
             let body = serde_json::json!({ "email": email_v });
-            match api::post_json::<serde_json::Value>("/candidates/send-verification", &body).await {
-                Ok(_) => message.set(Some("Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư.".into())),
+            match api::post_json::<serde_json::Value>("/candidates/send-verification", &body).await
+            {
+                Ok(_) => message.set(Some(
+                    "Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư.".into(),
+                )),
                 Err(e) => message.set(Some(e.message)),
             }
             loading.set(false);

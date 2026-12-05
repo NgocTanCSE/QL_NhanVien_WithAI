@@ -21,7 +21,9 @@ pub fn Evaluations() -> Element {
         loading.set(true);
         error.set(None);
         spawn(async move {
-            match api::get_json::<Vec<EvaluationInfo>>(&format!("/evaluations/application/{id}")).await {
+            match api::get_json::<Vec<EvaluationInfo>>(&format!("/evaluations/application/{id}"))
+                .await
+            {
                 Ok(l) => list.set(Some(l)),
                 Err(e) => error.set(Some(e.message)),
             }

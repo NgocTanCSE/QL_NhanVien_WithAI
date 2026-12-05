@@ -2,11 +2,11 @@
 //! Đọc JWT từ header `Authorization: Bearer ...` HOẶC cookie HttpOnly `ats_access_token`
 //! (cookie do chính axum set ở /auth/login — thay thế BFF cũ).
 
-use axum::extract::FromRequestParts;
-use axum::http::{header, request::Parts};
 use crate::auth::jwt;
 use crate::error::AppError;
 use crate::state::AppState;
+use axum::extract::FromRequestParts;
+use axum::http::{header, request::Parts};
 
 #[derive(Debug, Clone)]
 pub struct AuthUser {
@@ -28,7 +28,11 @@ fn token_from_parts(parts: &Parts) -> Option<String> {
             }
         }
     }
-    if let Some(cookie_header) = parts.headers.get(header::COOKIE).and_then(|v| v.to_str().ok()) {
+    if let Some(cookie_header) = parts
+        .headers
+        .get(header::COOKIE)
+        .and_then(|v| v.to_str().ok())
+    {
         for part in cookie_header.split(';') {
             let part = part.trim();
             if let Some(value) = part.strip_prefix("ats_access_token=") {
@@ -48,8 +52,8 @@ impl FromRequestParts<AppState> for AuthUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let token = token_from_parts(parts)
-            .ok_or_else(|| AppError::unauthorized("Unauthorized"))?;
+        let token =
+            token_from_parts(parts).ok_or_else(|| AppError::unauthorized("Unauthorized"))?;
         let claims = jwt::decode(&token, &state.config.jwt_secret)
             .map_err(|_| AppError::unauthorized("Token khong hop le hoac da het han"))?;
         Ok(AuthUser {

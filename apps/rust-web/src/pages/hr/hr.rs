@@ -7,10 +7,10 @@ use serde::Deserialize;
 
 use super::helpers::{download_csv, iso_datetime};
 use crate::api;
-use crate::components::ui::Table;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::pages::dashboard::{is_hr_admin, DashboardShell};
+use crate::components::ui::Table;
 use crate::pages::dashboard::ApplicationSummary;
+use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 use crate::router::Route;
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -56,10 +56,17 @@ pub fn Hr() -> Element {
     let update_status = move |id: String, status: String| {
         let mut apps = apps;
         spawn(async move {
-            match api::put_json::<serde_json::Value>(&format!("/applications/{id}/status"), &serde_json::json!({ "status": status })).await {
+            match api::put_json::<serde_json::Value>(
+                &format!("/applications/{id}/status"),
+                &serde_json::json!({ "status": status }),
+            )
+            .await
+            {
                 Ok(_) => {
                     toast_ok("Cập nhật trạng thái thành công");
-                    if let Ok(list) = api::get_json::<Vec<ApplicationSummary>>("/applications?status=NEW").await {
+                    if let Ok(list) =
+                        api::get_json::<Vec<ApplicationSummary>>("/applications?status=NEW").await
+                    {
                         apps.set(Some(list));
                     }
                 }
@@ -78,14 +85,27 @@ pub fn Hr() -> Element {
             .iter()
             .map(|a| {
                 vec![
-                    a.candidate.as_ref().and_then(|c| c.full_name.clone()).unwrap_or_default(),
-                    a.candidate.as_ref().and_then(|c| c.email.clone()).unwrap_or_default(),
-                    a.job.as_ref().and_then(|j| j.title.clone()).unwrap_or_default(),
+                    a.candidate
+                        .as_ref()
+                        .and_then(|c| c.full_name.clone())
+                        .unwrap_or_default(),
+                    a.candidate
+                        .as_ref()
+                        .and_then(|c| c.email.clone())
+                        .unwrap_or_default(),
+                    a.job
+                        .as_ref()
+                        .and_then(|j| j.title.clone())
+                        .unwrap_or_default(),
                     format!("{}", a.ai_matching_score.unwrap_or(0.0)),
                 ]
             })
             .collect::<Vec<_>>();
-        download_csv("recent_applications.csv", &["Tên Ứng viên", "Email", "Vị trí", "AI Match %"], &rows);
+        download_csv(
+            "recent_applications.csv",
+            &["Tên Ứng viên", "Email", "Vị trí", "AI Match %"],
+            &rows,
+        );
         toast_ok("Đã tải file CSV");
     };
 
@@ -111,11 +131,24 @@ pub fn Hr() -> Element {
         .map(|app| {
             (
                 app.id.clone(),
-                app.candidate.as_ref().and_then(|c| c.full_name.clone()).unwrap_or_default(),
-                app.candidate.as_ref().and_then(|c| c.email.clone()).unwrap_or_default(),
-                app.job.as_ref().and_then(|j| j.title.clone()).unwrap_or_default(),
+                app.candidate
+                    .as_ref()
+                    .and_then(|c| c.full_name.clone())
+                    .unwrap_or_default(),
+                app.candidate
+                    .as_ref()
+                    .and_then(|c| c.email.clone())
+                    .unwrap_or_default(),
+                app.job
+                    .as_ref()
+                    .and_then(|j| j.title.clone())
+                    .unwrap_or_default(),
                 app.ai_matching_score.unwrap_or(0.0),
-                if app.ai_matching_score.unwrap_or(0.0) > 80.0 { "badge badge-success".to_string() } else { "badge badge-info".to_string() },
+                if app.ai_matching_score.unwrap_or(0.0) > 80.0 {
+                    "badge badge-success".to_string()
+                } else {
+                    "badge badge-info".to_string()
+                },
             )
         })
         .collect();

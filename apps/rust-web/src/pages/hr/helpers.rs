@@ -14,7 +14,9 @@ pub fn iso_date_str(d: &str) -> String {
         let (m, r3) = r2.split_at(1);
         let (s2, r4) = r3.split_at(1);
         let (day, _) = r4.split_at(1);
-        if s1 == "-" && s2 == "-" && y.bytes().all(|b| b.is_ascii_digit())
+        if s1 == "-"
+            && s2 == "-"
+            && y.bytes().all(|b| b.is_ascii_digit())
             && m.bytes().all(|b| b.is_ascii_digit())
             && day.bytes().all(|b| b.is_ascii_digit())
         {
@@ -25,14 +27,22 @@ pub fn iso_date_str(d: &str) -> String {
 }
 
 pub fn iso_date(raw: Option<String>) -> String {
-    let Some(d) = raw else { return "—".to_string() };
+    let Some(d) = raw else {
+        return "—".to_string();
+    };
     let out = iso_date_str(&d);
-    if out.is_empty() { "—".to_string() } else { out }
+    if out.is_empty() {
+        "—".to_string()
+    } else {
+        out
+    }
 }
 
 /// ISO datetime → "DD/MM/YYYY HH:MM"; missing → "—".
 pub fn iso_datetime(raw: Option<String>) -> String {
-    let Some(d) = raw else { return "—".to_string() };
+    let Some(d) = raw else {
+        return "—".to_string();
+    };
     let d = d.trim();
     if d.is_empty() {
         return "—".to_string();
@@ -93,16 +103,24 @@ pub fn download_csv(filename: &str, headers: &[&str], rows: &[Vec<String>]) {
     for b in csv.into_bytes() {
         arr.push(&JsValue::from(b));
     }
-    let Ok(blob) = web_sys::Blob::new_with_u8_array_sequence(&arr) else { return };
-    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else { return };
-    let Ok(a) = doc.create_element("a") else { return };
+    let Ok(blob) = web_sys::Blob::new_with_u8_array_sequence(&arr) else {
+        return;
+    };
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else {
+        return;
+    };
+    let Ok(a) = doc.create_element("a") else {
+        return;
+    };
     let _ = a.set_attribute("href", &url);
     let _ = a.set_attribute("download", filename);
     let _ = a.set_attribute("style", "display:none");
     if let Some(body) = doc.body() {
         let _ = body.append_child(&a);
         use wasm_bindgen::JsCast;
-        if let Ok(html) = a.clone().dyn_into::<web_sys::HtmlElement>() { let _ = html.click(); }
+        if let Ok(html) = a.clone().dyn_into::<web_sys::HtmlElement>() {
+            let _ = html.click();
+        }
         let _ = body.remove_child(&a);
     }
     let _ = web_sys::Url::revoke_object_url(&url);

@@ -17,7 +17,10 @@ pub fn EmployeePayslips() -> Element {
         let mut loading = loading;
         async move {
             match api::get_json::<Vec<Value>>("/payslips/my-payslips").await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);

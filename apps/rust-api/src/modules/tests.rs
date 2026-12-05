@@ -151,20 +151,27 @@ async fn create(
     }
     let id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now().naive_utc();
-    let row: (String, String, String, Option<f64>, String, Option<NaiveDateTime>, NaiveDateTime) =
-        sqlx::query_as(
-            "INSERT INTO assessment_tests (id, application_id, test_url, score, status, \
+    let row: (
+        String,
+        String,
+        String,
+        Option<f64>,
+        String,
+        Option<NaiveDateTime>,
+        NaiveDateTime,
+    ) = sqlx::query_as(
+        "INSERT INTO assessment_tests (id, application_id, test_url, score, status, \
              completed_at, created_at) \
              VALUES ($1,$2,$3,NULL,'NOT_STARTED'::text::\"TestStatus\",NULL,$4) \
              RETURNING id, application_id, test_url, score, status::text AS status, \
              completed_at, created_at",
-        )
-        .bind(&id)
-        .bind(&dto.application_id)
-        .bind(dto.test_url.unwrap_or_default())
-        .bind(now)
-        .fetch_one(&state.db)
-        .await?;
+    )
+    .bind(&id)
+    .bind(&dto.application_id)
+    .bind(dto.test_url.unwrap_or_default())
+    .bind(now)
+    .fetch_one(&state.db)
+    .await?;
     Ok(ok(
         &uri.to_string(),
         json!({
@@ -186,14 +193,21 @@ async fn by_application(
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR", "INTERVIEWER"])?;
-    let rows: Vec<(String, String, String, Option<f64>, String, Option<NaiveDateTime>, NaiveDateTime)> =
-        sqlx::query_as(
-            "SELECT id, application_id, test_url, score, status::text AS status, completed_at, \
+    let rows: Vec<(
+        String,
+        String,
+        String,
+        Option<f64>,
+        String,
+        Option<NaiveDateTime>,
+        NaiveDateTime,
+    )> = sqlx::query_as(
+        "SELECT id, application_id, test_url, score, status::text AS status, completed_at, \
              created_at FROM assessment_tests WHERE application_id = $1 ORDER BY created_at",
-        )
-        .bind(&application_id)
-        .fetch_all(&state.db)
-        .await?;
+    )
+    .bind(&application_id)
+    .fetch_all(&state.db)
+    .await?;
     let data: Vec<Value> = rows
         .iter()
         .map(|r| {
@@ -322,12 +336,10 @@ async fn submit_quiz(
     OriginalUri(uri): OriginalUri,
     Json(dto): Json<SubmitQuizDto>,
 ) -> Result<Json<Value>, AppError> {
-    let test: Option<(String,)> = sqlx::query_as(
-        "SELECT id FROM assessment_tests WHERE id = $1",
-    )
-    .bind(&id)
-    .fetch_optional(&state.db)
-    .await?;
+    let test: Option<(String,)> = sqlx::query_as("SELECT id FROM assessment_tests WHERE id = $1")
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await?;
     if test.is_none() {
         return Err(AppError::not_found("Bai test khong ton tai"));
     }
@@ -386,6 +398,7 @@ async fn submit_quiz(
 }
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use super::*;
 
@@ -411,7 +424,10 @@ mod tests {
         assert_eq!(parse_category("/portal/test?test=abc"), None);
         assert_eq!(parse_category("/portal/test"), None);
         assert_eq!(parse_category("/portal/test?"), None);
-        assert_eq!(parse_category("/portal/test?test=abc&category="), Some("".to_string()));
+        assert_eq!(
+            parse_category("/portal/test?test=abc&category="),
+            Some("".to_string())
+        );
     }
 
     #[test]
@@ -420,7 +436,10 @@ mod tests {
             parse_category("/portal/test?category=front%20end"),
             Some("front end".to_string())
         );
-        assert_eq!(parse_category("/portal/test?category=a+b"), Some("a b".to_string()));
+        assert_eq!(
+            parse_category("/portal/test?category=a+b"),
+            Some("a b".to_string())
+        );
     }
 
     #[test]
@@ -434,7 +453,10 @@ mod tests {
 
     #[test]
     fn category_title_falls_back_to_key() {
-        assert_eq!(category_title("frontend"), "Ky nang Frontend (React/TypeScript)");
+        assert_eq!(
+            category_title("frontend"),
+            "Ky nang Frontend (React/TypeScript)"
+        );
         assert_eq!(category_title("khac"), "khac");
         assert!(category_description("khac").is_empty());
     }

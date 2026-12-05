@@ -6,8 +6,9 @@ use ats_api::db;
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
-    let url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgresql://blockchain:blockchain_main@127.0.0.1:55434/ats_rust".to_string());
+    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| {
+        "postgresql://blockchain:blockchain_main@127.0.0.1:55434/ats_rust".to_string()
+    });
     println!("Connecting to {url} ...");
 
     let pool = db::connect(&url).await;

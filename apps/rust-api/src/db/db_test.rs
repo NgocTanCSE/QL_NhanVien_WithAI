@@ -22,7 +22,9 @@ async fn pool() -> Option<sqlx::PgPool> {
 /// Migrate + seed nếu chưa có dữ liệu, trả về pool đã sẵn sàng.
 async fn ready_pool() -> Option<sqlx::PgPool> {
     let pool = pool().await?;
-    db::run_migrations(&pool).await.expect("run migrations failed");
+    db::run_migrations(&pool)
+        .await
+        .expect("run migrations failed");
     let users: (i64,) = sqlx::query_as("SELECT count(*) FROM users")
         .fetch_one(&pool)
         .await
@@ -60,12 +62,11 @@ async fn db_seed_counts() {
     .unwrap();
     assert_eq!(emp.map(|(c,)| c), Some("EMP-0001".to_string()));
 
-    let with_score: (i64,) = sqlx::query_as(
-        "SELECT count(*) FROM applications WHERE ai_matching_score IS NOT NULL",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+    let with_score: (i64,) =
+        sqlx::query_as("SELECT count(*) FROM applications WHERE ai_matching_score IS NOT NULL")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
     assert_eq!(with_score.0, 0, "ai_matching_score phải NULL sau seed");
 }
 
@@ -103,7 +104,10 @@ async fn db_model_roundtrip() {
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert!((base.0 - 15_000_000.0).abs() < 0.01, "base_salary EMP-0001 = 15.000.000");
+    assert!(
+        (base.0 - 15_000_000.0).abs() < 0.01,
+        "base_salary EMP-0001 = 15.000.000"
+    );
 
     let hired: (i64,) = sqlx::query_as("SELECT count(*) FROM applications WHERE status = $1")
         .bind(models::enums::APPLICATION_STATUS_HIRED)

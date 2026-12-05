@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input};
+use crate::components::ui::{BtnVariant, Button, Input};
 use crate::pages::dashboard::DashboardShell;
 
 #[component]
@@ -31,13 +31,48 @@ pub fn EmployeeProfile() -> Element {
         async move {
             match api::get_json::<Value>("/employees/profile").await {
                 Ok(p) => {
-                    department.set(p.get("department").and_then(|v| v.as_str()).unwrap_or("").to_string());
-                    position.set(p.get("position").and_then(|v| v.as_str()).unwrap_or("").to_string());
-                    base_salary.set(p.get("base_salary").and_then(|v| v.as_f64()).map(|v| format!("{v:.0}")).unwrap_or_default());
-                    bank_account.set(p.get("bank_account").and_then(|v| v.as_str()).unwrap_or("").to_string());
-                    tax_code.set(p.get("tax_code").and_then(|v| v.as_str()).unwrap_or("").to_string());
-                    address.set(p.get("address").and_then(|v| v.as_str()).unwrap_or("").to_string());
-                    notes.set(p.get("notes").and_then(|v| v.as_str()).unwrap_or("").to_string());
+                    department.set(
+                        p.get("department")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    position.set(
+                        p.get("position")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    base_salary.set(
+                        p.get("base_salary")
+                            .and_then(|v| v.as_f64())
+                            .map(|v| format!("{v:.0}"))
+                            .unwrap_or_default(),
+                    );
+                    bank_account.set(
+                        p.get("bank_account")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    tax_code.set(
+                        p.get("tax_code")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    address.set(
+                        p.get("address")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    notes.set(
+                        p.get("notes")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
                     loaded.set(true);
                 }
                 Err(e) => error.set(Some(e.message)),

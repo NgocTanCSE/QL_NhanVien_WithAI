@@ -4,7 +4,15 @@ use super::{fmt_date, ApplicationSummary, DashboardShell};
 use crate::api;
 use crate::router::Route;
 
-const STAGES: [&str; 7] = ["NEW", "SCREENING", "REVIEWING", "INTERVIEW", "OFFER", "HIRED", "REJECTED"];
+const STAGES: [&str; 7] = [
+    "NEW",
+    "SCREENING",
+    "REVIEWING",
+    "INTERVIEW",
+    "OFFER",
+    "HIRED",
+    "REJECTED",
+];
 
 #[component]
 pub fn Pipeline() -> Element {

@@ -37,14 +37,6 @@ pub fn router() -> Router<AppState> {
         .route("/jobs/{id}", delete(remove))
 }
 
-/// Các cột SELECT chung của job_postings (salary ::float8, status ::text).
-const JOB_COLUMNS: &str = "\
-jp.id, jp.title, jp.description,
-jp.salary_min::float8 AS salary_min, jp.salary_max::float8 AS salary_max,
-jp.department, jp.headcount, jp.status::text AS status, jp.is_featured,
-jp.public_link, jp.deadline, jp.created_by_id, jp.deleted_at,
-jp.created_at, jp.updated_at";
-
 /// SELECT job theo id (SQL tĩnh — JOB_COLUMNS + WHERE).
 const JOB_BY_ID: &str = "\
 SELECT jp.id, jp.title, jp.description,
@@ -163,24 +155,29 @@ async fn audit(
     .await;
 }
 
-/// Điều kiện job "công khai": status OPEN và (deadline null hoặc chưa hết hạn).
-const PUBLIC_WHERE: &str = "(jp.status = 'OPEN') AND (jp.deadline IS NULL OR jp.deadline >= now())";
-
 async fn find_public(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
-    let rows: Vec<(String, String, Option<f64>, Option<f64>, String, Option<NaiveDateTime>, i32, i64)> =
-        sqlx::query_as(
-            "SELECT jp.id, jp.title, jp.salary_min::float8, jp.salary_max::float8, \
+    let rows: Vec<(
+        String,
+        String,
+        Option<f64>,
+        Option<f64>,
+        String,
+        Option<NaiveDateTime>,
+        i32,
+        i64,
+    )> = sqlx::query_as(
+        "SELECT jp.id, jp.title, jp.salary_min::float8, jp.salary_max::float8, \
              jp.department, jp.deadline, jp.headcount, \
              (SELECT count(*) FROM applications WHERE job_id = jp.id) \
              FROM job_postings jp \
              WHERE (jp.status = 'OPEN') AND (jp.deadline IS NULL OR jp.deadline >= now()) \
              ORDER BY jp.created_at DESC",
-        )
-        .fetch_all(&state.db)
-        .await?;
+    )
+    .fetch_all(&state.db)
+    .await?;
     let data: Vec<Value> = rows
         .into_iter()
         .map(
@@ -219,8 +216,17 @@ async fn find_public_one(
     .bind(&id)
     .fetch_optional(&state.db)
     .await?;
-    let Some((id, title, description, salary_min, salary_max, department, deadline, headcount, app_count)) =
-        row
+    let Some((
+        id,
+        title,
+        description,
+        salary_min,
+        salary_max,
+        department,
+        deadline,
+        headcount,
+        app_count,
+    )) = row
     else {
         return Err(AppError::not_found(
             "Tin tuyển dụng không tồn tại hoặc đã đóng",
@@ -292,15 +298,14 @@ async fn find_one(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
     let row: Option<JobRow> = sqlx::query_as(JOB_BY_ID)
-    .bind(&id)
-    .fetch_optional(&state.db)
-    .await?;
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await?;
     let job = row.ok_or_else(|| AppError::not_found("Tin tuyển dụng không tồnại"))?;
-    let count: (i64,) =
-        sqlx::query_as("SELECT count(*) FROM applications WHERE job_id = $1")
-            .bind(&id)
-            .fetch_one(&state.db)
-            .await?;
+    let count: (i64,) = sqlx::query_as("SELECT count(*) FROM applications WHERE job_id = $1")
+        .bind(&id)
+        .fetch_one(&state.db)
+        .await?;
     let mut v = job_json(&job);
     v["_count"] = json!({ "applications": count.0 });
     Ok(ok(&uri.to_string(), v))
@@ -320,10 +325,14 @@ struct CreateJobDto {
 
 fn contains_script_tag(s: &str) -> bool {
     let lower = s.to_lowercase();
-    lower.contains("<script") && lower.split("<script").nth(1).map_or(false, |rest| {
-        rest.starts_with('>') || rest.starts_with(' ') || rest.starts_with('\t')
-            || rest.starts_with('\n') || rest.starts_with('\r')
-    })
+    lower.contains("<script")
+        && lower.split("<script").nth(1).is_some_and(|rest| {
+            rest.starts_with('>')
+                || rest.starts_with(' ')
+                || rest.starts_with('\t')
+                || rest.starts_with('\n')
+                || rest.starts_with('\r')
+        })
 }
 
 fn validate_salaries(salary_min: Option<f64>, salary_max: Option<f64>) -> Result<(), AppError> {
@@ -331,7 +340,7 @@ fn validate_salaries(salary_min: Option<f64>, salary_max: Option<f64>) -> Result
         if min > MAX_SALARY_VALUE {
             return Err(AppError::bad_request(format!(
                 "Lương tối thiểu không được vượt quá {} VNĐ",
-                MAX_SALARY_VALUE.to_string()
+                MAX_SALARY_VALUE
             )));
         }
     }
@@ -339,7 +348,7 @@ fn validate_salaries(salary_min: Option<f64>, salary_max: Option<f64>) -> Result
         if max > MAX_SALARY_VALUE {
             return Err(AppError::bad_request(format!(
                 "Lương tối đa không được vượt quá {} VNĐ",
-                MAX_SALARY_VALUE.to_string()
+                MAX_SALARY_VALUE
             )));
         }
     }
@@ -372,14 +381,19 @@ async fn create(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
     if dto.title.trim().is_empty() || dto.department.trim().is_empty() {
-        return Err(AppError::bad_request("Title và department không được để trống"));
+        return Err(AppError::bad_request(
+            "Title và department không được để trống",
+        ));
     }
     if contains_script_tag(&dto.description) {
         return Err(AppError::bad_request(
             "Content contains potentially dangerous script tags",
         ));
     }
-    let status = dto.status.clone().unwrap_or_else(|| JOB_STATUS_OPEN.to_string());
+    let status = dto
+        .status
+        .clone()
+        .unwrap_or_else(|| JOB_STATUS_OPEN.to_string());
     if ![JOB_STATUS_DRAFT, JOB_STATUS_OPEN, JOB_STATUS_CLOSED].contains(&status.as_str()) {
         return Err(AppError::bad_request(format!(
             "Status must be one of: {JOB_STATUS_DRAFT}, {JOB_STATUS_OPEN}, {JOB_STATUS_CLOSED}"
@@ -465,9 +479,9 @@ async fn update(
     require_role(&user, &["ADMIN", "HR"])?;
     // TS: await this.findOne(id) trước → 404 khi không tồn tại.
     let cur: Option<JobRow> = sqlx::query_as(JOB_BY_ID)
-    .bind(&id)
-    .fetch_optional(&state.db)
-    .await?;
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await?;
     let cur = cur.ok_or_else(|| AppError::not_found("Tin tuyển dụng không tồnại"))?;
 
     if let Some(desc) = &dto.description {
@@ -585,9 +599,9 @@ async fn clone_job(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
     let original: Option<JobRow> = sqlx::query_as(JOB_BY_ID)
-    .bind(&id)
-    .fetch_optional(&state.db)
-    .await?;
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await?;
     let original = original.ok_or_else(|| AppError::not_found("Tin tuyển dụng không tồnại"))?;
 
     let new_id = uuid::Uuid::new_v4().to_string();
@@ -624,9 +638,9 @@ async fn remove(
 ) -> Result<Json<Value>, AppError> {
     require_role(&user, &["ADMIN", "HR"])?;
     let row: Option<JobRow> = sqlx::query_as(JOB_BY_ID)
-    .bind(&id)
-    .fetch_optional(&state.db)
-    .await?;
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await?;
     if row.is_none() {
         return Err(AppError::not_found("Tin tuyển dụng không tồnại"));
     }

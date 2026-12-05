@@ -27,11 +27,7 @@ pub fn is_safe_method(method: &str) -> bool {
 
 /// 64 ký tự hex (tương đương randomBytes(32).toString('hex') của Node).
 pub fn random_token() -> String {
-    format!(
-        "{}{}",
-        Uuid::new_v4().simple(),
-        Uuid::new_v4().simple()
-    )
+    format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple())
 }
 
 fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
@@ -110,11 +106,7 @@ fn set_token_cookie(res: &mut Response, token: &str, secure: bool) {
     }
 }
 
-pub async fn csrf_middleware(
-    State(state): State<AppState>,
-    req: Request,
-    next: Next,
-) -> Response {
+pub async fn csrf_middleware(State(state): State<AppState>, req: Request, next: Next) -> Response {
     let safe = is_safe_method(req.method().as_str());
 
     if !safe {

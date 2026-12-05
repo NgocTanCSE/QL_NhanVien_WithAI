@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
-# ats-api (apps/rust-api) — multi-stage build.
-# LƯU Ý: FE (apps/rust-web, Dioxus+trunk) KHÔNG build trong image (trunk build nặng).
-# Image chỉ chứa binary BE; FE dist được mount qua docker-compose.yml vào /app/web
-# (STATIC_DIR=/app/web). API tự migrate qua sqlx::migrate!("./migrations") khi khởi động.
+# ATS Rust — multi-stage build (BE axum + FE Dioxus).
+# Stage web: trunk build --release → dist/; stage runtime: binary + FE static.
+# API tự migrate qua sqlx::migrate!("./migrations") khi khởi động và serve FE tại
+# STATIC_DIR=/app/web (SPA fallback → index.html). Image self-contained, không cần mount dist.
 
 ##########
 # Builder
@@ -38,6 +38,25 @@ RUN touch src/main.rs src/lib.rs \
     && cargo build --release --bin ats-api --bin seed
 
 ##########
+# FE builder (Dioxus + trunk)
+##########
+FROM rust:1-slim-bookworm AS web-builder
+
+# Trunk prebuilt (nhanh hơn cargo install); wasm-bindgen-cli do trunk tự tải.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -sSfL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz \
+    | tar -xz -C /usr/local/bin \
+    && trunk --version
+RUN rustup target add wasm32-unknown-unknown
+
+WORKDIR /web
+COPY apps/rust-web ./apps/rust-web
+WORKDIR /web/apps/rust-web
+RUN trunk build --release
+
+##########
 # Runtime
 ##########
 FROM debian:bookworm-slim AS runtime
@@ -51,6 +70,7 @@ RUN groupadd --gid 10001 ats \
 
 COPY --from=builder --chown=ats:ats /app/target/release/ats-api /usr/local/bin/ats-api
 COPY --from=builder --chown=ats:ats /app/target/release/seed /usr/local/bin/seed
+COPY --from=web-builder --chown=ats:ats /web/apps/rust-web/dist /app/web
 
 ENV PORT=8080 \
     STATIC_DIR=/app/web

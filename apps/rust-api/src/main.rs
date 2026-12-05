@@ -12,9 +12,9 @@ use tower_http::trace::TraceLayer;
 
 use ats_api::config::Config;
 use ats_api::error::AppError;
+use ats_api::middleware as ats_middleware;
 use ats_api::modules;
 use ats_api::state::AppState;
-use ats_api::middleware as ats_middleware;
 
 async fn fallback_404(OriginalUri(uri): OriginalUri) -> AppError {
     AppError::not_found(format!("Cannot find {}", uri))

@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{Button, BtnVariant, Input, Table};
+use crate::components::ui::{BtnVariant, Button, Input, Table};
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 fn money(v: Option<&Value>) -> String {
@@ -30,11 +30,22 @@ pub fn HrPayslips() -> Element {
         async move {
             loading.set(true);
             let mut params = Vec::new();
-            if !month.is_empty() { params.push(format!("month={month}")); }
-            if !year.is_empty() { params.push(format!("year={year}")); }
-            let path = if params.is_empty() { "/payslips/all".to_string() } else { format!("/payslips/all?{}", params.join("&")) };
+            if !month.is_empty() {
+                params.push(format!("month={month}"));
+            }
+            if !year.is_empty() {
+                params.push(format!("year={year}"));
+            }
+            let path = if params.is_empty() {
+                "/payslips/all".to_string()
+            } else {
+                format!("/payslips/all?{}", params.join("&"))
+            };
             match api::get_json::<Vec<Value>>(&path).await {
-                Ok(list) => { rows.set(Some(list)); error.set(None); }
+                Ok(list) => {
+                    rows.set(Some(list));
+                    error.set(None);
+                }
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
@@ -44,11 +55,23 @@ pub fn HrPayslips() -> Element {
     let generate = move |_| {
         let m = month.read().parse::<i32>().ok();
         let y = year.read().parse::<i32>().ok();
-        let (Some(m), Some(y)) = (m, y) else { toast_err("Nhập tháng/năm"); return; };
+        let (Some(m), Some(y)) = (m, y) else {
+            toast_err("Nhập tháng/năm");
+            return;
+        };
         spawn(async move {
-            match api::post_json::<Value>("/payslips/generate-monthly", &json!({ "month": m, "year": y })).await {
+            match api::post_json::<Value>(
+                "/payslips/generate-monthly",
+                &json!({ "month": m, "year": y }),
+            )
+            .await
+            {
                 Ok(v) => {
-                    toast_ok(v.get("message").and_then(|m| m.as_str()).unwrap_or("Đã tạo phiếu lương"));
+                    toast_ok(
+                        v.get("message")
+                            .and_then(|m| m.as_str())
+                            .unwrap_or("Đã tạo phiếu lương"),
+                    );
                     reload.set(reload() + 1);
                 }
                 Err(e) => toast_err(e.message),

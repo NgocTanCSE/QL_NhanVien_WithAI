@@ -17,7 +17,10 @@ pub fn router() -> Router<AppState> {
         .route("/notifications", get(list))
         .route("/notifications/unread-count", get(unread_count))
         .route("/notifications/mark-all-read", put(mark_all_read))
-        .route("/notifications/preferences", get(get_prefs).put(update_prefs))
+        .route(
+            "/notifications/preferences",
+            get(get_prefs).put(update_prefs),
+        )
         .route("/notifications/{id}/read", put(mark_read))
         .route("/notifications/{id}", delete(remove))
 }
@@ -42,12 +45,11 @@ async fn unread_count(
     user: AuthUser,
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
-    let (count,): (i64,) = sqlx::query_as(
-        "SELECT count(*) FROM notifications WHERE user_id = $1 AND is_read = false",
-    )
-    .bind(&user.id)
-    .fetch_one(&state.db)
-    .await?;
+    let (count,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM notifications WHERE user_id = $1 AND is_read = false")
+            .bind(&user.id)
+            .fetch_one(&state.db)
+            .await?;
     Ok(ok(&uri.to_string(), json!({ "count": count })))
 }
 
@@ -87,15 +89,17 @@ async fn remove(
     Path(id): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> Result<Json<Value>, AppError> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "DELETE FROM notifications WHERE id = $1 AND user_id = $2 RETURNING id",
-    )
-    .bind(&id)
-    .bind(&user.id)
-    .fetch_optional(&state.db)
-    .await?;
+    let row: Option<(String,)> =
+        sqlx::query_as("DELETE FROM notifications WHERE id = $1 AND user_id = $2 RETURNING id")
+            .bind(&id)
+            .bind(&user.id)
+            .fetch_optional(&state.db)
+            .await?;
     match row {
-        Some((deleted,)) => Ok(ok(&uri.to_string(), json!({ "id": deleted, "deleted": true }))),
+        Some((deleted,)) => Ok(ok(
+            &uri.to_string(),
+            json!({ "id": deleted, "deleted": true }),
+        )),
         None => Err(AppError::not_found("Thong bao khong ton tai")),
     }
 }
@@ -147,7 +151,16 @@ async fn update_prefs(
     Json(dto): Json<UpdatePrefsDto>,
 ) -> Result<Json<Value>, AppError> {
     // Upsert đơn giản: đảm bảo tồn tại rồi update.
-    let _ = get_prefs(State(state.clone()), AuthUser { id: user.id.clone(), email: user.email.clone(), role: user.role.clone() }, OriginalUri(uri.clone())).await;
+    let _ = get_prefs(
+        State(state.clone()),
+        AuthUser {
+            id: user.id.clone(),
+            email: user.email.clone(),
+            role: user.role.clone(),
+        },
+        OriginalUri(uri.clone()),
+    )
+    .await;
     let row: NotificationPreference = sqlx::query_as(
         "UPDATE notification_preferences SET email_enabled = COALESCE($1, email_enabled), \
          push_enabled = COALESCE($2, push_enabled), updated_at = $3 WHERE user_id = $4 \

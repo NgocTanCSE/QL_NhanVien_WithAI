@@ -14,8 +14,8 @@ use dioxus::prelude::*;
 mod application_detail;
 mod dashboard;
 mod evaluations;
-mod interviews;
 mod interviewer;
+mod interviews;
 mod jobs;
 mod my_applications;
 mod pipeline;
@@ -26,8 +26,8 @@ mod shell;
 pub use application_detail::ApplicationDetail;
 pub use dashboard::Dashboard;
 pub use evaluations::Evaluations;
-pub use interviews::Interviews;
 pub use interviewer::Interviewer;
+pub use interviews::Interviews;
 pub use jobs::DashboardJobs;
 pub use my_applications::MyApplications;
 pub use pipeline::Pipeline;
@@ -171,7 +171,10 @@ pub fn is_hr_admin() -> bool {
 
 /// Role interviewer (bao gồm admin xem được).
 pub fn is_interviewer_or_admin() -> bool {
-    matches!(current_role().as_deref(), Some("INTERVIEWER") | Some("ADMIN") | Some("HR"))
+    matches!(
+        current_role().as_deref(),
+        Some("INTERVIEWER") | Some("ADMIN") | Some("HR")
+    )
 }
 
 /// Format date "YYYY-MM-DD..." → "DD/MM/YYYY" cho các field datetime của API.

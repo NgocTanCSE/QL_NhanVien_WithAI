@@ -50,7 +50,8 @@ pub fn PublicHeader() -> Element {
     let logout = move |_: MouseEvent| {
         spawn(async move {
             // Bỏ qua lỗi mạng — cookie HttpOnly vẫn bị server xóa.
-            let _ = api::post_json::<serde_json::Value>("/auth/logout", &serde_json::json!({})).await;
+            let _ =
+                api::post_json::<serde_json::Value>("/auth/logout", &serde_json::json!({})).await;
         });
         auth::clear_user();
         user.set(None);
@@ -65,7 +66,12 @@ pub fn PublicHeader() -> Element {
         .and_then(|u| u.get("email").and_then(|e| e.as_str()))
         .unwrap_or("")
         .to_string();
-    let initial = email_initial.chars().next().unwrap_or('U').to_string().to_uppercase();
+    let initial = email_initial
+        .chars()
+        .next()
+        .unwrap_or('U')
+        .to_string()
+        .to_uppercase();
 
     rsx! {
         nav { class: "site-header",

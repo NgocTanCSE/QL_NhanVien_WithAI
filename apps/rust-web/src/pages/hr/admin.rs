@@ -32,7 +32,9 @@ pub fn Admin() -> Element {
                 Ok(v) => dash.set(Some(v)),
                 Err(e) => error.set(Some(e.message)),
             }
-            if let Ok(v) = api::get_json::<Value>("/reports/system-stats").await { stats.set(Some(v)); }
+            if let Ok(v) = api::get_json::<Value>("/reports/system-stats").await {
+                stats.set(Some(v));
+            }
             loading.set(false);
         }
     });
@@ -40,7 +42,11 @@ pub fn Admin() -> Element {
     let dash_val = dash.read().clone();
     let stats_val = stats.read().clone();
     let error_val = error.read().clone();
-    let n = |v: Option<&Value>, key: &str| v.and_then(|x| x.get(key)).and_then(|x| x.as_i64()).unwrap_or(0);
+    let n = |v: Option<&Value>, key: &str| {
+        v.and_then(|x| x.get(key))
+            .and_then(|x| x.as_i64())
+            .unwrap_or(0)
+    };
     let roles = stats_val
         .as_ref()
         .and_then(|s| s.get("roleDistribution"))

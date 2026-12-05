@@ -17,15 +17,24 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/employees/profile", get(profile).put(update_profile))
         .route("/employees/onboarding", get(onboarding))
-        .route("/employees/onboarding/{id}", axum::routing::put(update_onboarding))
+        .route(
+            "/employees/onboarding/{id}",
+            axum::routing::put(update_onboarding),
+        )
         .route("/employees/all-onboarding", get(all_onboarding))
-        .route("/employees/{id}/setup-onboarding", axum::routing::post(setup_onboarding))
+        .route(
+            "/employees/{id}/setup-onboarding",
+            axum::routing::post(setup_onboarding),
+        )
         .route("/employees/admin/all", get(admin_all))
         .route("/employees/admin/{id}", axum::routing::put(admin_update))
 }
 
 const DEFAULT_TASKS: [(&str, &str); 4] = [
-    ("Hoàn thiện hồ sơ", "Bổ sung thông tin cá nhân và giấy tờ cần thiết."),
+    (
+        "Hoàn thiện hồ sơ",
+        "Bổ sung thông tin cá nhân và giấy tờ cần thiết.",
+    ),
     ("Ký hợp đồng", "Ký hợp đồng lao động với phòng HR."),
     ("Nhận thiết bị", "Nhận laptop và tài khoản làm việc."),
     ("Định hướng", "Tham gia buổi định hướng văn hoá công ty."),
@@ -204,10 +213,11 @@ async fn setup_onboarding(
     if exists.is_none() {
         return Err(AppError::not_found("Nguoi dung khong ton tai"));
     }
-    let existing: (i64,) = sqlx::query_as("SELECT count(*) FROM onboarding_tasks WHERE user_id = $1")
-        .bind(&id)
-        .fetch_one(&state.db)
-        .await?;
+    let existing: (i64,) =
+        sqlx::query_as("SELECT count(*) FROM onboarding_tasks WHERE user_id = $1")
+            .bind(&id)
+            .fetch_one(&state.db)
+            .await?;
     let mut created = 0;
     if existing.0 == 0 {
         let now = Utc::now().naive_utc();

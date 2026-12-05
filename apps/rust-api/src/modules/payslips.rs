@@ -91,19 +91,24 @@ async fn view(
 }
 
 fn escape_pdf(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('(', "\\(").replace(')', "\\)")
+    s.replace('\\', "\\\\")
+        .replace('(', "\\(")
+        .replace(')', "\\)")
 }
 
 /// Sinh PDF tối giản hợp lệ (1 trang, text Helvetica) — thay pdfkit của TS.
 fn simple_pdf(title: &str, lines: &[String]) -> Vec<u8> {
     let mut content = String::new();
     content.push_str("BT\n/F1 16 Tf\n50 800 Td\n");
-    content.push_str(&format!("({}) Tj\nET\nBT\n/F1 11 Tf\n50 770 Td\n14 TL\n", escape_pdf(title)));
+    content.push_str(&format!(
+        "({}) Tj\nET\nBT\n/F1 11 Tf\n50 770 Td\n14 TL\n",
+        escape_pdf(title)
+    ));
     for line in lines {
         content.push_str(&format!("({}) Tj\nT*\n", escape_pdf(line)));
     }
     content.push_str("ET\n");
-    let objs = vec![
+    let objs = [
         "<</Type/Catalog/Pages 2 0 R>>".to_string(),
         "<</Type/Pages/Kids[3 0 R]/Count 1>>".to_string(),
         "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>".to_string(),
@@ -117,7 +122,10 @@ fn simple_pdf(title: &str, lines: &[String]) -> Vec<u8> {
         out.push_str(&format!("{} 0 obj\n{}\nendobj\n", i + 1, obj));
     }
     let xref = out.len();
-    out.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1));
+    out.push_str(&format!(
+        "xref\n0 {}\n0000000000 65535 f \n",
+        objs.len() + 1
+    ));
     for off in offsets {
         out.push_str(&format!("{:010} 00000 n \n", off));
     }
@@ -276,11 +284,10 @@ async fn generate_monthly(
     let first_dt = first.and_hms_opt(0, 0, 0).unwrap();
     let next_dt = next.and_hms_opt(0, 0, 0).unwrap();
 
-    let employees: Vec<(String, String, Option<f64>)> = sqlx::query_as(
-        "SELECT user_id, employee_code, base_salary::float8 FROM employee_profiles",
-    )
-    .fetch_all(&state.db)
-    .await?;
+    let employees: Vec<(String, String, Option<f64>)> =
+        sqlx::query_as("SELECT user_id, employee_code, base_salary::float8 FROM employee_profiles")
+            .fetch_all(&state.db)
+            .await?;
 
     let mut count = 0;
     let mut skipped: Vec<String> = Vec::new();

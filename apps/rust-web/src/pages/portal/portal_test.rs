@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 use crate::api;
 use crate::components::layout::PublicLayout;
-use crate::components::ui::{Button, BtnVariant, Progress};
+use crate::components::ui::{BtnVariant, Button, Progress};
 
 fn category_from_url(url: &str) -> Option<String> {
     let q = url.split('?').nth(1)?;
@@ -98,7 +98,12 @@ pub fn PortalTest() -> Element {
         if let Some(id) = test_id_for_submit.clone() {
             let payload_answers = payload.clone();
             spawn(async move {
-                match api::put_json::<Value>(&format!("/tests/{id}/submit"), &json!({ "answers": payload_answers })).await {
+                match api::put_json::<Value>(
+                    &format!("/tests/{id}/submit"),
+                    &json!({ "answers": payload_answers }),
+                )
+                .await
+                {
                     Ok(v) => result.set(Some(v)),
                     Err(e) => error.set(Some(e.message)),
                 }

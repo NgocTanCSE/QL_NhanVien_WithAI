@@ -89,7 +89,9 @@ async fn create(
     let start = parse_date(&dto.start_date)?;
     let end = parse_date(&dto.end_date)?;
     if start > end {
-        return Err(AppError::bad_request("Ngay ket thuc phai lon hon hoac bang ngay bat dau"));
+        return Err(AppError::bad_request(
+            "Ngay ket thuc phai lon hon hoac bang ngay bat dau",
+        ));
     }
     let leave_type = dto.r#type.clone().unwrap_or_else(|| "ANNUAL".to_string());
     let row: LeaveRequest = sqlx::query_as(

@@ -78,10 +78,10 @@ fn decode_error_message(body: &Value) -> String {
 /// Unwrap envelope + xử lý 401 (port interceptor response của lib/api.ts).
 async fn parse_response(res: gloo_net::http::Response) -> Result<Value, ApiError> {
     let status = res.status();
-    let text = res
-        .text()
-        .await
-        .map_err(|e| ApiError { status: Some(status), message: format!("Không đọc được phản hồi: {e}") })?;
+    let text = res.text().await.map_err(|e| ApiError {
+        status: Some(status),
+        message: format!("Không đọc được phản hồi: {e}"),
+    })?;
     let Ok(value) = serde_json::from_str::<Value>(&text) else {
         return Err(ApiError {
             status: Some(status),
@@ -94,10 +94,14 @@ async fn parse_response(res: gloo_net::http::Response) -> Result<Value, ApiError
             let _ = win.location().set_href("/login?unauthorized=1");
         }
     }
-    if (200..300).contains(&status) && value.get("success").and_then(|v| v.as_bool()) == Some(true) {
+    if (200..300).contains(&status) && value.get("success").and_then(|v| v.as_bool()) == Some(true)
+    {
         Ok(value.get("data").cloned().unwrap_or(Value::Null))
     } else {
-        Err(ApiError { status: Some(status), message: decode_error_message(&value) })
+        Err(ApiError {
+            status: Some(status),
+            message: decode_error_message(&value),
+        })
     }
 }
 
@@ -108,7 +112,12 @@ fn request_builder(method: &str, url: &str) -> Result<RequestBuilder, ApiError> 
         "POST" => Request::post(url),
         "PUT" => Request::put(url),
         "DELETE" => Request::delete(url),
-        other => return Err(ApiError { status: None, message: format!("Method không hỗ trợ: {other}") }),
+        other => {
+            return Err(ApiError {
+                status: None,
+                message: format!("Method không hỗ trợ: {other}"),
+            })
+        }
     };
     let rb = if let Some(token) = xsrf_token() {
         rb.header("x-xsrf-token", &token)
@@ -124,10 +133,15 @@ pub async fn get_json<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
     let res = request_builder("GET", &url)?
         .send()
         .await
-        .map_err(|e| ApiError { status: None, message: e.to_string() })?;
+        .map_err(|e| ApiError {
+            status: None,
+            message: e.to_string(),
+        })?;
     let value = parse_response(res).await?;
-    Ok(serde_json::from_value(value)
-        .map_err(|e| ApiError { status: None, message: format!("Dữ liệu không khớp kiểu: {e}") })?)
+    Ok(serde_json::from_value(value).map_err(|e| ApiError {
+        status: None,
+        message: format!("Dữ liệu không khớp kiểu: {e}"),
+    })?)
 }
 
 /// POST JSON body → unwrap envelope → deserialize `data`.
@@ -135,11 +149,19 @@ pub async fn post_json<T: DeserializeOwned>(path: &str, body: &Value) -> Result<
     let url = format!("{}{}", api_base(), path);
     let req = request_builder("POST", &url)?
         .json(body)
-        .map_err(|e| ApiError { status: None, message: format!("Body JSON không hợp lệ: {e}") })?;
-    let res = req.send().await.map_err(|e| ApiError { status: None, message: e.to_string() })?;
+        .map_err(|e| ApiError {
+            status: None,
+            message: format!("Body JSON không hợp lệ: {e}"),
+        })?;
+    let res = req.send().await.map_err(|e| ApiError {
+        status: None,
+        message: e.to_string(),
+    })?;
     let value = parse_response(res).await?;
-    Ok(serde_json::from_value(value)
-        .map_err(|e| ApiError { status: None, message: format!("Dữ liệu không khớp kiểu: {e}") })?)
+    Ok(serde_json::from_value(value).map_err(|e| ApiError {
+        status: None,
+        message: format!("Dữ liệu không khớp kiểu: {e}"),
+    })?)
 }
 
 /// PUT JSON body → unwrap envelope → deserialize `data`.
@@ -147,11 +169,19 @@ pub async fn put_json<T: DeserializeOwned>(path: &str, body: &Value) -> Result<T
     let url = format!("{}{}", api_base(), path);
     let req = request_builder("PUT", &url)?
         .json(body)
-        .map_err(|e| ApiError { status: None, message: format!("Body JSON không hợp lệ: {e}") })?;
-    let res = req.send().await.map_err(|e| ApiError { status: None, message: e.to_string() })?;
+        .map_err(|e| ApiError {
+            status: None,
+            message: format!("Body JSON không hợp lệ: {e}"),
+        })?;
+    let res = req.send().await.map_err(|e| ApiError {
+        status: None,
+        message: e.to_string(),
+    })?;
     let value = parse_response(res).await?;
-    Ok(serde_json::from_value(value)
-        .map_err(|e| ApiError { status: None, message: format!("Dữ liệu không khớp kiểu: {e}") })?)
+    Ok(serde_json::from_value(value).map_err(|e| ApiError {
+        status: None,
+        message: format!("Dữ liệu không khớp kiểu: {e}"),
+    })?)
 }
 
 /// DELETE → unwrap envelope → deserialize `data`.
@@ -160,10 +190,15 @@ pub async fn delete_json<T: DeserializeOwned>(path: &str) -> Result<T, ApiError>
     let res = request_builder("DELETE", &url)?
         .send()
         .await
-        .map_err(|e| ApiError { status: None, message: e.to_string() })?;
+        .map_err(|e| ApiError {
+            status: None,
+            message: e.to_string(),
+        })?;
     let value = parse_response(res).await?;
-    Ok(serde_json::from_value(value)
-        .map_err(|e| ApiError { status: None, message: format!("Dữ liệu không khớp kiểu: {e}") })?)
+    Ok(serde_json::from_value(value).map_err(|e| ApiError {
+        status: None,
+        message: format!("Dữ liệu không khớp kiểu: {e}"),
+    })?)
 }
 
 /// POST multipart FormData (nộp CV). Browser tự set Content-Type + boundary.
@@ -173,8 +208,14 @@ pub async fn post_form(path: &str, form: &web_sys::FormData) -> Result<Value, Ap
     let url = format!("{}{}", api_base(), path);
     let req = request_builder("POST", &url)?
         .body(form.clone())
-        .map_err(|e| ApiError { status: None, message: format!("Không build được request: {e}") })?;
-    let res = req.send().await.map_err(|e| ApiError { status: None, message: e.to_string() })?;
+        .map_err(|e| ApiError {
+            status: None,
+            message: format!("Không build được request: {e}"),
+        })?;
+    let res = req.send().await.map_err(|e| ApiError {
+        status: None,
+        message: e.to_string(),
+    })?;
     parse_response(res).await
 }
 
@@ -182,7 +223,11 @@ pub async fn post_form(path: &str, form: &web_sys::FormData) -> Result<Value, Ap
 pub async fn sleep(ms: u32) {
     let Some(win) = web_sys::window() else { return };
     let promise = js_sys::Promise::new(&mut |resolve, _| {
-        let _ = win.set_timeout_with_callback_and_timeout_and_arguments(&resolve, ms as i32, &js_sys::Array::new());
+        let _ = win.set_timeout_with_callback_and_timeout_and_arguments(
+            &resolve,
+            ms as i32,
+            &js_sys::Array::new(),
+        );
     });
     let _ = JsFuture::from(promise).await;
 }
