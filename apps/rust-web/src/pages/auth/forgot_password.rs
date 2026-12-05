@@ -44,11 +44,20 @@ pub fn ForgotPassword() -> Element {
                         label: Some("Email".to_string()),
                         r#type: "email".to_string(),
                         value: "{email}",
-                        placeholder: "admin@ats.com",
+                        placeholder: "ban@example.com",
                         onchange: move |e: FormEvent| email.set(e.value()),
                     }
                     if let Some(m) = msg { div { class: "hint", "{m}" } }
-                    Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit, "Gửi liên kết" }
+                    div { class: "form-actions",
+                        Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit,
+                            if loading() {
+                                span { class: "spinner spinner-sm", aria_hidden: "true" }
+                                "Đang gửi..."
+                            } else {
+                                "Gửi liên kết"
+                            }
+                        }
+                    }
                     div { class: "login-links", Link { to: Route::Login {}, "← Đăng nhập" } }
                 }
             }

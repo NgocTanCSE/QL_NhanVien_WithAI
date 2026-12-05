@@ -59,6 +59,9 @@ Tài khoản seed (mật khẩu `password123`):
 | interviewer@example.com | INTERVIEWER |
 | employee@example.com | EMPLOYEE |
 
+> Khi Admin tạo tài khoản mới mà để trống mật khẩu, BE dùng mật khẩu mặc định
+> `Welcome@123` (chỉ dành cho môi trường dev/demo; đổi ngay khi dùng thật).
+
 ## Build production
 
 ```bash

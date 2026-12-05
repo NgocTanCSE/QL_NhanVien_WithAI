@@ -116,7 +116,16 @@ pub fn PortalStatus() -> Element {
                         placeholder: "ban@example.com",
                         onchange: move |e: FormEvent| email.set(e.value()),
                     }
-                    Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit, "Tra cứu" }
+                    div { class: "form-actions",
+                        Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit,
+                            if loading() {
+                                span { class: "spinner spinner-sm", aria_hidden: "true" }
+                                "Đang tra cứu..."
+                            } else {
+                                "Tra cứu"
+                            }
+                        }
+                    }
                     if loading() {
                         div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tra cứu..." } }
                     }

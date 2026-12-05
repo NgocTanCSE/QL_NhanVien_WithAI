@@ -153,7 +153,7 @@ pub fn PortalTest() -> Element {
                 } else if questions.is_empty() {
                     div { class: "empty-state",
                         div { class: "empty-state-title", "Chưa có đề" }
-                        div { class: "empty-state-sub", "Mở link bài test do HR gửi (kèm ?test=<id>) hoặc chọn ?category=general." }
+                        div { class: "empty-state-sub", "Mở link bài test do HR gửi để bắt đầu, hoặc chọn một chủ đề luyện tập." }
                     }
                 } else {
                     for (qi, q) in questions.iter().enumerate() {

@@ -62,7 +62,7 @@ pub fn Login() -> Element {
                     Input {
                         label: Some("Email".to_string()),
                         r#type: "email",
-                        placeholder: "admin@ats.com",
+                        placeholder: "ban@example.com",
                         value: email(),
                         onchange: move |e: FormEvent| email.set(e.value()),
                         autocomplete: "username",
@@ -78,25 +78,30 @@ pub fn Login() -> Element {
                     if let Some(msg) = error.read().clone() {
                         div { class: "error", "{msg}" }
                     }
-                    Button {
-                        r#type: "submit",
-                        disabled: loading(),
-                        if loading() { "⏳ Đang đăng nhập..." } else { "Đăng nhập" }
-                    }
-                    Button {
-                        variant: BtnVariant::Secondary,
-                        r#type: "button",
-                        disabled: loading(),
-                        onclick: google_login,
-                        span { class: "btn-google-icon", "G" }
-                        "Đăng nhập với Google"
+                    div { class: "form-actions",
+                        Button {
+                            r#type: "submit",
+                            disabled: loading(),
+                            if loading() {
+                                span { class: "spinner spinner-sm", aria_hidden: "true" }
+                                "Đang đăng nhập..."
+                            } else {
+                                "Đăng nhập"
+                            }
+                        }
+                        Button {
+                            variant: BtnVariant::Secondary,
+                            r#type: "button",
+                            disabled: loading(),
+                            onclick: google_login,
+                            span { class: "btn-google-icon", "G" }
+                            "Đăng nhập với Google"
+                        }
                     }
                     div { class: "login-links",
                         Link { to: Route::ForgotPassword {}, "Quên mật khẩu?" }
-                        " · "
                         Link { to: Route::Jobs {}, "Xem vị trí tuyển dụng" }
                     }
-                    div { class: "hint", "Demo: admin@ats.com / password123" }
                 }
             }
         }

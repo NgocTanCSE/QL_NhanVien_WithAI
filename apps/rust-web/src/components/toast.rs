@@ -1,13 +1,13 @@
 //! Toast (port sonner/toast.ts): global signal + provider + `toast_ok`/`toast_err`.
 //! Dùng `GlobalSignal` (dioxus-signals 0.6) để gọi từ bất kỳ page nào mà không cần prop drilling.
 //!
-//! DEVIATION: toast KHÔNG auto-dismiss. `spawn` auto-dismiss ở bản trước chạy ngoài
-//! component scope → panic ở Dioxus 0.6. Toast giữ tới khi reload trang;
-//! người dùng đóng từng cái qua nút ✕ (toast_dismiss).
+//! Auto-dismiss sau 4.5s: vòng lặp `use_future` chạy trong scope của provider
+//! (không spawn từ hàm global — tránh panic của Dioxus 0.6).
 
 use dioxus::prelude::*;
 use dioxus::signals::GlobalSignal;
 
+use crate::api;
 use crate::components::icon::Icon;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -22,6 +22,8 @@ pub struct ToastItem {
     pub kind: ToastKind,
     pub message: String,
     pub description: Option<String>,
+    /// Epoch ms — dùng để auto-dismiss, không hiển thị.
+    pub created_at: f64,
 }
 
 static TOAST_SEQ: GlobalSignal<u32> = GlobalSignal::new(|| 0);
@@ -37,9 +39,8 @@ fn push(kind: ToastKind, message: String, description: Option<String>) {
         kind: kind.clone(),
         message: message.clone(),
         description: description.clone(),
+        created_at: js_sys::Date::now(),
     });
-    // DEVIATION: không spawn auto-dismiss (spawn ngoài component scope sẽ panic).
-    // Toast còn lại tới khi reload; đóng tay qua toast_dismiss(id).
 }
 
 /// Đóng một toast cụ thể (nút ✕ trên toast).
@@ -75,6 +76,19 @@ fn toast_kind_class(kind: &ToastKind) -> &'static str {
 /// re-render khi có toast mới từ bất kỳ page nào.
 #[component]
 pub fn ToastProvider() -> Element {
+    // Quét mỗi 500ms; toast sống 4.5s. Chỉ write khi thật sự có toast hết hạn
+    // để tránh re-render toàn app mỗi nhịp.
+    use_future(move || async move {
+        loop {
+            api::sleep(500).await;
+            let now = js_sys::Date::now();
+            let expired = TOASTS.read().iter().any(|t| now - t.created_at > 4500.0);
+            if expired {
+                TOASTS.write().retain(|t| now - t.created_at <= 4500.0);
+            }
+        }
+    });
+
     let items = TOASTS.read().clone();
     rsx! {
         div { class: "toast-root",

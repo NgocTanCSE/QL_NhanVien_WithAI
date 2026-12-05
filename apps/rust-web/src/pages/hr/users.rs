@@ -146,7 +146,7 @@ pub fn Users() -> Element {
                 div { class: "create-user-grid",
                     Input { label: Some("Email".to_string()), r#type: "email".to_string(), value: "{email}", onchange: move |e: FormEvent| email.set(e.value()) }
                     Input { label: Some("Họ tên".to_string()), value: "{full_name}", onchange: move |e: FormEvent| full_name.set(e.value()) }
-                    Input { label: Some("Mật khẩu".to_string()), placeholder: "Mặc định Welcome@123".to_string(), r#type: "password".to_string(), value: "{password}", onchange: move |e: FormEvent| password.set(e.value()) }
+                    Input { label: Some("Mật khẩu".to_string()), placeholder: "Tối thiểu 6 ký tự".to_string(), r#type: "password".to_string(), value: "{password}", onchange: move |e: FormEvent| password.set(e.value()) }
                     Select {
                         label: Some("Vai trò".to_string()),
                         value: "{role}",

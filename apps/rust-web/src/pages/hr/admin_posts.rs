@@ -161,7 +161,7 @@ pub fn AdminPosts() -> Element {
                                     td { span { class: "badge badge-info", "{st}" } }
                                     td { class: "nowrap", "{date}" }
                                     td {
-                                        div { style: "display:flex;gap:6px;",
+                                        div { style: "display:flex;gap:8px;",
                                             button { class: "btn btn-secondary", r#type: "button",
                                                 onclick: move |_| {
                                                     editing.set(Some(id_edit.clone()));

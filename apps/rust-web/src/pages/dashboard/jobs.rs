@@ -7,6 +7,7 @@ use serde_json::json;
 
 use super::{fmt_date, DashboardShell};
 use crate::api;
+use crate::components::icon::Icon;
 use crate::components::toast::{toast_err, toast_ok};
 use crate::components::ui::{Input, Modal, Table, Textarea};
 use crate::types::JobDto;
@@ -230,12 +231,12 @@ pub fn DashboardJobs() -> Element {
                                             div { class: "hint", "{dept}" }
                                         }
                                         td { span { class: st_badge, "{st_label}" } }
-                                        td { if featured { "⭐" } else { "—" } }
+                                        td { if featured { span { class: "featured-star", Icon { name: "star", class: "icon icon-sm" } } } else { "—" } }
                                         td { class: "nowrap", "{deadline_lbl}" }
                                         td { "{head}" }
                                         td { "{count}" }
                                         td { style: "text-align:right;",
-                                            div { style: "display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;",
+                                            div { style: "display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;",
                                                 a { href: "{public_href}", target: "_blank", rel: "noopener", class: "btn btn-ghost", "Xem" }
                                                 button { class: "btn btn-secondary", r#type: "button",
                                                     onclick: move |_| {

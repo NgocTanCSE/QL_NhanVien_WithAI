@@ -70,7 +70,16 @@ pub fn ResetPassword() -> Element {
                             onchange: move |e: FormEvent| confirm.set(e.value()),
                         }
                         if let Some(m) = msg { div { class: "error", "{m}" } }
-                        Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit, "Đổi mật khẩu" }
+                        div { class: "form-actions",
+                            Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit,
+                                if loading() {
+                                    span { class: "spinner spinner-sm", aria_hidden: "true" }
+                                    "Đang xử lý..."
+                                } else {
+                                    "Đổi mật khẩu"
+                                }
+                            }
+                        }
                     }
                 }
             }

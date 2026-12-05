@@ -106,7 +106,7 @@ pub fn HrLeaves() -> Element {
                                             td { span { class: "badge badge-info", "{status}" } }
                                             td {
                                                 if pending {
-                                                    div { style: "display:flex; gap:6px;",
+                                                    div { style: "display:flex; gap:8px;",
                                                         button { class: "btn btn-primary", r#type: "button", onclick: move |_| decide(id_approve.clone(), "APPROVED"), "Duyệt" }
                                                         button { class: "btn btn-danger", r#type: "button", onclick: move |_| decide(id_reject.clone(), "REJECTED"), "Từ chối" }
                                                     }

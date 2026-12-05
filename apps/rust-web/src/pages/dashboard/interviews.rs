@@ -57,7 +57,7 @@ pub fn Interviews() -> Element {
                     h1 { class: "page-title", "Lịch phỏng vấn" }
                     p { class: "page-subtitle", "Sắp xếp và quản lý các buổi phỏng vấn." }
                 }
-                div { style: "display:flex;gap:6px;",
+                div { style: "display:flex;gap:8px;",
                     button { class: if view_val == "list" { "btn btn-primary" } else { "btn btn-secondary" }, r#type: "button", onclick: move |_| view.set("list".to_string()), "Danh sách" }
                     button { class: if view_val == "calendar" { "btn btn-primary" } else { "btn btn-secondary" }, r#type: "button", onclick: move |_| view.set("calendar".to_string()), "Lịch biểu" }
                 }

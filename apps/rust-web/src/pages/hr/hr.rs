@@ -386,7 +386,7 @@ pub fn Hr() -> Element {
                                 }
                                 td { style: "text-align:center;", span { class: badge_class, "{score}%" } }
                                 td { style: "text-align:right;",
-                                    div { style: "display:flex; justify-content:flex-end; gap:6px;",
+                                    div { style: "display:flex; justify-content:flex-end; gap:8px;",
                                         button { class: "btn btn-ghost", r#type: "button", onclick: move |_| update_status(accept_id.clone(), "REVIEWING".to_string()), "Duyệt" }
                                         button { class: "btn btn-danger", r#type: "button", onclick: move |_| update_status(reject_id.clone(), "REJECTED".to_string()), "Từ chối" }
                                     }

@@ -9,6 +9,7 @@ pub fn VerifyEmail() -> Element {
     let mut message = use_signal(|| None::<String>);
     let mut success = use_signal(|| false);
     let mut token_input = use_signal(String::new);
+    let mut loading = use_signal(|| false);
 
     use_future(move || {
         let mut message = message;
@@ -45,6 +46,7 @@ pub fn VerifyEmail() -> Element {
             return;
         }
         message.set(None);
+        loading.set(true);
         spawn(async move {
             match api::get_json::<serde_json::Value>(&format!("/auth/verify-email?token={token}"))
                 .await
@@ -60,6 +62,7 @@ pub fn VerifyEmail() -> Element {
                 }
                 Err(e) => message.set(Some(e.message)),
             }
+            loading.set(false);
         });
     };
 
@@ -82,11 +85,19 @@ pub fn VerifyEmail() -> Element {
                             placeholder: "Dán token trong email",
                             onchange: move |e: FormEvent| token_input.set(e.value()),
                         }
-                        Button { variant: BtnVariant::Primary, onclick: submit, "Xác thực" }
+                        div { class: "form-actions",
+                            Button { variant: BtnVariant::Primary, disabled: loading(), onclick: submit,
+                                if loading() {
+                                    span { class: "spinner spinner-sm", aria_hidden: "true" }
+                                    "Đang xác thực..."
+                                } else {
+                                    "Xác thực"
+                                }
+                            }
+                        }
                     }
                     div { class: "login-links",
                         Link { to: Route::Login {}, "Đăng nhập" }
-                        " · "
                         Link { to: Route::Home {}, "Trang chủ" }
                     }
                 }

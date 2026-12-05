@@ -111,7 +111,7 @@ pub fn HrEmployees() -> Element {
                     div { style: "display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;",
                         div {
                             div { class: "card-title", style: "font-size:16px;", "Công cụ đồng bộ CV" }
-                            div { class: "hint", "Đếm và chuẩn hoá các CV chưa lưu trong DB." }
+                            div { class: "hint", "Quét và chuẩn hoá CV chưa có trong hệ thống." }
                         }
                         Button { variant: BtnVariant::Secondary, disabled: syncing(), onclick: sync_files,
                             if syncing() { "Đang đồng bộ..." } else { "Bắt đầu đồng bộ" }
