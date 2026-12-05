@@ -37,14 +37,16 @@
 - [x] P2: interviews detail/calendar
 - [x] P2: HR create job + bulk AI
 - [x] P2: dashboard quick actions
+- [x] P2: storage sync (HR employees), ứng viên Google (users), chọn nhân viên khi onboarding
+- [x] P2: admin latest users
 - [x] Verify: `trunk build --release`, đo overlap/overflow, Docker parity, commit
 
 ## Kết quả verify (2026-12-05)
 
 - `apps/rust-api`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, 41 test pass.
 - `apps/rust-web`: `cargo fmt --check`, `trunk build --release` pass.
-- Duyệt 23 route × 12 width (320→1440): **overflow ngang = 0**.
-- Duyệt 23 route × 390/768/1366: **overlap = 0**.
+- Duyệt **41 route × 12 width** (320→1440): **overflow ngang = 0**.
+- Duyệt **41 route × 390/768/1366**: **overlap = 0**.
 - Docker `docker compose up --build`: health 200, login 200, parity **PASS=118 FAIL=0**.
 - Modal mobile cuộn được; grid inline 1 cột ≤700px; sidebar 1 hàng scroll ngang.
 

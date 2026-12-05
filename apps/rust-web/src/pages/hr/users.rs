@@ -23,6 +23,7 @@ pub fn Users() -> Element {
     let mut password = use_signal(String::new);
     let mut full_name = use_signal(String::new);
     let mut role = use_signal(|| "EMPLOYEE".to_string());
+    let mut candidates = use_signal(|| None::<Vec<Value>>);
 
     use_effect(move || {
         let mut rows = rows;
@@ -37,6 +38,9 @@ pub fn Users() -> Element {
                     error.set(None);
                 }
                 Err(e) => error.set(Some(e.message)),
+            }
+            if let Ok(list) = api::get_json::<Vec<Value>>("/auth/candidates").await {
+                candidates.set(Some(list));
             }
             loading.set(false);
         });
@@ -106,7 +110,31 @@ pub fn Users() -> Element {
         });
     };
 
+    let hire: std::rc::Rc<dyn Fn(String)> = {
+        let mut candidates = candidates;
+        std::rc::Rc::new(move |email: String| {
+            let mut candidates = candidates;
+            spawn(async move {
+                match api::post_json::<Value>(
+                    "/auth/register",
+                    &json!({ "email": email, "role": "EMPLOYEE" }),
+                )
+                .await
+                {
+                    Ok(_) => {
+                        toast_ok("Đã tạo tài khoản nhân viên");
+                        if let Ok(list) = api::get_json::<Vec<Value>>("/auth/candidates").await {
+                            candidates.set(Some(list));
+                        }
+                    }
+                    Err(e) => toast_err(e.message),
+                }
+            });
+        })
+    };
+
     let rows_val = rows.read().clone().unwrap_or_default();
+    let candidates_val = candidates.read().clone().unwrap_or_default();
     let error_val = error.read().clone();
 
     rsx! {
@@ -165,6 +193,43 @@ pub fn Users() -> Element {
                                     }
                                     td { button { class: "btn btn-danger", r#type: "button", onclick: move |_| remove(id_del.clone()), "Xoá" } }
                                 } }
+                            }
+                        }
+                    }
+                }
+            }
+            div { class: "card", style: "max-width:none; margin-top:18px;",
+                div { class: "card-title", style: "font-size:16px;", "Ứng viên từ Google" }
+                div { class: "hint", "Tài khoản ứng viên đăng nhập bằng Google; có thể chuyển thành nhân viên." }
+                div { style: "margin-top:10px;",
+                    Table {
+                        thead { tr { th { "Ứng viên" } th { "Email" } th { "Ngày tham gia" } th { style: "text-align:right;", "" } } }
+                        tbody {
+                            if candidates_val.is_empty() {
+                                tr { td { colspan: "4", class: "hint", style: "text-align:center;padding:24px;", "Chưa có ứng viên Google" } }
+                            }
+                            for c in candidates_val {
+                                {
+                                    let email = c.get("email").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let name = c.get("full_name").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(&email).to_string();
+                                    let created = super::helpers::iso_datetime(c.get("created_at").and_then(|v| v.as_str()).map(str::to_string));
+                                    let initial = name.chars().next().unwrap_or('?').to_ascii_uppercase();
+                                    let email_hire = email.clone();
+                                    let hire = hire.clone();
+                                    rsx! {
+                                        tr { key: "{email}",
+                                            td { div { style: "display:flex;align-items:center;gap:10px;",
+                                                div { style: "width:32px;height:32px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);", "{initial}" }
+                                                span { style: "font-weight:700;", "{name}" }
+                                            } }
+                                            td { "{email}" }
+                                            td { class: "hint nowrap", "{created}" }
+                                            td { style: "text-align:right;",
+                                                button { class: "btn btn-secondary", r#type: "button", onclick: move |_| hire(email_hire.clone()), "Tuyển dụng" }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

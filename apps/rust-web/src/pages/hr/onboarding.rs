@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_datetime;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{BtnVariant, Button, Input, Table};
+use crate::components::ui::{BtnVariant, Button, Select, Table};
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 #[component]
@@ -14,6 +14,16 @@ pub fn HrOnboarding() -> Element {
     let mut loading = use_signal(|| true);
     let mut reload = use_signal(|| 0);
     let mut user_id = use_signal(String::new);
+    let mut employees = use_signal(|| None::<Vec<Value>>);
+
+    use_future(move || {
+        let mut employees = employees;
+        async move {
+            if let Ok(v) = api::get_json::<Vec<Value>>("/employees/admin/all").await {
+                employees.set(Some(v));
+            }
+        }
+    });
 
     use_effect(move || {
         let mut rows = rows;
@@ -63,8 +73,25 @@ pub fn HrOnboarding() -> Element {
             if !is_hr_admin() {
                 div { class: "card", style: "max-width:none;margin-top:16px;", div { class: "hint", "Cần quyền HR/Admin." } }
             } else {
-                div { style: "display:flex; gap:10px; margin-top:14px; align-items:flex-end;",
-                    div { style: "flex:1;", Input { label: Some("User ID".to_string()), value: "{user_id}", placeholder: "UUID user", onchange: move |e: FormEvent| user_id.set(e.value()) } }
+                div { style: "display:flex; gap:10px; margin-top:14px; align-items:flex-end;flex-wrap:wrap;",
+                    div { style: "flex:1;min-width:260px;",
+                        Select {
+                            label: Some("Nhân viên".to_string()),
+                            value: "{user_id}",
+                            options: {
+                                let mut opts = vec![("".to_string(), "Chọn nhân viên".to_string())];
+                                if let Some(list) = employees.read().as_ref() {
+                                    for e in list {
+                                        let id = e.get("user_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                        let name = e.get("full_name").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).or_else(|| e.get("email").and_then(|v| v.as_str())).unwrap_or("").to_string();
+                                        if !id.is_empty() { opts.push((id, name)); }
+                                    }
+                                }
+                                opts
+                            },
+                            onchange: move |e: FormEvent| user_id.set(e.value()),
+                        }
+                    }
                     Button { variant: BtnVariant::Primary, onclick: setup, "Tạo 4 task onboarding" }
                 }
                 if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }

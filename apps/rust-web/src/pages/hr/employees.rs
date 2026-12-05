@@ -20,6 +20,8 @@ pub fn HrEmployees() -> Element {
     let mut bank_account = use_signal(String::new);
     let mut tax_code = use_signal(String::new);
     let mut address = use_signal(String::new);
+    let mut sync_result = use_signal(|| None::<Value>);
+    let mut syncing = use_signal(|| false);
 
     use_effect(move || {
         let mut rows = rows;
@@ -63,8 +65,39 @@ pub fn HrEmployees() -> Element {
         });
     };
 
+    let sync_files = move |_| {
+        syncing.set(true);
+        spawn(async move {
+            match api::post_json::<Value>("/storage/admin/sync", &json!({})).await {
+                Ok(v) => {
+                    toast_ok("Đã hoàn thành đồng bộ tệp tin");
+                    sync_result.set(Some(v));
+                }
+                Err(e) => toast_err(e.message),
+            }
+            syncing.set(false);
+        });
+    };
+
     let rows_val = rows.read().clone().unwrap_or_default();
     let error_val = error.read().clone();
+    let sync_val = sync_result.read().clone();
+    let (sync_migrated, sync_offers, sync_errors, sync_msg) = match sync_val.as_ref() {
+        Some(v) => (
+            v.get("candidatesMigrated")
+                .and_then(|x| x.as_i64())
+                .unwrap_or(0),
+            v.get("offersMigrated")
+                .and_then(|x| x.as_i64())
+                .unwrap_or(0),
+            v.get("errors").and_then(|x| x.as_i64()).unwrap_or(0),
+            v.get("message")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
+        ),
+        None => (0, 0, 0, String::new()),
+    };
     let can_edit = is_hr_admin();
 
     rsx! {
@@ -74,6 +107,25 @@ pub fn HrEmployees() -> Element {
             if !can_edit {
                 div { class: "card", style: "max-width:none; margin-top:16px;", div { class: "hint", "Trang này cần quyền HR/Admin." } }
             } else {
+                div { class: "card", style: "max-width:none; margin-top:16px;",
+                    div { style: "display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;",
+                        div {
+                            div { class: "card-title", style: "font-size:16px;", "Công cụ đồng bộ CV" }
+                            div { class: "hint", "Đếm và chuẩn hoá các CV chưa lưu trong DB." }
+                        }
+                        Button { variant: BtnVariant::Secondary, disabled: syncing(), onclick: sync_files,
+                            if syncing() { "Đang đồng bộ..." } else { "Bắt đầu đồng bộ" }
+                        }
+                    }
+                    if sync_val.is_some() {
+                        div { style: "display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;",
+                            span { class: "badge badge-info", "Đã xử lý: {sync_migrated}" }
+                            span { class: "badge badge-info", "Offer: {sync_offers}" }
+                            span { class: "badge badge-danger", "Lỗi: {sync_errors}" }
+                        }
+                        div { class: "hint", "{sync_msg}" }
+                    }
+                }
                 if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
                 if let Some(e) = error_val { div { class: "error", "{e}" } }
                 if let Some(id) = editing.read().clone() {
