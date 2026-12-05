@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
 
-use super::{DashboardShell, DashboardStats};
+use super::{current_role, DashboardShell, DashboardStats};
 use crate::api;
+use crate::router::Route;
 
 #[component]
 pub fn Dashboard() -> Element {
@@ -9,13 +10,19 @@ pub fn Dashboard() -> Element {
     let mut error = use_signal(|| None::<String>);
     let mut loading = use_signal(|| true);
     let mut reload = use_signal(|| 0);
+    let role = current_role().unwrap_or_default();
+    let is_hr = matches!(role.as_str(), "ADMIN" | "HR");
 
-    use_future(move || {
+    use_effect(move || {
         let mut stats = stats;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
+            if !is_hr {
+                loading.set(false);
+                return;
+            }
             loading.set(true);
             match api::get_json::<DashboardStats>("/reports/dashboard").await {
                 Ok(s) => {
@@ -25,7 +32,7 @@ pub fn Dashboard() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let stats_read = stats.read().clone();
@@ -59,11 +66,34 @@ pub fn Dashboard() -> Element {
                         }
                     }
                 }
-            } else if !loading() {
+            } else if !loading() && is_hr {
                 div { class: "empty-state", style: "margin-top:18px;",
                     div { class: "empty-state-title", "Chưa có số liệu" }
                     div { class: "empty-state-sub", "Đăng nhập bằng tài khoản HR/Admin để xem báo cáo." }
                     div { style: "margin-top:12px;", button { class: "btn btn-secondary", onclick: move |_| reload.set(reload() + 1), "Tải lại" } }
+                }
+            }
+
+            // ---------- Quick actions theo role ----------
+            div { style: "margin-top:22px;",
+                div { class: "card-title", style: "font-size:16px;", "Truy cập nhanh" }
+                div { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px;",
+                    if is_hr {
+                        Link { to: Route::DashboardJobs {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "💼" } div { style: "font-weight:800;margin-top:4px;", "Tin tuyển dụng" } div { class: "hint", "Đăng và quản lý tin" } }
+                        Link { to: Route::Pipeline {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "🧭" } div { style: "font-weight:800;margin-top:4px;", "Pipeline" } div { class: "hint", "Theo dõi ứng viên" } }
+                        Link { to: Route::Interviews {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "📅" } div { style: "font-weight:800;margin-top:4px;", "Lịch phỏng vấn" } div { class: "hint", "Sắp xếp & quản lý" } }
+                        Link { to: Route::HrLeaves {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "🌿" } div { style: "font-weight:800;margin-top:4px;", "Duyệt nghỉ phép" } div { class: "hint", "Đơn từ nhân viên" } }
+                        if matches!(role.as_str(), "ADMIN") {
+                            Link { to: Route::Users {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "👥" } div { style: "font-weight:800;margin-top:4px;", "Người dùng" } div { class: "hint", "Tài khoản & vai trò" } }
+                        }
+                    } else {
+                        Link { to: Route::MyApplications {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "📄" } div { style: "font-weight:800;margin-top:4px;", "Việc làm của tôi" } div { class: "hint", "Theo dõi đơn ứng tuyển" } }
+                        Link { to: Route::Jobs {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "🔎" } div { style: "font-weight:800;margin-top:4px;", "Tìm việc làm" } div { class: "hint", "Vị trí đang mở" } }
+                        Link { to: Route::EmployeeLeaves {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "🌿" } div { style: "font-weight:800;margin-top:4px;", "Nghỉ phép" } div { class: "hint", "Tạo đơn & xem số dư" } }
+                        Link { to: Route::EmployeePayslips {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "💳" } div { style: "font-weight:800;margin-top:4px;", "Phiếu lương" } div { class: "hint", "Xem và tải PDF" } }
+                        Link { to: Route::EmployeeProfile {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "👤" } div { style: "font-weight:800;margin-top:4px;", "Hồ sơ cá nhân" } div { class: "hint", "Cập nhật thông tin" } }
+                    }
+                    Link { to: Route::Settings {}, class: "card", style: "max-width:none;text-decoration:none;color:inherit;", div { style: "font-size:20px;", "⚙️" } div { style: "font-weight:800;margin-top:4px;", "Cài đặt" } div { class: "hint", "Tài khoản & bảo mật" } }
                 }
             }
         }

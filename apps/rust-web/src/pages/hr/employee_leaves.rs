@@ -19,13 +19,13 @@ pub fn EmployeeLeaves() -> Element {
     let mut reason = use_signal(String::new);
     let mut leave_type = use_signal(|| "ANNUAL".to_string());
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut balance = balance;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/leaves/my-leaves").await {
                 Ok(list) => {
@@ -38,7 +38,7 @@ pub fn EmployeeLeaves() -> Element {
                 balance.set(Some(b));
             }
             loading.set(false);
-        }
+        });
     });
 
     let submit = move |_| {

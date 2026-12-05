@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::helpers::iso_date;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::{BtnVariant, Button, Table};
+use crate::components::ui::Table;
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 
 #[component]
@@ -15,13 +15,13 @@ pub fn HrLeaves() -> Element {
     let mut reload = use_signal(|| 0);
     let mut filter = use_signal(|| "".to_string());
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let filter = filter();
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             let path = if filter.is_empty() {
                 "/leaves/all".to_string()
@@ -36,7 +36,7 @@ pub fn HrLeaves() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let decide = move |id: String, status: &'static str| {

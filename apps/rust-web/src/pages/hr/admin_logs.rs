@@ -23,13 +23,13 @@ pub fn AdminLogs() -> Element {
     let mut page = use_signal(|| 1i64);
     let mut reload = use_signal(|| 0);
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let p = page();
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>(&format!("/audit/logs?page={p}&limit=50")).await {
                 Ok(list) => {
@@ -39,7 +39,7 @@ pub fn AdminLogs() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let rows_val = rows.read().clone().unwrap_or_default();

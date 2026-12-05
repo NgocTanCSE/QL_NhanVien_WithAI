@@ -1,6 +1,9 @@
+//! Interviewer — port dashboard/interviewer/page.tsx:
+//! lịch sắp tới (kèm CV + phòng họp) và thống kê buổi đã hoàn thành.
+
 use dioxus::prelude::*;
 
-use super::{fmt_datetime, DashboardShell, InterviewInfo};
+use super::{fmt_datetime, is_interviewer_or_admin, DashboardShell, InterviewInfo};
 use crate::api;
 
 #[component]
@@ -14,18 +17,10 @@ pub fn Interviewer() -> Element {
         let mut error = error;
         let mut loading = loading;
         async move {
-            match api::get_json::<serde_json::Value>("/interviews").await {
+            match api::get_json::<Vec<InterviewInfo>>("/interviews").await {
                 Ok(v) => {
-                    let items = v
-                        .as_array()
-                        .cloned()
-                        .or_else(|| v.get("items").and_then(|i| i.as_array()).cloned())
-                        .unwrap_or_default();
-                    let parsed: Vec<InterviewInfo> = items
-                        .into_iter()
-                        .filter_map(|x| serde_json::from_value(x).ok())
-                        .collect();
-                    list.set(Some(parsed));
+                    list.set(Some(v));
+                    error.set(None);
                 }
                 Err(e) => error.set(Some(e.message)),
             }
@@ -34,24 +29,84 @@ pub fn Interviewer() -> Element {
     });
 
     let list_val = list.read().clone().unwrap_or_default();
-    let list_empty = list_val.is_empty();
     let error_val = error.read().clone();
+    let scheduled: Vec<InterviewInfo> = list_val
+        .iter()
+        .filter(|iv| iv.status.as_deref() == Some("SCHEDULED"))
+        .cloned()
+        .collect();
+    let completed_count = list_val
+        .iter()
+        .filter(|iv| iv.status.as_deref() == Some("COMPLETED"))
+        .count();
+    let scheduled_count = scheduled.len();
+    let allowed = is_interviewer_or_admin();
 
     rsx! {
         DashboardShell {
             h1 { class: "page-title", "Lịch của tôi" }
-            p { class: "page-subtitle", "Các buổi phỏng vấn được phân công." }
-            if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
-            if let Some(e) = error_val { div { class: "error", "{e}" } }
-            div { style: "margin-top:16px;",
-                for it in list_val {
-                    div { class: "card", style: "max-width:none; margin-bottom:10px;",
-                        div { style: "font-weight:800;", "{it.title.clone().unwrap_or_default()}" }
-                        div { class: "hint", "{fmt_datetime(it.scheduled_at.clone())} · {it.format.clone().unwrap_or_default()}" }
-                        div { class: "hint", "Trạng thái: {it.status.clone().unwrap_or_default()}" }
+            p { class: "page-subtitle", "Quản lý lịch phỏng vấn và đánh giá ứng viên." }
+            if !allowed {
+                div { class: "card", style: "max-width:none;margin-top:16px;", div { class: "hint", "Cần quyền INTERVIEWER/HR/Admin." } }
+            } else {
+                if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
+                if let Some(e) = error_val { div { class: "error", "{e}" } }
+                div { style: "display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px;align-items:start;",
+                    div {
+                        div { class: "card-title", style: "font-size:16px;margin-bottom:8px;", "Lịch phỏng vấn sắp tới ({scheduled_count})" }
+                        if scheduled.is_empty() {
+                            div { class: "empty-state",
+                                div { class: "empty-state-title", "Không có lịch phỏng vấn sắp tới" }
+                            }
+                        }
+                        for it in scheduled {
+                            {
+                                let id = it.id.clone();
+                                let candidate = it.application.as_ref().and_then(|a| a.candidate.as_ref()).and_then(|c| c.full_name.clone()).unwrap_or_else(|| "Ứng viên".to_string());
+                                let job = it.application.as_ref().and_then(|a| a.job.as_ref()).and_then(|j| j.title.clone()).unwrap_or_default();
+                                let cv = it.application.as_ref().and_then(|a| a.candidate.as_ref()).and_then(|c| c.cv_url.clone()).unwrap_or_default();
+                                let link = it.meeting_link.clone().unwrap_or_default();
+                                let when = fmt_datetime(it.scheduled_at.clone());
+                                rsx! {
+                                    div { key: "{id}", class: "card", style: "max-width:none;margin-bottom:10px;",
+                                        div { style: "display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;",
+                                            div {
+                                                div { style: "font-weight:900;font-size:16px;", "{candidate}" }
+                                                div { class: "hint", "{job} · {it.title.clone().unwrap_or_default()}" }
+                                                div { class: "hint", "{when} · {it.format.clone().unwrap_or_default()}" }
+                                            }
+                                            div { style: "display:flex;gap:8px;flex-wrap:wrap;",
+                                                if !cv.is_empty() {
+                                                    a { href: "{cv}", target: "_blank", rel: "noopener", class: "btn btn-secondary", "Xem CV" }
+                                                }
+                                                if !link.is_empty() {
+                                                    a { href: "{link}", target: "_blank", rel: "noopener", class: "btn btn-primary", "Vào họp →" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    div {
+                        div { class: "card", style: "max-width:none;",
+                            div { class: "label", "Thống kê của bạn" }
+                            div { style: "font-size:44px;font-weight:900;color:var(--accent);margin-top:6px;", "{completed_count}" }
+                            div { class: "hint", "Tổng phỏng vấn đã hoàn thành" }
+                            div { style: "margin-top:14px;display:flex;justify-content:space-between;",
+                                span { "Sắp tới" }
+                                span { style: "font-weight:800;", "{scheduled_count} buổi" }
+                            }
+                        }
+                        div { class: "card", style: "max-width:none;margin-top:12px;",
+                            div { class: "hint", "Sau khi phỏng vấn xong, vào mục Đánh giá để hoàn thiện scorecard." }
+                            div { style: "margin-top:8px;",
+                                Link { to: crate::router::Route::Evaluations {}, class: "btn btn-primary", "Viết đánh giá →" }
+                            }
+                        }
                     }
                 }
-                if list_empty { div { class: "empty-state", div { class: "empty-state-title", "Chưa có lịch" } } }
             }
         }
     }

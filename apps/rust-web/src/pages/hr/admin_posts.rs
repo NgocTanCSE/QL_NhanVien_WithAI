@@ -19,13 +19,14 @@ pub fn AdminPosts() -> Element {
     let mut content = use_signal(String::new);
     let mut status = use_signal(|| "DRAFT".to_string());
     let mut editing = use_signal(|| None::<String>);
+    let mut search = use_signal(String::new);
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/posts?status=ALL").await {
                 Ok(list) => {
@@ -35,7 +36,7 @@ pub fn AdminPosts() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let submit = move |_| {
@@ -85,6 +86,20 @@ pub fn AdminPosts() -> Element {
 
     let rows_val = rows.read().clone().unwrap_or_default();
     let error_val = error.read().clone();
+    let q = search.read().to_lowercase();
+    let filtered: Vec<Value> = rows_val
+        .iter()
+        .filter(|r| {
+            q.is_empty()
+                || r.get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_lowercase()
+                    .contains(&q)
+        })
+        .cloned()
+        .collect();
+    let filtered_empty = filtered.is_empty();
 
     rsx! {
         DashboardShell {
@@ -119,11 +134,14 @@ pub fn AdminPosts() -> Element {
             if loading() { div { class: "loading", div { class: "spinner" } span { class: "loading-label", "Đang tải..." } } }
             if let Some(e) = error_val { div { class: "error", "{e}" } }
             div { style: "margin-top:16px;",
+                div { style: "max-width:420px;margin-bottom:10px;",
+                    Input { label: Some("Tìm bài viết".to_string()), value: "{search}", placeholder: "Tiêu đề...".to_string(), onchange: move |e: FormEvent| search.set(e.value()) }
+                }
                 Table {
                     thead { tr { th { "Tiêu đề" } th { "Danh mục" } th { "Trạng thái" } th { "Ngày" } th { "Thao tác" } } }
                     tbody {
-                        if rows_val.is_empty() { tr { td { colspan: "5", class: "hint", style: "text-align:center;padding:30px;", "Chưa có bài viết" } } }
-                        for r in rows_val {
+                        if filtered_empty { tr { td { colspan: "5", class: "hint", style: "text-align:center;padding:30px;", "Chưa có bài viết" } } }
+                        for r in filtered {
                             {
                                 let id = r.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let t = r.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();

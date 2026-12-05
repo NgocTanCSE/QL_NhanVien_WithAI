@@ -5,10 +5,10 @@
 use dioxus::prelude::*;
 use serde::Deserialize;
 
-use super::helpers::{download_csv, iso_datetime};
+use super::helpers::download_csv;
 use crate::api;
 use crate::components::toast::{toast_err, toast_ok};
-use crate::components::ui::Table;
+use crate::components::ui::{Input, Table, Textarea};
 use crate::pages::dashboard::ApplicationSummary;
 use crate::pages::dashboard::{is_hr_admin, DashboardShell};
 use crate::router::Route;
@@ -33,13 +33,28 @@ pub fn Hr() -> Element {
     let mut apps = use_signal(|| None::<Vec<ApplicationSummary>>);
     let mut error = use_signal(|| None::<String>);
     let mut loading = use_signal(|| true);
+    let mut reload = use_signal(|| 0);
 
-    use_future(move || {
+    let mut job_title = use_signal(String::new);
+    let mut job_dept = use_signal(String::new);
+    let mut job_desc = use_signal(String::new);
+    let mut job_salary_min = use_signal(String::new);
+    let mut job_salary_max = use_signal(String::new);
+    let mut job_headcount = use_signal(|| "1".to_string());
+    let mut job_deadline = use_signal(String::new);
+    let mut creating_job = use_signal(|| false);
+
+    let mut bulk_cv = use_signal(String::new);
+    let mut bulk_jd = use_signal(String::new);
+    let mut bulk_loading = use_signal(|| false);
+
+    use_effect(move || {
         let mut stats = stats;
         let mut apps = apps;
         let mut error = error;
         let mut loading = loading;
-        async move {
+        let _ = reload();
+        spawn(async move {
             loading.set(true);
             match api::get_json::<HrStats>("/reports/dashboard").await {
                 Ok(s) => stats.set(Some(s)),
@@ -50,7 +65,7 @@ pub fn Hr() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let update_status = move |id: String, status: String| {
@@ -107,6 +122,86 @@ pub fn Hr() -> Element {
             &rows,
         );
         toast_ok("Đã tải file CSV");
+    };
+
+    let create_job = move |_| {
+        let t = job_title.read().clone();
+        let d = job_dept.read().clone();
+        if t.trim().is_empty() || d.trim().is_empty() {
+            toast_err("Nhập tiêu đề và phòng ban");
+            return;
+        }
+        let smin = job_salary_min
+            .read()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| *v > 0.0);
+        let smax = job_salary_max
+            .read()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| *v > 0.0);
+        if let (Some(a), Some(b)) = (smin, smax) {
+            if a > b {
+                toast_err("Lương tối thiểu không thể lớn hơn lương tối đa");
+                return;
+            }
+        }
+        let dl = job_deadline.read().clone();
+        let body = serde_json::json!({
+            "title": t,
+            "department": d,
+            "description": job_desc.read().clone(),
+            "salaryMin": smin,
+            "salaryMax": smax,
+            "headcount": job_headcount.read().parse::<i32>().unwrap_or(1),
+            "status": "OPEN",
+            "deadline": if dl.is_empty() { serde_json::Value::Null } else { serde_json::Value::String(dl) },
+        });
+        creating_job.set(true);
+        spawn(async move {
+            match api::post_json::<serde_json::Value>("/jobs", &body).await {
+                Ok(_) => {
+                    toast_ok("Đã đăng tin tuyển dụng");
+                    job_title.set(String::new());
+                    job_dept.set(String::new());
+                    job_desc.set(String::new());
+                    job_salary_min.set(String::new());
+                    job_salary_max.set(String::new());
+                    job_headcount.set("1".to_string());
+                    job_deadline.set(String::new());
+                    reload.set(reload() + 1);
+                }
+                Err(e) => toast_err(e.message),
+            }
+            creating_job.set(false);
+        });
+    };
+
+    let bulk_ai = move |_| {
+        let cv = bulk_cv.read().clone();
+        let jd = bulk_jd.read().clone();
+        if cv.trim().is_empty() || jd.trim().is_empty() {
+            toast_err("Nhập đầy đủ nội dung CV và mô tả công việc");
+            return;
+        }
+        bulk_loading.set(true);
+        spawn(async move {
+            match api::post_json::<serde_json::Value>(
+                "/ai/bulk-cv",
+                &serde_json::json!({ "jobs": [{ "cvText": cv, "jobDescription": jd }] }),
+            )
+            .await
+            {
+                Ok(_) => {
+                    toast_ok("Đã gửi phân tích CV");
+                    bulk_cv.set(String::new());
+                    bulk_jd.set(String::new());
+                }
+                Err(e) => toast_err(e.message),
+            }
+            bulk_loading.set(false);
+        });
     };
 
     let stats_val = stats.read().clone();
@@ -206,6 +301,36 @@ pub fn Hr() -> Element {
                     div { class: "card", style: "text-align:center; padding:24px 16px;",
                         h4 { style: "font-size:11px; font-weight:900; letter-spacing:.15em; text-transform:uppercase; margin:12px 0 4px;", "Quản lý lương" }
                         p { class: "hint", "Chốt lương và theo dõi chi phí" }
+                    }
+                }
+            }
+
+            // ---------- Create job + Bulk AI ----------
+            div { style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; align-items:start;",
+                div { class: "card", style: "max-width:none;",
+                    div { class: "card-title", style: "font-size:16px;", "Đăng tin tuyển dụng" }
+                    Input { label: Some("Tiêu đề".to_string()), value: "{job_title}", onchange: move |e: FormEvent| job_title.set(e.value()) }
+                    div { style: "display:grid;grid-template-columns:1fr 1fr;gap:10px;",
+                        Input { label: Some("Phòng ban".to_string()), value: "{job_dept}", onchange: move |e: FormEvent| job_dept.set(e.value()) }
+                        Input { label: Some("Hạn chót".to_string()), r#type: "date".to_string(), value: "{job_deadline}", onchange: move |e: FormEvent| job_deadline.set(e.value()) }
+                    }
+                    div { style: "display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;",
+                        Input { label: Some("Lương min".to_string()), r#type: "number".to_string(), value: "{job_salary_min}", onchange: move |e: FormEvent| job_salary_min.set(e.value()) }
+                        Input { label: Some("Lương max".to_string()), r#type: "number".to_string(), value: "{job_salary_max}", onchange: move |e: FormEvent| job_salary_max.set(e.value()) }
+                        Input { label: Some("Chỉ tiêu".to_string()), r#type: "number".to_string(), value: "{job_headcount}", onchange: move |e: FormEvent| job_headcount.set(e.value()) }
+                    }
+                    Textarea { label: Some("Mô tả".to_string()), value: "{job_desc}", placeholder: "Mô tả yêu cầu và quyền lợi...".to_string(), onchange: move |e: FormEvent| job_desc.set(e.value()) }
+                    button { class: "btn btn-primary", style: "margin-top:10px;width:100%;", disabled: creating_job(), onclick: create_job,
+                        if creating_job() { "Đang đăng..." } else { "Đăng tin" }
+                    }
+                }
+                div { class: "card", style: "max-width:none;",
+                    div { class: "card-title", style: "font-size:16px;", "Phân tích CV bằng AI" }
+                    div { class: "hint", "Dán CV và mô tả công việc để chấm điểm phù hợp." }
+                    Textarea { label: Some("Nội dung CV".to_string()), value: "{bulk_cv}", placeholder: "Dán nội dung CV vào đây...".to_string(), onchange: move |e: FormEvent| bulk_cv.set(e.value()) }
+                    Textarea { label: Some("Mô tả công việc".to_string()), value: "{bulk_jd}", placeholder: "Dán mô tả công việc vào đây...".to_string(), onchange: move |e: FormEvent| bulk_jd.set(e.value()) }
+                    button { class: "btn btn-secondary", style: "margin-top:10px;width:100%;", disabled: bulk_loading(), onclick: bulk_ai,
+                        if bulk_loading() { "Đang gửi..." } else { "Gửi phân tích" }
                     }
                 }
             }

@@ -24,12 +24,12 @@ pub fn Users() -> Element {
     let mut full_name = use_signal(String::new);
     let mut role = use_signal(|| "EMPLOYEE".to_string());
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/users").await {
                 Ok(list) => {
@@ -39,7 +39,7 @@ pub fn Users() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let create = move |_| {

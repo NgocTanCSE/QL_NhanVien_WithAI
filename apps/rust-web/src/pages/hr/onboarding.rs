@@ -15,12 +15,12 @@ pub fn HrOnboarding() -> Element {
     let mut reload = use_signal(|| 0);
     let mut user_id = use_signal(String::new);
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/employees/all-onboarding").await {
                 Ok(list) => {
@@ -30,7 +30,7 @@ pub fn HrOnboarding() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let setup = move |_| {

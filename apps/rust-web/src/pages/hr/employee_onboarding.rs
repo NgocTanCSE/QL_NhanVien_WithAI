@@ -13,12 +13,12 @@ pub fn EmployeeOnboarding() -> Element {
     let mut loading = use_signal(|| true);
     let mut reload = use_signal(|| 0);
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/employees/onboarding").await {
                 Ok(list) => {
@@ -28,7 +28,7 @@ pub fn EmployeeOnboarding() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let toggle = move |id: String, done: bool| {

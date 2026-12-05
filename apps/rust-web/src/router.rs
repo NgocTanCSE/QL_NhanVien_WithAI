@@ -1,5 +1,5 @@
-//! Router 40 route (port tasks/plan-rust.md §4 — giữ nguyên mọi path từ scaffold R1-A3).
-//! Route enum + App. Page chưa port → placeholder (xem pages/placeholder.rs).
+//! Router 40 route — giữ nguyên mọi path của bản Next.js cũ.
+//! Tất cả route đã port sang Dioxus; catch-all dùng pages/not_found.rs.
 
 use dioxus::prelude::*;
 

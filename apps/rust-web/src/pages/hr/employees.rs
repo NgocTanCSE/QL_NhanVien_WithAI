@@ -17,13 +17,16 @@ pub fn HrEmployees() -> Element {
     let mut department = use_signal(String::new);
     let mut position = use_signal(String::new);
     let mut base_salary = use_signal(String::new);
+    let mut bank_account = use_signal(String::new);
+    let mut tax_code = use_signal(String::new);
+    let mut address = use_signal(String::new);
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             match api::get_json::<Vec<Value>>("/employees/admin/all").await {
                 Ok(list) => {
@@ -33,7 +36,7 @@ pub fn HrEmployees() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let save = move |_| {
@@ -44,6 +47,9 @@ pub fn HrEmployees() -> Element {
             "department": department.read().clone(),
             "position": position.read().clone(),
             "baseSalary": base_salary.read().parse::<f64>().ok(),
+            "bankAccount": bank_account.read().clone(),
+            "taxCode": tax_code.read().clone(),
+            "address": address.read().clone(),
         });
         spawn(async move {
             match api::put_json::<Value>(&format!("/employees/admin/{id}"), &body).await {
@@ -77,6 +83,9 @@ pub fn HrEmployees() -> Element {
                             Input { label: Some("Phòng ban".to_string()), value: "{department}", onchange: move |e: FormEvent| department.set(e.value()) }
                             Input { label: Some("Chức vụ".to_string()), value: "{position}", onchange: move |e: FormEvent| position.set(e.value()) }
                             Input { label: Some("Lương cơ bản (VND)".to_string()), r#type: "number".to_string(), value: "{base_salary}", onchange: move |e: FormEvent| base_salary.set(e.value()) }
+                            Input { label: Some("Số tài khoản".to_string()), value: "{bank_account}", onchange: move |e: FormEvent| bank_account.set(e.value()) }
+                            Input { label: Some("Mã số thuế".to_string()), value: "{tax_code}", onchange: move |e: FormEvent| tax_code.set(e.value()) }
+                            Input { label: Some("Địa chỉ".to_string()), value: "{address}", onchange: move |e: FormEvent| address.set(e.value()) }
                         }
                         div { style: "display:flex; gap:8px; margin-top:12px;",
                             Button { variant: BtnVariant::Primary, onclick: save, "Lưu" }
@@ -99,6 +108,9 @@ pub fn HrEmployees() -> Element {
                                     let dept = r.get("department").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                     let pos = r.get("position").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                     let salary = r.get("base_salary").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                    let bank = r.get("bank_account").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let tax = r.get("tax_code").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    let addr = r.get("address").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                     let join = iso_date(r.get("join_date").and_then(|v| v.as_str()).map(str::to_string));
                                     let row_id = id.clone();
                                     rsx! {
@@ -116,6 +128,9 @@ pub fn HrEmployees() -> Element {
                                                     department.set(dept.clone());
                                                     position.set(pos.clone());
                                                     base_salary.set(format!("{salary:.0}"));
+                                                    bank_account.set(bank.clone());
+                                                    tax_code.set(tax.clone());
+                                                    address.set(addr.clone());
                                                 },
                                                 "Sửa"
                                             } }

@@ -19,6 +19,7 @@ pub struct JobDto {
     pub title: String,
     pub description: Option<String>,
     pub department: Option<String>,
+    pub status: Option<String>,
     pub salary_min: Option<f64>,
     pub salary_max: Option<f64>,
     pub deadline: Option<String>,
@@ -164,18 +165,13 @@ pub fn format_date(date: Option<String>) -> String {
     };
     let d = d.trim();
     if d.len() >= 10 {
-        let (y, rest) = d.split_at(4);
-        let (sep1, rest) = rest.split_at(1);
-        let (m, rest) = rest.split_at(1);
-        let (sep2, rest) = rest.split_at(1);
-        let (day, _) = rest.split_at(1);
-        if sep1 == "-"
-            && sep2 == "-"
-            && y.bytes().all(|b| b.is_ascii_digit())
-            && m.bytes().all(|b| b.is_ascii_digit())
-            && day.bytes().all(|b| b.is_ascii_digit())
-        {
-            return format!("{day}/{m}/{y}");
+        let b = d.as_bytes();
+        let valid = b[..10].iter().enumerate().all(|(i, c)| match i {
+            4 | 7 => *c == b'-',
+            _ => c.is_ascii_digit(),
+        });
+        if valid {
+            return format!("{}/{}/{}", &d[8..10], &d[5..7], &d[0..4]);
         }
     }
     "Không giới hạn".to_string()

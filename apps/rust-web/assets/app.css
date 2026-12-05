@@ -356,6 +356,7 @@ select.input { cursor: pointer; }
   width: 100%; max-width: 520px; background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--radius);
   padding: 28px; box-shadow: var(--shadow);
+  max-height: calc(100vh - 40px); overflow-y: auto;
   animation: pop-in 240ms var(--ease) both;
 }
 .modal-header { margin-bottom: 10px; }
@@ -485,4 +486,15 @@ select.input { cursor: pointer; }
   .section-head { gap: 10px; }
   .toast-root { left: 12px; right: 12px; bottom: 12px; }
   .toast { min-width: 0; max-width: none; }
+}
+
+
+/* ---------- Mobile: 1 cột cho mọi grid inline + nav 1 hàng scroll ---------- */
+@media (max-width: 700px) {
+  .dash-content [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+  .dash-sidebar { flex-wrap: nowrap !important; overflow-x: auto; align-items: center; padding: 10px 12px !important; }
+  .dash-sidebar > a { flex: 0 0 auto; }
+  .dash-brand { flex: 0 0 auto !important; margin: 0 12px 0 4px !important; white-space: nowrap; }
+  .dash-nav-item { white-space: nowrap; }
+  .modal-content { padding: 20px; }
 }

@@ -2,6 +2,11 @@
 
 Repo đã cutover: chỉ còn Rust. Deploy artifact: `Dockerfile` + `docker-compose.yml`, CI: `.github/workflows/ci.yml`.
 
+FE: **40/40 route** đã port sang Dioxus, không còn file TS/JS/package.json.
+Các trang từng ở dạng rút gọn đã được hoàn thiện (jobs CRUD, pipeline, application
+detail với comments/tests/offers, evaluations scorecard, settings tabs, portal
+timeline, notifications). Theo dõi chi tiết: `docs/rust/fe-completion-plan.md`.
+
 ## Kiến trúc
 
 ```

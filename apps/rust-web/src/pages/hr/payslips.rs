@@ -20,14 +20,14 @@ pub fn HrPayslips() -> Element {
     let mut month = use_signal(|| "".to_string());
     let mut year = use_signal(|| "".to_string());
 
-    use_future(move || {
+    use_effect(move || {
         let mut rows = rows;
         let mut error = error;
         let mut loading = loading;
         let month = month();
         let year = year();
         let _ = reload();
-        async move {
+        spawn(async move {
             loading.set(true);
             let mut params = Vec::new();
             if !month.is_empty() {
@@ -49,7 +49,7 @@ pub fn HrPayslips() -> Element {
                 Err(e) => error.set(Some(e.message)),
             }
             loading.set(false);
-        }
+        });
     });
 
     let generate = move |_| {

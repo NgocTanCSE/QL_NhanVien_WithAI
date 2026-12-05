@@ -312,15 +312,20 @@ async fn find_one(
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct CreateJobDto {
     title: String,
     department: String,
+    #[serde(default, alias = "salary_min")]
     salary_min: Option<f64>,
+    #[serde(default, alias = "salary_max")]
     salary_max: Option<f64>,
     headcount: Option<i32>,
     deadline: Option<String>,
     description: String,
     status: Option<String>,
+    #[serde(default, alias = "is_featured")]
+    is_featured: Option<bool>,
 }
 
 fn contains_script_tag(s: &str) -> bool {
@@ -428,7 +433,7 @@ async fn create(
     .bind(&dto.department)
     .bind(dto.headcount.unwrap_or(1))
     .bind(&status)
-    .bind(false)
+    .bind(dto.is_featured.unwrap_or(false))
     .bind(deadline)
     .bind(&user.id)
     .bind(now)
@@ -458,15 +463,26 @@ async fn create(
 }
 
 #[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 struct UpdateJobDto {
+    #[serde(default)]
     title: Option<String>,
+    #[serde(default)]
     department: Option<String>,
+    #[serde(default, alias = "salary_min")]
     salary_min: Option<Option<f64>>,
+    #[serde(default, alias = "salary_max")]
     salary_max: Option<Option<f64>>,
+    #[serde(default)]
     headcount: Option<Option<i32>>,
+    #[serde(default)]
     deadline: Option<Option<String>>,
+    #[serde(default)]
     description: Option<String>,
+    #[serde(default)]
     status: Option<String>,
+    #[serde(default, alias = "is_featured")]
+    is_featured: Option<bool>,
 }
 
 async fn update(
@@ -526,6 +542,7 @@ async fn update(
         None => cur_hc,
     };
     let status = dto.status.unwrap_or(cur_status);
+    let is_featured = dto.is_featured.unwrap_or(is_featured);
     if headcount < 1 {
         return Err(AppError::bad_request("Headcount phải >= 1"));
     }
@@ -546,7 +563,7 @@ async fn update(
     sqlx::query(
         "UPDATE job_postings SET title = $1, description = $2, salary_min = $3, \
          salary_max = $4, department = $5, headcount = $6, status = $7::text::\"JobStatus\", \
-         deadline = $8, updated_at = $9 WHERE id = $10",
+         is_featured = $8, deadline = $9, updated_at = $10 WHERE id = $11",
     )
     .bind(&title)
     .bind(&description)
@@ -555,6 +572,7 @@ async fn update(
     .bind(&department)
     .bind(headcount)
     .bind(&status)
+    .bind(is_featured)
     .bind(deadline)
     .bind(now)
     .bind(&id)

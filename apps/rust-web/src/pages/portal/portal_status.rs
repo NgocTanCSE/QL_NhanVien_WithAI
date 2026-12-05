@@ -1,9 +1,58 @@
+//! Portal status — port đầy đủ portal/status/page.tsx:
+//! tra cứu theo email, timeline tiến độ ứng tuyển, trạng thái xác thực + CV.
+
 use dioxus::prelude::*;
 use serde_json::Value;
 
 use crate::api;
 use crate::components::layout::PublicLayout;
 use crate::components::ui::{BtnVariant, Button, Input};
+
+const STEPS: [(&str, &str, &str); 6] = [
+    (
+        "NEW",
+        "Hồ sơ mới",
+        "Hệ thống đã nhận hồ sơ và đang chờ HR xem xét.",
+    ),
+    (
+        "SCREENING",
+        "Sàng lọc CV",
+        "HR đang đánh giá mức độ phù hợp của CV.",
+    ),
+    (
+        "REVIEWING",
+        "Đang xem xét",
+        "Hồ sơ đang được đội tuyển dụng đánh giá chi tiết.",
+    ),
+    (
+        "INTERVIEW",
+        "Phỏng vấn",
+        "Bạn đã được mời phỏng vấn. Vui lòng kiểm tra email.",
+    ),
+    (
+        "OFFER",
+        "Mời nhận việc",
+        "Bạn đã nhận được thư mời làm việc.",
+    ),
+    (
+        "HIRED",
+        "Đã tuyển dụng",
+        "Chúc mừng! Bạn đã chính thức gia nhập công ty.",
+    ),
+];
+
+fn status_label(s: &str) -> &'static str {
+    match s {
+        "NEW" => "Hồ sơ mới",
+        "SCREENING" => "Sàng lọc CV",
+        "REVIEWING" => "Đang xem xét",
+        "INTERVIEW" | "INTERVIEWING" => "Phỏng vấn",
+        "OFFER" => "Mời nhận việc",
+        "HIRED" | "ACCEPTED" => "Đã tuyển dụng",
+        "REJECTED" => "Không đạt",
+        _ => "Đang xử lý",
+    }
+}
 
 #[component]
 pub fn PortalStatus() -> Element {
@@ -74,11 +123,11 @@ pub fn PortalStatus() -> Element {
                     if let Some(e) = error_val { div { class: "error", "{e}" } }
                     if let Some(s) = status_val {
                         div { class: "hint",
-                            "Trạng thái xác thực email: "
+                            "Email: "
                             if s.get("isVerified").and_then(|v| v.as_bool()) == Some(true) {
-                                "Đã xác thực"
+                                span { class: "badge badge-success", "Đã xác thực" }
                             } else {
-                                "Chưa xác thực"
+                                span { class: "badge badge-warning", "Chưa xác thực" }
                             }
                         }
                     }
@@ -90,14 +139,60 @@ pub fn PortalStatus() -> Element {
                             div { class: "empty-state-sub", "Hãy ứng tuyển một vị trí đang mở." }
                         }
                     } else {
-                        div { style: "margin-top:16px;",
+                        div { style: "margin-top:16px;display:flex;flex-direction:column;gap:14px;",
                             for app in list {
-                                div { class: "card", style: "max-width:none;margin-top:10px;",
-                                    div { class: "card-title", style: "font-size:15px;",
-                                        "{app.get(\"job\").and_then(|j| j.get(\"title\")).and_then(|t| t.as_str()).unwrap_or(\"Vị trí\")}"
-                                    }
-                                    div { class: "hint",
-                                        "Trạng thái: {app.get(\"status\").and_then(|s| s.as_str()).unwrap_or(\"NEW\")}"
+                                {
+                                    let st = app.get("status").and_then(|s| s.as_str()).unwrap_or("NEW").to_string();
+                                    let normalized = if st == "INTERVIEWING" { "INTERVIEW" } else if st == "ACCEPTED" { "HIRED" } else { st.as_str() };
+                                    let rejected = st == "REJECTED";
+                                    let idx = if rejected { STEPS.len() } else { STEPS.iter().position(|(k, _, _)| *k == normalized).unwrap_or(0) };
+                                    let title = app.pointer("/job/title").and_then(|t| t.as_str()).unwrap_or("Vị trí tuyển dụng").to_string();
+                                    let dept = app.pointer("/job/department").and_then(|t| t.as_str()).unwrap_or("").to_string();
+                                    let candidate = app.pointer("/candidate/fullName").and_then(|t| t.as_str()).unwrap_or("").to_string();
+                                    let cv = app.pointer("/candidate/cvUrl").and_then(|t| t.as_str()).unwrap_or("").to_string();
+                                    let badge = if st == "HIRED" || st == "ACCEPTED" { "badge badge-success" } else if st == "REJECTED" { "badge badge-danger" } else { "badge badge-info" };
+                                    let app_id = app.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                    rsx! {
+                                        div { key: "{app_id}", class: "card", style: "max-width:none;",
+                                            div { style: "display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;",
+                                                div {
+                                                    div { style: "font-size:20px;font-weight:900;", "{title}" }
+                                                    div { class: "hint", "{dept} · {candidate}" }
+                                                }
+                                                span { class: "{badge}", "{status_label(&st)}" }
+                                            }
+                                            div { style: "margin-top:16px;display:flex;flex-direction:column;gap:0;",
+                                                for (i, (_, step_title, step_desc)) in STEPS.iter().enumerate() {
+                                                    {
+                                                        let done = i < idx;
+                                                        let current = i == idx;
+                                                        let dot = if done { "var(--accent)" } else if current { "var(--fg)" } else { "var(--line-strong)" };
+                                                        let text_color = if i > idx { "var(--muted)" } else { "var(--fg)" };
+                                                        rsx! {
+                                                            div { style: "display:flex;gap:12px;",
+                                                                div { style: "display:flex;flex-direction:column;align-items:center;",
+                                                                    div { style: "width:14px;height:14px;border-radius:50%;background:{dot};border:2px solid {dot};margin-top:4px;" }
+                                                                    if i + 1 < STEPS.len() {
+                                                                        div { style: "width:2px;flex:1;min-height:26px;background:var(--line);" }
+                                                                    }
+                                                                }
+                                                                div { style: "padding-bottom:16px;",
+                                                                    div { style: "font-weight:800;color:{text_color};font-size:13px;",
+                                                                        "{step_title}"
+                                                                        if current { span { class: "badge badge-success", style: "margin-left:8px;", "Hiện tại" } }
+                                                                        if done { span { class: "hint", style: "margin-left:8px;", "Hoàn thành" } }
+                                                                    }
+                                                                    div { class: "hint", "{step_desc}" }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if !cv.is_empty() {
+                                                a { href: "{cv}", target: "_blank", rel: "noopener", class: "btn btn-secondary", style: "margin-top:6px;", "Xem CV của bạn →" }
+                                            }
+                                        }
                                     }
                                 }
                             }

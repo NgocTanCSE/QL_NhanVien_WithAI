@@ -9,8 +9,6 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use dioxus::prelude::*;
-
 mod application_detail;
 mod dashboard;
 mod evaluations;
