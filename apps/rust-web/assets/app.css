@@ -470,3 +470,14 @@ select.input { cursor: pointer; }
   .footer-tagline { max-width: none; }
   .footer-bottom { flex-direction: column; gap: 8px; margin-top: 22px; }
 }
+
+/* ---------- Public pages small mobile ---------- */
+@media (max-width: 520px) {
+  .container { padding: 20px 16px; }
+  .jobs-grid, .jobs-section .jobs-grid { grid-template-columns: 1fr; }
+  .job-card { padding: 18px; }
+  .jobs-header { gap: 10px; }
+  .jobs-header .search-box { flex: 1 0 100%; }
+  .site-header { padding: 12px 16px; gap: 10px; }
+  .header-right { gap: 10px; }
+}
