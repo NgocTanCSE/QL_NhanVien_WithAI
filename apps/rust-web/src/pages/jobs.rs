@@ -4,6 +4,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::icon::Icon;
 use crate::components::layout::PublicLayout;
 use crate::components::ui::{Badge, BadgeKind, Input};
 use crate::router::Route;
@@ -56,7 +57,7 @@ pub fn Jobs() -> Element {
                         "Tham gia cùng chúng tôi để tạo ra những sản phẩm thay đổi cuộc sống hàng triệu người sử dụng."
                     }
                     div { class: "search-box",
-                        span { class: "search-icon", "🔍" }
+                        Icon { name: "search", class: "icon search-icon" }
                         Input {
                             r#type: "search",
                             placeholder: "Tìm kiếm vị trí, phòng ban...",
@@ -92,7 +93,7 @@ pub fn Jobs() -> Element {
                                     div { class: "job-card-top",
                                         Badge { kind: BadgeKind::Info, text: dept.clone() }
                                         div { class: "job-card-meta",
-                                            span { "🧑" }
+                                            Icon { name: "users", class: "icon icon-xs" }
                                             "{count} ứng tuyển"
                                         }
                                         if urgent {
@@ -105,24 +106,24 @@ pub fn Jobs() -> Element {
                                     h3 { class: "job-card-title", "{title}" }
                                     div { class: "job-card-rows",
                                         div { class: "job-card-row",
-                                            span { class: "job-card-row-icon", "💼" }
+                                            Icon { name: "briefcase", class: "icon icon-xs job-card-row-icon" }
                                             span { class: "job-card-row-label", "Mức lương" }
                                             span { class: "job-card-row-value", "{salary}" }
                                         }
                                         div { class: "job-card-row",
-                                            span { class: "job-card-row-icon", "📍" }
+                                            Icon { name: "map-pin", class: "icon icon-xs job-card-row-icon" }
                                             span { class: "job-card-row-label", "Phòng ban" }
                                             span { class: "job-card-row-value", "{dept}" }
                                         }
                                         div { class: "job-card-row",
-                                            span { class: "job-card-row-icon", "🕐" }
+                                            Icon { name: "clock", class: "icon icon-xs job-card-row-icon" }
                                             span { class: "job-card-row-label", "Hạn nộp" }
                                             span { class: "job-card-row-value", "{deadline_fmt}" }
                                         }
                                     }
                                     div { class: "job-card-cta",
                                         "Chi Tiết Vai Trò"
-                                        span { class: "job-card-cta-arrow", "→" }
+                                        Icon { name: "arrow-right", class: "icon icon-xs job-card-cta-arrow" }
                                     }
                                 }
                             }
@@ -130,7 +131,7 @@ pub fn Jobs() -> Element {
                     }
                     if filtered.is_empty() {
                         div { class: "empty-state",
-                            div { class: "empty-state-icon", "🔍" }
+                            Icon { name: "search", class: "icon icon-lg empty-state-icon" }
                             h3 { class: "empty-state-title", "Không tìm thấy vị trí phù hợp" }
                             p { class: "empty-state-sub", "Thử tìm kiếm với từ khóa khác hoặc quay lại sau nhé." }
                             button { class: "link-btn", onclick: move |_| search.set(String::new()), "Xóa bộ lọc" }

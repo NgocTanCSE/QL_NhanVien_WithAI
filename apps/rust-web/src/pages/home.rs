@@ -4,6 +4,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::icon::Icon;
 use crate::components::layout::PublicLayout;
 use crate::router::Route;
 use crate::types::JobDto;
@@ -59,7 +60,7 @@ pub fn Home() -> Element {
                 div { class: "hero-glow" }
                 div { class: "hero-inner",
                     div { class: "hero-badge",
-                        span { class: "hero-badge-icon", "✨" }
+                        Icon { name: "sparkles", class: "icon hero-badge-icon" }
                         "{badge_text}"
                     }
                     h1 { class: "hero-title",
@@ -73,7 +74,7 @@ pub fn Home() -> Element {
                     Link { to: Route::Jobs {},
                         div { class: "hero-cta",
                             span { "Xem vị trí tuyển dụng" }
-                            span { class: "hero-cta-arrow", "→" }
+                            Icon { name: "arrow-right", class: "icon icon-xs hero-cta-arrow" }
                         }
                     }
 
@@ -83,14 +84,14 @@ pub fn Home() -> Element {
                             h2 { "Vị trí nổi bật" }
                             Link { to: Route::Jobs {}, class: "section-head-link",
                                 "Xem tất cả"
-                                span { class: "section-head-link-arrow", "→" }
+                                Icon { name: "arrow-right", class: "icon icon-xs section-head-link-arrow" }
                             }
                         }
                         if loading() {
                             div { class: "jobs-grid",
                                 { (0..3).map(|_| rsx! {
                                     div { class: "job-card",
-                                        div { class: "job-card-icon", style: "background:var(--accent-soft);color:var(--accent-hi);", "🖥" }
+                                        span { class: "job-card-icon", style: "background:var(--accent-soft);color:var(--accent-hi);", Icon { name: "building" } }
                                         div { class: "job-card-mock" }
                                         SkeletonPlaceholder {}
                                     }
@@ -109,16 +110,16 @@ pub fn Home() -> Element {
                                     let title = job.title.clone();
                                     let dept = department(job);
                                     let bg = icon_bg(i);
-                                    let icon = match i % 3 { 0 => "🖥", 1 => "💻", _ => "💼" };
+                                    let icon = match i % 3 { 0 => "building", 1 => "layers", _ => "briefcase" };
                                     rsx! {
                                         Link { to: Route::JobDetail { id }, class: "job-card",
                                             if job.is_featured == Some(true) {
                                                 div { class: "job-card-flag",
-                                                    span { "⭐" }
+                                                    Icon { name: "star", class: "icon icon-xs" }
                                                     "NỔI BẬT"
                                                 }
                                             }
-                                            div { class: "job-card-icon", style: "background:{bg};", "{icon}" }
+                                            span { class: "job-card-icon", style: "background:{bg};", Icon { name: icon } }
                                             h3 { class: "job-card-title", "{title}" }
                                             div { class: "job-card-dept", "{dept}" }
                                             p { class: "job-card-desc",
@@ -126,7 +127,7 @@ pub fn Home() -> Element {
                                             }
                                             div { class: "job-card-cta",
                                                 "Ứng tuyển ngay"
-                                                span { class: "job-card-cta-arrow", "→" }
+                                                Icon { name: "arrow-right", class: "icon icon-xs job-card-cta-arrow" }
                                             }
                                         }
                                     }

@@ -9,6 +9,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api;
 use crate::auth;
+use crate::components::icon::Icon;
 use crate::components::layout::PublicLayout;
 use crate::components::toast::{toast_err, toast_err_desc, toast_ok_desc};
 use crate::components::ui::{BtnVariant, Button, Input, Label, Modal, Select};
@@ -376,23 +377,23 @@ pub fn JobDetail(id: String) -> Element {
                     h1 { class: "job-hero-title", "{title}" }
                     div { class: "job-hero-meta",
                         div { class: "job-hero-meta-item",
-                            span { class: "job-hero-meta-icon", "📍" }
+                            Icon { name: "map-pin", class: "icon icon-sm job-hero-meta-icon" }
                             "TP.Hồ Chí Minh, VN"
                         }
                         div { class: "job-hero-meta-item",
-                            span { class: "job-hero-meta-icon", "💼" }
+                            Icon { name: "briefcase", class: "icon icon-sm job-hero-meta-icon" }
                             "{salary}"
                         }
                         div { class: "job-hero-meta-item",
-                            span { class: "job-hero-meta-icon", "📅" }
+                            Icon { name: "calendar", class: "icon icon-sm job-hero-meta-icon" }
                             "Hạn chót: {deadline_fmt}"
                         }
                         div { class: "job-hero-meta-item",
-                            span { class: "job-hero-meta-icon", "🧑" }
+                            Icon { name: "users", class: "icon icon-sm job-hero-meta-icon" }
                             "Chỉ tiêu: {headcount} người"
                         }
                         div { class: "job-hero-meta-count",
-                            "🧑 {count} người đã ứng tuyển"
+                            span { style: "display:inline-flex;align-items:center;gap:6px;", Icon { name: "users", class: "icon icon-sm" } "{count} người đã ứng tuyển" }
                         }
                     }
                     div { class: "job-hero-actions",
@@ -400,14 +401,15 @@ pub fn JobDetail(id: String) -> Element {
                             variant: BtnVariant::Primary,
                             onclick: move |_| apply_open_open.set(true),
                             "Ứng Tuyển Ngay"
-                            span { class: "btn-arrow", "→" }
+                            Icon { name: "arrow-right", class: "icon icon-xs btn-arrow" }
                         }
                         if is_candidate {
                             Button {
                                 variant: BtnVariant::Secondary,
                                 disabled: is_applying(),
                                 onclick: one_click_apply,
-                                "✅ 1-Click Apply (Google Profile)"
+                                Icon { name: "zap", class: "icon icon-xs" }
+                                "1-Click Apply (Google Profile)"
                             }
                         }
                     }
@@ -445,7 +447,7 @@ pub fn JobDetail(id: String) -> Element {
                                     variant: BtnVariant::Secondary,
                                     disabled: is_verified() || is_sending_verification() || email().is_empty(),
                                     onclick: send_verification,
-                                    if is_sending_verification() { "📨..." } else if is_verified() { "✅ Đã xác thực" } else if is_polling() { "Đã gửi mail..." } else { "Xác thực" }
+                                    if is_sending_verification() { "Đang gửi..." } else if is_verified() { "Đã xác thực" } else if is_polling() { "Đã gửi mail..." } else { "Xác thực" }
                                 }
                             }
                             if is_polling() && !is_verified() {
@@ -466,7 +468,7 @@ pub fn JobDetail(id: String) -> Element {
                                     if !cv_name().is_empty() {
                                         { rsx! {
                                             div { class: "cv-selected",
-                                                div { class: "cv-icon", "📄" }
+                                                div { class: "cv-icon", Icon { name: "file-text" } }
                                                 div { class: "cv-info",
                                                     p { class: "cv-name", "{cv_name()}" }
                                                     p { class: "cv-meta", "{cv_size()} MB • PDF Ready" }
@@ -474,7 +476,7 @@ pub fn JobDetail(id: String) -> Element {
                                                 Button {
                                                     variant: BtnVariant::Ghost,
                                                     onclick: clear_cv,
-                                                    "✕"
+                                                    Icon { name: "x", class: "icon icon-xs" }
                                                 }
                                             }
                                         } }
@@ -482,7 +484,7 @@ pub fn JobDetail(id: String) -> Element {
                                     if cv_name().is_empty() {
                                         { rsx! {
                                             div { class: "cv-placeholder",
-                                                div { class: "cv-placeholder-icon", "☁" }
+                                                div { class: "cv-placeholder-icon", Icon { name: "upload-cloud" } }
                                                 p { class: "cv-placeholder-title", "Nhấn để chọn file CV của bạn" }
                                                 p { class: "cv-placeholder-sub", "Hỗ trợ định dạng PDF, tối đa 5MB" }
                                             }
@@ -515,7 +517,7 @@ pub fn JobDetail(id: String) -> Element {
                                 r#type: "submit",
                                 disabled: is_applying() || !is_verified(),
                                 if is_applying() {
-                                    if is_verified() { "⏳ Nộp đơn..." } else { "Vui lòng xác thực email để nộp đơn" }
+                                    if is_verified() { "Đang nộp đơn..." } else { "Vui lòng xác thực email để nộp đơn" }
                                 } else if !is_verified() {
                                     "Vui lòng xác thực email để nộp đơn"
                                 } else {
@@ -532,14 +534,14 @@ pub fn JobDetail(id: String) -> Element {
                 // ---- 2 card thông tin phụ ----
                 div { class: "job-features",
                     div { class: "feature-card",
-                        div { class: "feature-card-icon", "✅" }
+                        div { class: "feature-card-icon", Icon { name: "circle-check" } }
                         div { class: "feature-card-body",
                             h4 { "Quy trình nhanh chóng" }
                             p { "Bạn sẽ nhận được phản hồi trong vòng 48h từ khi gửi hồ sơ." }
                         }
                     }
                     div { class: "feature-card",
-                        div { class: "feature-card-icon", "✅" }
+                        div { class: "feature-card-icon", Icon { name: "circle-check" } }
                         div { class: "feature-card-body",
                             h4 { "Phỏng vấn linh hoạt" }
                             p { "Hỗ trợ phỏng vấn Online/Offline tùy thuộc vào vị trí của bạn." }

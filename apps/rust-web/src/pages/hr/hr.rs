@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use super::helpers::download_csv;
 use crate::api;
+use crate::components::icon::Icon;
 use crate::components::toast::{toast_err, toast_ok};
 use crate::components::ui::{Input, Table, Textarea};
 use crate::pages::dashboard::ApplicationSummary;
@@ -261,22 +262,23 @@ pub fn Hr() -> Element {
             if let Some(e) = error_val { div { class: "error", "{e}" } }
 
             // ---------- Metrics ----------
-            div { class: "metrics-grid",
+            div { class: "kpi-grid-4",
                 {
                     let metrics = [
-                        ("TIN TUYỂN DỤNG", stats_val.as_ref().and_then(|s| s.total_jobs).unwrap_or(0), "Active", true),
-                        ("HỒ SƠ MỚI", new_count, "+24 today", true),
-                        ("PHỎNG VẤN SẮP TẾ", stats_val.as_ref().and_then(|s| s.pending_interviews).unwrap_or(0), "In 7 days", true),
-                        ("TỔNG NHÂN VIÊN", stats_val.as_ref().and_then(|s| s.total_users).unwrap_or(0), "System", true),
+                        ("Tin tuyển dụng", stats_val.as_ref().and_then(|s| s.total_jobs).unwrap_or(0), "tin đang mở", "briefcase", "tone-accent"),
+                        ("Hồ sơ mới", new_count, "chờ duyệt", "file-text", ""),
+                        ("Phỏng vấn sắp tới", stats_val.as_ref().and_then(|s| s.pending_interviews).unwrap_or(0), "đã lên lịch", "calendar", ""),
+                        ("Nhân viên", stats_val.as_ref().and_then(|s| s.total_users).unwrap_or(0), "tài khoản hệ thống", "users", ""),
                     ];
                     rsx! {
-                        for (label, value, trend, _up) in metrics {
-                            div { class: "card",
-                                p { class: "hint", style: "font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; opacity:.55;", "{label}" }
-                                div { style: "display:flex; justify-content:space-between; align-items:flex-end;",
-                                    h3 { style: "font-size:28px; font-weight:900; margin:0;", "{value}" }
-                                    span { class: "badge badge-info", "{trend}" }
+                        for (label, value, meta, icon, tone) in metrics {
+                            div { class: "kpi-card {tone}",
+                                div { class: "kpi-head",
+                                    span { class: "kpi-icon", Icon { name: icon.to_string() } }
+                                    span { class: "kpi-label", "{label}" }
                                 }
+                                div { class: "kpi-value", "{value}" }
+                                div { class: "kpi-meta", "{meta}" }
                             }
                         }
                     }
@@ -284,24 +286,30 @@ pub fn Hr() -> Element {
             }
 
             // ---------- HRIS shortcuts ----------
-            div { style: "display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:18px;",
-                Link { to: Route::Users {}, style: "text-decoration:none; color:inherit;",
-                    div { class: "card", style: "text-align:center; padding:24px 16px;",
-                        h4 { style: "font-size:11px; font-weight:900; letter-spacing:.15em; text-transform:uppercase; margin:12px 0 4px;", "Quản lý nhân sự" }
-                        p { class: "hint", "Danh sách nhân viên, hồ sơ & lương" }
+            div { class: "shortcut-grid",
+                Link { to: Route::Users {}, class: "shortcut-card",
+                    span { class: "shortcut-icon", Icon { name: "users" } }
+                    span { class: "shortcut-body",
+                        span { class: "shortcut-title", "Quản lý nhân sự" }
+                        span { class: "shortcut-sub", "Danh sách nhân viên, hồ sơ & lương" }
                     }
+                    Icon { name: "arrow-up-right", class: "icon shortcut-arrow" }
                 }
-                Link { to: Route::HrLeaves {}, style: "text-decoration:none; color:inherit;",
-                    div { class: "card", style: "text-align:center; padding:24px 16px;",
-                        h4 { style: "font-size:11px; font-weight:900; letter-spacing:.15em; text-transform:uppercase; margin:12px 0 4px;", "Duyệt nghỉ phép" }
-                        p { class: "hint", "Xem và phê duyệt đơn từ nhân viên" }
+                Link { to: Route::HrLeaves {}, class: "shortcut-card",
+                    span { class: "shortcut-icon", Icon { name: "leaf" } }
+                    span { class: "shortcut-body",
+                        span { class: "shortcut-title", "Duyệt nghỉ phép" }
+                        span { class: "shortcut-sub", "Xem và phê duyệt đơn từ nhân viên" }
                     }
+                    Icon { name: "arrow-up-right", class: "icon shortcut-arrow" }
                 }
-                Link { to: Route::HrPayslips {}, style: "text-decoration:none; color:inherit;",
-                    div { class: "card", style: "text-align:center; padding:24px 16px;",
-                        h4 { style: "font-size:11px; font-weight:900; letter-spacing:.15em; text-transform:uppercase; margin:12px 0 4px;", "Quản lý lương" }
-                        p { class: "hint", "Chốt lương và theo dõi chi phí" }
+                Link { to: Route::HrPayslips {}, class: "shortcut-card",
+                    span { class: "shortcut-icon", Icon { name: "wallet" } }
+                    span { class: "shortcut-body",
+                        span { class: "shortcut-title", "Quản lý lương" }
+                        span { class: "shortcut-sub", "Chốt lương và theo dõi chi phí" }
                     }
+                    Icon { name: "arrow-up-right", class: "icon shortcut-arrow" }
                 }
             }
 

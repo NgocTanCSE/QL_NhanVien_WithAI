@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use super::{fmt_date, fmt_datetime, DashboardShell};
 use crate::api;
 use crate::auth;
+use crate::components::icon::Icon;
 use crate::components::toast::{toast_err, toast_ok};
 use crate::components::ui::{BtnVariant, Button, Input, Select, Textarea};
 use crate::router::Route;
@@ -495,13 +496,13 @@ pub fn ApplicationDetail(id: String) -> Element {
                                         if !strengths.is_empty() {
                                             div { class: "label", style: "margin-top:10px;", "Ưu điểm" }
                                             for s in strengths {
-                                                div { class: "hint", "✓ {s}" }
+                                                div { class: "hint", style: "display:flex;gap:6px;align-items:flex-start;", Icon { name: "check", class: "icon icon-xs", } span { "{s}" } }
                                             }
                                         }
                                         if !weaknesses.is_empty() {
                                             div { class: "label", style: "margin-top:10px;", "Cần cải thiện" }
                                             for s in weaknesses {
-                                                div { class: "hint", "! {s}" }
+                                                div { class: "hint", style: "display:flex;gap:6px;align-items:flex-start;", Icon { name: "x", class: "icon icon-xs", } span { "{s}" } }
                                             }
                                         }
                                         if !questions.is_empty() {
@@ -516,7 +517,8 @@ pub fn ApplicationDetail(id: String) -> Element {
                                         style: "margin-top:10px; width:100%;",
                                         disabled: analyzing(),
                                         onclick: analyze,
-                                        "⚡ Phân tích AI"
+                                        Icon { name: "zap", class: "icon icon-xs" }
+                                        "Phân tích AI"
                                     }
                                 }
 

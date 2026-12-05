@@ -3,10 +3,10 @@
 //! Footer: 3 cột link + copyright.
 
 use dioxus::prelude::*;
-use wasm_bindgen::JsValue;
 
 use crate::api;
 use crate::auth;
+use crate::components::icon::Icon;
 use crate::router::Route;
 
 // ---------- Logo (port logo.tsx — mark funnel + wordmark) ----------
@@ -104,18 +104,18 @@ pub fn PublicHeader() -> Element {
                                 }
                                 div { class: "dropdown-divider" }
                                 Link { to: Route::Dashboard {}, class: "dropdown-item",
-                                    span { class: "dropdown-icon" }
+                                    Icon { name: "dashboard", class: "icon icon-sm dropdown-icon" }
                                     "Bảng điều khiển"
                                 }
                                 if user.read().as_ref().and_then(|u| u.get("role").and_then(|r| r.as_str())) == Some("CANDIDATE") {
                                     Link { to: Route::MyApplications {}, class: "dropdown-item",
-                                        span { class: "dropdown-icon" }
+                                        Icon { name: "file-text", class: "icon icon-sm dropdown-icon" }
                                         "Hồ sơ ứng tuyển"
                                     }
                                 }
                                 div { class: "dropdown-divider" }
                                 button { class: "dropdown-item danger", onclick: logout,
-                                    span { class: "dropdown-icon" }
+                                    Icon { name: "logout", class: "icon icon-sm dropdown-icon" }
                                     "Đăng xuất"
                                 }
                             }
@@ -135,7 +135,7 @@ pub fn PublicHeader() -> Element {
 
 #[component]
 pub fn Footer() -> Element {
-    let year = js_sys::Date::new(&JsValue::NULL).get_full_year() as i32;
+    let year = js_sys::Date::new_0().get_full_year() as i32;
     rsx! {
         footer { class: "site-footer",
             div { class: "footer-inner",

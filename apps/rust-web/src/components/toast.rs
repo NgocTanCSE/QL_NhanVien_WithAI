@@ -8,6 +8,8 @@
 use dioxus::prelude::*;
 use dioxus::signals::GlobalSignal;
 
+use crate::components::icon::Icon;
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum ToastKind {
     Ok,
@@ -89,7 +91,7 @@ pub fn ToastProvider() -> Element {
                             aria_label: "Đóng thông báo",
                             aria_hidden: "true",
                             onclick: move |_| toast_dismiss(t.id),
-                            "✕"
+                            Icon { name: "x", class: "icon icon-xs" }
                         }
                     }
                 } }
