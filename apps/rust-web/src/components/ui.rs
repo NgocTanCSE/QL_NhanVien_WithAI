@@ -57,7 +57,7 @@ pub fn Input(
                 r#type,
                 placeholder,
                 value,
-                onchange,
+                oninput: onchange,
                 disabled,
                 required,
                 autocomplete,
@@ -90,7 +90,7 @@ pub fn Textarea(
                 class: "input",
                 placeholder,
                 value,
-                onchange,
+                oninput: onchange,
                 rows,
             }
         }
