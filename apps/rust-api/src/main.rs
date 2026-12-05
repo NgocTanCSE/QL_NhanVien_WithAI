@@ -3,8 +3,9 @@
 
 use std::sync::Arc;
 
-use axum::extract::{OriginalUri, State};
-use axum::middleware as axum_mw;
+use axum::extract::{OriginalUri, Request, State};
+use axum::http::{header, HeaderValue};
+use axum::middleware::{self as axum_mw, Next};
 use axum::response::{IntoResponse, Response};
 use axum::Router;
 use tower_http::cors::{AllowOrigin, CorsLayer};
@@ -18,6 +19,32 @@ use ats_api::state::AppState;
 
 async fn fallback_404(OriginalUri(uri): OriginalUri) -> AppError {
     AppError::not_found(format!("Cannot find {}", uri))
+}
+
+/// Cache-Control cho static: index/SPA no-store, asset hash immutable.
+/// Tránh browser giữ index.html cũ trỏ CSS/JS hash cũ (gây vỡ layout).
+async fn static_cache_middleware(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let path = req.uri().path().to_string();
+    let is_api = path.starts_with("/api")
+        || path == "/health"
+        || path.starts_with("/health/")
+        || path == "/metrics";
+    let mut res = next.run(req).await;
+    if state.static_mode && !is_api {
+        let cache = if path == "/" || path.ends_with(".html") || !path.contains('.') {
+            "no-store, no-cache, must-revalidate"
+        } else {
+            "public, max-age=31536000, immutable"
+        };
+        if let Ok(v) = HeaderValue::from_str(cache) {
+            res.headers_mut().insert(header::CACHE_CONTROL, v);
+        }
+    }
+    res
 }
 
 /// SPA fallback: trả index.html với 200 cho mọi route FE (ServeDir::fallback
@@ -80,6 +107,10 @@ fn build_router(state: AppState) -> Router {
 
     // Rate limit (trong) → CSRF (ngoài) → Trace → CORS (ngoài cùng, xử lý preflight).
     let app = app
+        .layer(axum_mw::from_fn_with_state(
+            state.clone(),
+            static_cache_middleware,
+        ))
         .layer(axum_mw::from_fn_with_state(
             state.clone(),
             ats_middleware::rate_limit::rate_limit_middleware,

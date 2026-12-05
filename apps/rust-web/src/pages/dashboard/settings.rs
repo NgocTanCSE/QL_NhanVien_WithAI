@@ -69,7 +69,7 @@ pub fn Settings() -> Element {
         DashboardShell {
             h1 { class: "page-title", "Cài đặt" }
             p { class: "page-subtitle", "Tài khoản và bảo mật." }
-            div { style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px;",
+            div { class: "settings-grid", style: "display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px;",
                 div { class: "card", style: "max-width:none;",
                     div { class: "card-title", style: "font-size:16px;", "Thông tin tài khoản" }
                     div { class: "hint", "Email: {email}" }
