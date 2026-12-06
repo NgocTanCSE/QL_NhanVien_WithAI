@@ -218,7 +218,7 @@ NOTE: 8 route RAW (bytes/redirect, không envelope) — đối chiếu visual th
 ## Ghi chú / deviation
 
 - AI module port Gemini trực tiếp (không qua AI microservice FastAPI, không
-  fallback HuggingFace, không retry multi-model/multi-version như TS).
+  retry multi-model/multi-version như TS).
 - `POST /ai/bulk-cv` chỉ sinh UUIDv4 làm `queuedJobIds` — không worker
   (bullmq/redis ở TS).
 - `/ai/parse-cv` và `/ai/score-match`: AI lỗi → trả response fallback

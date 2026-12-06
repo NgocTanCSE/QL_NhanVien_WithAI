@@ -2,9 +2,8 @@
 //! Path/envelope/roles giữ nguyên contract (docs/rust/api-contract.md).
 //!
 //! DEVIATION:
-//! - Không gọi AI microservice FastAPI trước (port trực tiếp Gemini); TS thử
-//!   `callAiMicroservice` trước rồi fallback Gemini/HF. Rust: Gemini only.
-//! - Không dự phòng HuggingFace (HF_TOKEN) khi quota — TS chuyển HF.
+//! - Không gọi AI microservice FastAPI trước; Rust gọi Gemini trực tiếp
+//!   (Gemini-only).
 //! - POST /ai/bulk-cv chỉ sinh uuid job id, KHÔNG có worker (bullmq/redis ở TS).
 
 use std::time::Duration;

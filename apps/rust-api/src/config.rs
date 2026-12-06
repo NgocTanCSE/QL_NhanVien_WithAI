@@ -19,7 +19,6 @@ pub struct Config {
     pub node_env: String,
     pub is_prod: bool,
     pub app_version: String,
-    pub hf_space_url: Option<String>,
     /// Hosts của BFF proxy (chỉ host:port) — allowlist origin cho CSRF.
     pub bff_hosts: Vec<String>,
     // Google OAuth
@@ -88,8 +87,6 @@ impl Config {
         let app_version =
             std::env::var("APP_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
 
-        let hf_space_url = std::env::var("HF_SPACE_URL").ok().filter(|v| !v.is_empty());
-
         // BFF_HOSTS (port từ csrf.middleware.ts): chỉ host:port, phát sinh http/https khi dùng.
         let bff_hosts = std::env::var("BFF_HOSTS")
             .ok()
@@ -127,7 +124,6 @@ impl Config {
             node_env,
             is_prod,
             app_version,
-            hf_space_url,
             bff_hosts,
             google_client_id,
             google_client_secret,
@@ -137,14 +133,11 @@ impl Config {
     }
 
     /// All origins được phép (đã normalize, bỏ slash cuối) cho CSRF allowlist:
-    /// FRONTEND_URL + CORS_ORIGINS + HF_SPACE_URL + BFF_HOSTS (http/https).
+    /// FRONTEND_URL + CORS_ORIGINS + BFF_HOSTS (http/https).
     pub fn csrf_allowed_origins(&self) -> Vec<String> {
         let mut list: Vec<String> = Vec::new();
         list.push(self.frontend_url.clone());
         list.extend(self.cors_origins.clone());
-        if let Some(hf) = &self.hf_space_url {
-            list.push(hf.clone());
-        }
         for host in &self.bff_hosts {
             list.push(format!("http://{host}"));
             list.push(format!("https://{host}"));
@@ -160,11 +153,6 @@ impl Config {
         let mut list = self.cors_origins.clone();
         if !list.iter().any(|o| o == &self.frontend_url) {
             list.push(self.frontend_url.clone());
-        }
-        if let Some(hf) = &self.hf_space_url {
-            if !list.iter().any(|o| o == hf) {
-                list.push(hf.clone());
-            }
         }
         list
     }
