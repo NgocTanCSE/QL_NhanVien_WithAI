@@ -12,6 +12,7 @@ name: ql-nhanvien-rust
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-blockchain}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blockchain_main}
@@ -45,8 +46,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:8080/api/auth/google/callback}
       AUTO_SEED: ${AUTO_SEED:-true}
-      SERVE_STATIC: "true"
-      # FE dist đã nằm trong image (SPA fallback → index.html).
+      # FE dist đã nằm trong image. static_mode tự bật khi phát hiện
+      # {STATIC_DIR}/index.html tồn tại (main.rs) — không cần cờ SERVE_STATIC.
       STATIC_DIR: /app/web
     ports:
       - "8080:8080"
